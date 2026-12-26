@@ -15,8 +15,7 @@ export function itinerary(town, player, goal) {
   if (!list) return;
   const leg = list[0];
   const destination = byId.get(goal);
-  const name = destination.name + (list.length > 1 ? ' · ' + list.length + '구간' : '');
-  const place = { goal, name, leg };
+  const place = { goal, name:destination.name, leg, remaining:list.length };
   const here = branch(town, player);
   const active = here?.index === leg?.index && leg;
   const outgoing = leg ? Math.min(leg.water ? 11.85 : middle, active ? advance(leg, player) + 3 : 10.61) : 0;

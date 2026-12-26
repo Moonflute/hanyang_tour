@@ -185,6 +185,7 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
         `<h3>${local()}</h3>` +
         (town.palace?group(action('walk.palace','경복궁 · 광화문','vermilion'),action('walk.throne','근정전'),action('walk.pond','경회루'),action('walk.fragrance','향원정')):'')+
         group(
+          ...(town.special?[action('walk.special',town.special.name+' 찾아가기','vermilion'),action('note.court-'+s.id,town.special.name+' 해설')]:[]),
           action('region', '고을 해설'),
           action('walk.guide', '길동무 만나기'),
           action('walk.seat', '찻상 찾기'),
@@ -279,7 +280,7 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
     record.remember(code);
     const [heading, text] = explanations[code];
     draw(
-      Object.hasOwn(palaceNotes,code)?'한양 · 경복궁':town.stop.name + ' · 생활사',
+      Object.hasOwn(palaceNotes,code)?'한양 · 경복궁':code.startsWith('court-')?byId.get(code.slice(6)).name+' · 건축 기행':town.stop.name + ' · 생활사',
       heading,
       `<p>${text}</p>` +
         group(
@@ -352,9 +353,9 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
         14:['화원의 화첩','두 기둥 사이에 보이는 산도 제 그림 속에 넣어야겠습니다.','도화서 화원은 궁중의 잔치와 행렬을 그렸다. 행사가 끝난 뒤에도 의궤에 남긴 그림을 통해 옷과 물건, 사람이 섰던 자리까지 살필 수 있다.','눈에 보이는 걸 다 채우고 나니 바람이 머물 자리가 없네요. 여기 한 칸을 비워야겠습니다.'],
         1:['경연','아침 강론을 마치고야 저 추녀에 앉은 새가 보인다네.','경연에서 왕과 신하는 유교 경전과 역사를 읽고 정치의 이치와 당대의 문제를 논의했다.','이론은 책에 있으나 살림살이는 골목마다 달리 적혀 있지.']
       };
-      const [title, voice, detail, reply] = (actor.court?court[art]:null)??craft[art];
+      const [title, voice, detail, reply] = actor.lines ?? (actor.court?court[art]:null)??craft[art];
       draw(
-        actor.court?'경복궁의 사람들':s.name + ' 사람들',
+        actor.venue??(actor.court?'경복궁의 사람들':s.name + ' 사람들'),
         name,
         quotation(more ? reply : voice) +
           paragraph(title, detail) +
@@ -415,7 +416,7 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
   function visit(where) {
     const place = town[where];
     const p = town.places.find((p) => place.x === p.x && place.z === p.z);
-    teleport(p?.arrival ?? approach(town, place));
+    teleport(place.arrival??p?.arrival ?? approach(town, place));
   }
   function showTime(hour) {
     if (hour) $(`[data-hour="${hour}"]`)?.click();

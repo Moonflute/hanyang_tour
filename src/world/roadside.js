@@ -168,7 +168,9 @@ function trail(s, edge) {
     const ridge = (u, v, dy) => {
       const c = bend(edge, u),
         a = Math.min(u, length - u);
-      const width = 10 + ease((a - 14) / 40) * 19;
+      // Keep the outer slope beyond the village wall, even on a
+      // projecting headland. The same envelope is used on both approaches.
+      const width = 10 + ease((a - 14) / 22) * 3.65 + ease((a - 54) / 17) * 13;
       return [u, level(edge, u) + dy, Math.max(-width, Math.min(width, c + v))];
     };
     for (let k = 0; k < 16; k++) {
@@ -307,20 +309,22 @@ function sea(s, edge) {
     b.box(u - d * 2, 0.018, 0, 3.727, 0.112, 2.6, '856647', 'boards');
     for (let k = 0; k < 6; k++) {
       const x = 29 + rng() * 86;
+      const near = ease((Math.min(x, length - x) - 50) / 19);
+      const offset = 7.54 + near * 4.11 + rng() * (2.11 + 8.12 * near);
       rock(
         { ...s, rand: rng, pick: (a) => a[Math.floor(rng() * a.length)] },
         x,
         -1.64,
-        d * (10 + rng() * 14),
-        2.6 + rng() * 6.181,
-        3 + rng() * 4.347,
+        d * offset,
+        1.39 + rng() * (1.48 + 4.384 * near),
+        2.028 + rng() * (2.91 + 2.419 * near),
         'peak',
         7
       );
     }
     for (let k = 0; k < 7; k++) {
       const x = 28 + rng() * 88;
-      const z = d * (9 + rng() * 12);
+      const z = d * (6.9 + rng() * (4.8 + 10 * ease((Math.min(x, length - x) - 51) / 19)));
       b.stick([x, -1.054, z], [x, 3.49, z], 0.045, wood);
       b.box(x, -0.94, z, 3.63, 0.45, 1.282, wood, 'boards');
       b.quad(

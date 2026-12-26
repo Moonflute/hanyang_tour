@@ -91,7 +91,8 @@ export function stroll(player, stopInput, refresh, control=document.querySelecto
     const p=route.waypoints;
     journey={place,p,index:1,paused:0,x:player.x,z:player.z};
     control.hidden=false;
-    control.querySelector('span').textContent=place.name+'까지 · 걷기 멈춤';
+    const count=place.remaining>1?' '+place.remaining+'구간':'';
+    control.querySelector('span').textContent=place.name+'까지'+count+' · 걷기 멈춤';
     refresh();
   }
   function read(dt,manual){

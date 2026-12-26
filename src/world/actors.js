@@ -162,10 +162,20 @@ export function drawActor(s, actor) {
 
 // Give each passer-by a small beat along a real, unobstructed street. Keep
 // map hosts and sellers at the places where their services are signposted.
+function canWalk(town, start, end) {
+  const n = Math.ceil(Math.hypot(end.x-start.x,end.z-start.z)/.18);
+  if(n===0)return false;
+  for(let j=0;j<=n;j++){
+    const t=j/n,x=start.x+(end.x-start.x)*t,z=start.z+(end.z-start.z)*t;
+    if(!clearAt(town,x,z,.352))return false;
+  }
+  return true;
+}
 function errand(town, f) {
   const { home, actor, phase } = f;
   if (actor.kind !== 'neighbour') return null;
   const { x, z } = home;
+  if(actor.beat && canWalk(town,home,actor.beat)) return actor.beat;
   const radius = [7, 8, 9, 5, 5, 5, 6, 3, 12, 4, 9, 7, 5, 4, 6, 4][actor.art];
   let end = null,
     score = -1;
@@ -179,7 +189,7 @@ function errand(town, f) {
         v = z + sz * d;
       if (
         !clearAt(town, u, v, 0.393) ||
-        (town.water &&
+        (town.water && u<(town.shoreX??Infinity) &&
           v > town.water[0] &&
           v < town.water[1] &&
           !town.crossings.some(([a, c, b, e]) => u > a + 0.33 && u < b - 0.33 && v > c && v < e))
@@ -203,6 +213,10 @@ export function beginDay(town, painting, eye=town.start) {
     if (f.end) {
       f.yaw = f.mesh.rotation.y = Math.atan2(f.end.x - f.home.x, f.end.z - f.home.z);
       f.wait = f.actor.art === 7 ? 3.7 : f.phase * 0.77;
+      if(f.actor.beat===f.end && f.actor.heading!=null){
+        f.wait=1.18+f.phase*.71;
+        f.yaw=f.mesh.rotation.y=f.actor.heading;
+      }
     }
     if (f.actor.night) continue;
     f.shadowStart = b.positions.length;
@@ -242,6 +256,10 @@ function step(town, f, dt, player, distance) {
   const remaining = Math.hypot(dx, dz);
   let advance = 0;
   f.wait = Math.max(0, f.wait - dt);
+  if(f.wait>0 && end===actor.beat) {
+    const heading = f.target ? end.heading : actor.heading;
+    if(heading!=null)f.yaw+=clamp(diff(heading-f.yaw),dt*1.726);
+  }
   if (distance >= 1.52 && f.wait <= 0) {
     const angle = diff(Math.atan2(dx, dz) - f.yaw);
     f.yaw += clamp(angle, dt * 2.18);

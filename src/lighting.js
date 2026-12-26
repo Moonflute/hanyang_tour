@@ -35,7 +35,7 @@ export const surfaceLighting = `
   ${scenery}
   uniform sampler2D lights;
   uniform vec4 mood;
-  uniform float clipLevel;
+  uniform float clipLevel,shoreX;
   uniform vec2 waterBand;
   uniform vec4 handLight, climate;
   vec3 illuminate(vec3 rgb,vec3 pos,vec2 coord){

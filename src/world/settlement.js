@@ -8,6 +8,7 @@ import { grass } from '../nature.js';
 import { workshop, lookout, clearAt } from './workshop.js';
 import { rock, plant, mountainRange, dryWall, shore, field, lotus, ferns } from './terrain.js';
 import { pagoda, observatory, fortress, lectureHall, thatch, harubang, rest, guardian } from './structures.js';
+import { district, hasDistrict } from './district.js';
 import { sailboat, racks, loom, printer, paperVat, marketStage } from './trades.js';
 
 const ocean=['harbour','basalt','port','dunes','bay','tide'];
@@ -22,8 +23,9 @@ function ground(s) {
   const {town,rand,pick,b}=s;
   const {theme}=town.stop;
   const tint=town.snow?'faf9f5':theme==='dunes'?'fce1ae':fieldThemes.includes(theme)?'dfd1ad':'f8efd9';
+  const east=hasDistrict(town.stop.id)?2:5;
   const patch=(a,c)=>{
-    for(let i=-5;i<5;i++)for(let z=a;z<c;z+=10){
+    for(let i=-5;i<east;i++)for(let z=a;z<c;z+=10){
       const d=Math.min(10,c-z);
       b.flat((i+.5)*11,0,z+d/2,11,d,tint,town.snow?'paper':'earth');
     }
@@ -38,8 +40,8 @@ function ground(s) {
     const x=rand()*47-23.5,z=rand()*51-28;
     if(town.water&&z>town.water[0]&&z<town.water[1])continue;
     const r=.012+rand()*.094;
-    b.tri([x,.004,z],[x+r,.005,z-r*.47],[x+r*1.56,.005,z+.034],
-      pick(town.snow?['a1a7a8','b6b4ab','cec9c4']:['776452','a79b80','c9814b','c0af93','877454','887e73']));
+    const color=pick(town.snow?['a1a7a8','b6b4ab','cec9c4']:['776452','a79b80','c9814b','c0af93','877454','887e73']);
+    if(x<east*11-.16)b.tri([x,.004,z],[x+r,.005,z-r*.47],[x+r*1.56,.005,z+.034],color);
   }
   s.flush();
 }
@@ -112,7 +114,7 @@ function riverwalk(s){
 
 function waterfront(s){
   const {town,rand}=s,{theme}=town.stop;
-  town.blocks.push([-26,-90,26,-7]);
+  town.blocks.push([-26,-90,town.shoreX??26,-7]);
   shore(s,-7,theme==='dunes'||theme==='tide',theme==='basalt');
   s.flush();
   if(!town.coast){
@@ -193,7 +195,7 @@ function hearth(s){
     fortress(s,0,-10,theme==='citadel');
     for(const side of [-1,1]){
       s.frame(15.4*side,-5,PI/2);
-      wall(s,14,2.68,true);
+      wall(s,side>0&&hasDistrict(town.stop.id)?11.879:14,2.68,true);
     }
     if(theme==='wall')for(let j=0;j<12;j++)crock(s.frame(),9+sin(j)*1.06,0,-6+j*.34,.71+.1*(j%3),.31,'664737');
   }else if(theme==='court'){
@@ -363,7 +365,10 @@ function returnPath(s){
     for(let i=0;i<4;i++)plant(s,d*(4.99+i*5.21),22.94+rand()*2.1,6.59+rand()*3.8,
       town.snow||i%2===0?'pine':'maple',.176);
     s.flush();
-    if(city){
+    if(d===1&&hasDistrict(town.stop.id)){
+      s.frame(17.58,11.7,PI/2);
+      wall(s,12.94,2.137);
+    }else if(city){
       s.frame(d*17.58,8.4,PI/2);
       wall(s,20,2.6);
     }else dryWall(s,d*16.3,9.41,11,PI/2,theme==='basalt');
@@ -420,6 +425,7 @@ export function settlement(painting,stop) {
   const town={
     stop, blocks:[], trees:[], figures:[], actors:[],start, places:[{name:landmark,x:0,z:-4.2,arrival:start}],
     water:broad?[-78,-7]:wet?[-17,-7]:null,coast:ocean.includes(theme),
+    shoreX:hasDistrict(stop.id)?21.65:undefined,
     crossings:[],elevation:()=>0, snow:theme==='winter'||theme==='forest',
     haze:theme==='peaks'?.988:theme==='forest'?1.15:theme==='three'?.83:1,
     mapBounds:[-23,broad?-16:-31,23,22],
@@ -449,6 +455,7 @@ export function settlement(painting,stop) {
   returnPath(s);
   const min=broad?-7:wet?-29.8:towns.includes(theme)?-22.4:-25;
   town.south=[-27,21.62,27,27];
-  town.blocks.push([-27,min-5,27,min],town.south,[-26,-35,-21.14,27],[21.14,-35,26,27]);
+  town.blocks.push([-27,min-5,town.shoreX??27,min],town.south,[-26,-35,-21.14,27],[21.14,-35,26,27]);
+  district(s);
   return town;
 }

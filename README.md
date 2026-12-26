@@ -10,6 +10,16 @@
 
 중건 이후 경복궁을 참고해 유람에 맞게 거리와 배치를 바꿨습니다. 1861년 대동여지도와 궁궐의 재건 시기는 서로 다릅니다.
 
+## 고을 동쪽의 명소 여덟 곳
+
+큰길에서 동쪽 담장으로 걸어가 작은 기와문을 지나세요. **팔도 지도 → 고을도**에서 명소를 찍으면 길을 그려 줍니다. 바로 보고 싶을 때는 아래에서 고르거나 걷는 중에 **봇짐 → 명소 이름**을 누르세요.
+
+- [수원 화홍문](https://moonflute.github.io/hanyang_tour/#suwon/hall) 양쪽 계단을 올라 수원천을 건너고 [개성 남대문](https://moonflute.github.io/hanyang_tour/#gaeseong/hall)의 처마 아래 연복사종을 찾아보세요.
+- [공주 공북루](https://moonflute.github.io/hanyang_tour/#gongju/hall), [전주 풍남문](https://moonflute.github.io/hanyang_tour/#jeonju/hall), [평양 대동문](https://moonflute.github.io/hanyang_tour/#pyeongyang/hall)은 문 아래를 지나 반대편에서 문루와 성벽을 볼 수 있습니다.
+- [통영 세병관](https://moonflute.github.io/hanyang_tour/#tongyeong/hall)과 [제주 관덕정](https://moonflute.github.io/hanyang_tour/#jeju/hall)은 돌계단을 올라 기둥 안쪽으로 들어갑니다. [함흥본궁](https://moonflute.github.io/hanyang_tour/#hamheung/hall)은 대문 안뜰과 정전 앞까지 걸을 수 있습니다.
+
+각 공간에서 팻말을 보거나 마당을 걷는 사람과 이야기해 보세요. 동쪽 문은 유람을 위해 새로 낸 길입니다. 실제 방위와 거리는 다릅니다.
+
 ## 팔도길에서 다음 마을로
 
 [한양 갈림길에서 시작](https://moonflute.github.io/hanyang_tour/#road)하거나 **봇짐 → 팔도길**을 펼치세요. 이정표를 마주 보고 왼쪽은 수원, 오른쪽은 양주, 곧장 가면 춘천입니다. 돌아올 때는 팻말 뒷면을 읽으세요. 좁은 길이 나오는 한양에서는 정자 양옆으로 걸어 나갑니다.

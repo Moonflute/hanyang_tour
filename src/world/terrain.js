@@ -114,6 +114,7 @@ export function shore(s,z,sandy=false,black=false) {
   const {b,rand}=s;
   for(let i=-34;i<34;i+=2){
     const x=i+1,col=black?'514f47':sandy?'e2cfaa':'b0aa98';
+    if(s.town.shoreX && b.world(x,z)[0]>s.town.shoreX)continue;
     b.box(x,-.89,z+.16,2,1.78,.33,col,sandy?'paper':'stone');
     if(sandy)b.quad([i,.002,z+.24],[i+2,.002,z+.24],[i+2,-1.14,z-3],[i,-1.14,z-3],col,'earth');
     if(Math.abs(i)>1&&!sandy){

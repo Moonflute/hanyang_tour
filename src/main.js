@@ -4,6 +4,7 @@ import { loadArt } from './art.js';
 import { residents } from './world/actors.js';
 import { createStop } from './world/visits.js';
 import { byId, provinces } from './world/gazetteer.js';
+import { hasDistrict } from './world/district.js';
 import { stream } from './world/stream.js';
 import { walk } from './town.js';
 import { journal } from './journal.js';
@@ -27,12 +28,16 @@ async function init() {
     } catch {}
   }
   const palaceLink = () => ['palace','throne','pond','fragrance','road'].includes(location.hash.slice(1)) ? location.hash.slice(1):null;
-  const initial = palaceLink()?byId.get('hanyang'):(byId.get(location.hash.slice(1)) ?? record.last);
+  const districtLink=()=>{
+    const [id,here]=location.hash.slice(1).split('/');
+    return hasDistrict(id)&&here==='hall'?byId.get(id):null;
+  };
+  const initial = palaceLink()?byId.get('hanyang'):(districtLink()??byId.get(location.hash.slice(1)) ?? record.last);
   const town = createStop(scene, initial);
   record.visit(initial);
   scene.prepare(town);
   const player = {
-    ...(town[palaceLink()]?.arrival??town.start)
+    ...(town[districtLink()?'special':palaceLink()]?.arrival??town.start)
   };
   const state = {
     journey: 0,
@@ -298,6 +303,7 @@ async function init() {
   draw();
   document.querySelector('#splash').classList.add('ready');
   const openBook = () => {
+    if(districtLink()&&!document.querySelector('dialog[open]')&&!crossing){travel(districtLink(),'special');return;}
     if(palaceLink()&&!document.querySelector('dialog[open]')&&!crossing){travel('hanyang',palaceLink());return;}
     if (location.hash === '#map' && !document.querySelector('dialog[open]') && !crossing) {
       clearAnchor();

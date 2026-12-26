@@ -11,6 +11,7 @@ import { walk } from '../src/town.js';
 import { pick } from '../src/encounters.js';
 import { marks,prints } from '../src/plates.js';
 import { coverage } from '../src/world/coverage.js';
+import { districts } from '../src/world/district.js';
 import { statSync } from 'node:fs';
 
 test('eight provinces, forty travel records and their full-size historical sheets', () => {
@@ -65,6 +66,28 @@ function reachable(town){
     return false;
   };
 }
+// Collision boxes keep feet on a path. A neighbouring bay can still
+// protrude into a court, so check the view against the actual triangles.
+function views(world,town) {
+  const cast=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(),.001,2.28);
+  const props=world.scene.children.filter(q=>q.material===world.ink && q.userData.actor==null);
+  world.ink.side=THREE.DoubleSide;
+  world.scene.updateMatrixWorld();
+  return (p)=>{
+    const {x,z,yaw,pitch}=p.arrival;
+    cast.ray.origin.set(x,town.elevation(p.arrival)+1.605,z);
+    const near=props.filter(q=>q.geometry.boundingBox.distanceToPoint(cast.ray.origin)<2.42);
+    const sight=(dx,dz)=>{
+      cast.ray.direction.set(Math.sin(yaw+dx),Math.tan(pitch+dz),-Math.cos(yaw+dx)).normalize();
+      return cast.intersectObjects(near,false)[0]?.distance??3;
+    };
+    if(sight(0,0)<(p.district?2.28:.71))return false;
+    if(!p.district)return true;
+    let blocked=0;
+    for(const d of [-.16,0,.16])for(const a of [-.17,0,.17])if(sight(a,d)<1.48)blocked++;
+    return blocked<4;
+  };
+}
 test('every location is walkable and previous geometry is disposed when leaving',()=>{
   const world=Object.assign(Object.create(Painting.prototype),{
     scene:new THREE.Scene(),
@@ -79,6 +102,28 @@ test('every location is walkable and previous geometry is disposed when leaving'
     const path=reachable(town);
     const check=(ok,d)=>{if(!ok)faults.push(stop.id+' / '+d);};
     const find=routeFinder(town,town.start);
+    const clearView=views(world,town);
+    if(districts[stop.id]){
+      check(town.special?.name===districts[stop.id][0],'landmark');
+      check(town.area(town.special.arrival)===town.special.name,'district');
+      const keepers=town.figures.filter(f=>f.actor.venue===town.special.name+'에서 만난 사람');
+      check(keepers.length===1 && keepers[0].end===keepers[0].actor.beat,'keeper route');
+      check(town.actors.find(a=>a.code===town.reading.code),'district note');
+      if(stop.id==='suwon'){
+        const x=town.extension.x;
+        for(const q of [-1,1]){
+          let h=0;
+          for(let z=0;z>-6.3;z-=.18){
+            const p={x:x+q*11.83,z};
+            const y=town.elevation(p);
+            check(y>=h && y-h<.115 && clearAt(town,p.x,z,.291),'steps');
+            h=y;
+          }
+          check(h>1.46,'stair landing');
+        }
+      }
+    }
+    for(const p of town.places)check(clearView(p),p.name+' sight line');
     const screens=[[320,700],[390,820],[1140,740]];
     for (const [w,h] of screens)check(pick(town,town.start,0,w,h)===town.guide,w+' guide not in view');
     for(const {name,x,z,arrival:a} of town.places){

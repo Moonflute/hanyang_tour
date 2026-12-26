@@ -13,7 +13,7 @@ function placeAt(town, { x, z }) {
     return 'palace';
   }
   if (town.crossings.some(([a, b, c, d]) => x >= a && x <= c && z > b && z < d)) return 'bridge';
-  if (town.water && z > town.water[0] - 3 && z < town.water[1] + 3) return town.coast ? 'sea' : 'river';
+  if (town.water && x<(town.shoreX??Infinity) && z > town.water[0] - 3 && z < town.water[1] + 3) return town.coast ? 'sea' : 'river';
   if (Math.hypot(x - town.stall.x, z - town.stall.z) < 4.3) return 'market';
   return null;
 }

@@ -104,7 +104,7 @@ function pillar(b,x,z,start,h,r=.149,c=vermilion){
 // Exterior and interior fronts, stepped brackets, a covered ridge and
 // the upper windows. The open central bay is left clear on the ground floor.
 export function paintedHall(s,x,z,w,d,y,h,bays,options={}){
-  const {open=false,pass=false,rail=false,rich=true,roofRise=2.42,shade=vermilion,sign}=options;
+  const {open=false,pass=false,rail=false,rich=true,roofRise=2.42,shade=vermilion,sign,sideBays=4,signWidth,signHeight}=options;
   const b=s.frame(x,z);
   const a=w/bays;
   for(const q of both){
@@ -143,19 +143,20 @@ export function paintedHall(s,x,z,w,d,y,h,bays,options={}){
       b.box(q*w*.5,y+h*.42,0,.22,h*.84,d,'723d32','boards',false);
       if(pass)s.block(q*w*.5,0,.23,d);
     }
-    for(let k=1;k<4;k++){
-      const u=d*(k/4-.5);
+    for(let k=1;k<sideBays;k++){
+      const u=d*(k/sideBays-.5);
+      if(pass)s.block(q*w*.5,u,.275,.275);
       pillar(b,q*w*.5,u,y,h,.136,shade);
       bracket(b,q*w*.5,y+h-.532,u,.29,q);
     }
     b.box(q*w*.5,y+h-.162,0,.358,.399,d+.52,verdigris,'timber');
   }
   if(!pass)b.box(0,y,0,w+.8,.184,d+.8,cedar,'boards');
-  if(sign)plaque(b,sign,0,y+h-.635,d*.5+.551,rich?2.57:2.107,rich?.808:.708);
+  if(sign)plaque(b,sign,0,y+h-.635,d*.5+.551,signWidth??(rich?2.57:2.107),signHeight??(rich?.808:.708));
   roof(b,w+(rich?3.33:2.84),d+(rich?3.41:2.75),y+h+.164,roofRise,rich,!rich);
 }
 
-function passage(b,x,r,z,H,h,D){
+export function passage(b,x,r,z,H,h,D){
   const arch=(k,q,add=0,off=0)=>[x+(r+add)*cos(k*PI/18),h+(r+add)*sin(k*PI/18),z+(D/2+off)*q];
   for(let j=0;j<18;j++){
     for(const q of both){

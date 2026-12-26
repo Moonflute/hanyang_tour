@@ -3,6 +3,7 @@ import { createStop } from './visits.js';
 import { byId, capital } from './gazetteer.js';
 import { workshop } from './workshop.js';
 import { palaceSurface } from './palace.js';
+import { districtSurface } from './district.js';
 import { regionalSurface } from './settlement.js';
 import { roadSurface, ferryPosition } from './roadside.js';
 import { area, elevation } from '../places.js';
@@ -63,7 +64,10 @@ export function unpack(source, { town, lamps, meshes }, eye) {
   if (town.stop === capital) {
     Object.assign(town, { area, elevation });
     palaceSurface(town);
-  } else regionalSurface(town);
+  } else {
+    regionalSurface(town);
+    districtSurface(town);
+  }
   roadSurface(town);
   for (const berth of town.boats ?? []) {
     berth.boat = scene.children[berth.boat];

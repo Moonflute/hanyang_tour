@@ -50,7 +50,7 @@ const inkFragment = `
     #endif
     vec4 paint = coords.x>1.9?texture2D(letters,coords-vec2(2.,0.)):texture2D(atlas,coords);
     #ifdef SHADOW
-      if(world.z>waterBand.x && world.z<waterBand.y)discard;
+      if(world.x<shoreX && world.z>waterBand.x && world.z<waterBand.y)discard;
       gl_FragColor=vec4(mix(pigment.rgb,vec3(.07,.095,.13),mood.y),paint.a*pigment.a);
     #else
       if(paint.a < .44) discard;
@@ -204,7 +204,7 @@ export class Painting {
         paper: {
           value: paper
         },
-        mood, waterBand, climate, track,pass,
+        mood, waterBand, shoreX:{value:120}, climate, track,pass,
         handLight:{value:new THREE.Vector4()},
         lights: {
           value: null
@@ -357,6 +357,7 @@ export class Painting {
     this.town=town;
     if(town&&this.waterBounds) {
       const [lo,hi]=town.water??[0,0];
+      this.ink.uniforms.shoreX.value=town.shoreX??120;
       this.waterBounds.min.z=lo-.05;
       this.waterBounds.max.z=hi+.05;
       this.settings.waterBand.value.set(lo,hi);
