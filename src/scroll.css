@@ -394,7 +394,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   #scrollDialog[open] .parchment {
-    animation: openScroll 0.46s cubic-bezier(0.22, 0.63, 0.13, 1) both;
+    animation: openScroll 0.46s cubic-bezier(0.22, 0.63, 0.13, 1) backwards;
   }
   #scrollDialog[open] .leading {
     animation: leadRod 0.46s cubic-bezier(0.22, 0.63, 0.13, 1) both;

@@ -87,7 +87,7 @@
     bottom:max(calc(var(--pad-top) + 9px),calc(var(--bottom-safe) + 154px));
     max-width:calc(100vw - 32px);
   }
-  #action,#descend{padding:8px 13px}
+  #action,#descend{padding:8px 13px;width:max-content}
   #handLamp{bottom:calc(var(--bottom-safe) + 75px)}
   #compass{bottom:calc(var(--bottom-safe) + 72px)}
 }

@@ -40,7 +40,8 @@ test('A west trail in each province joins the town at both ends, even after a wo
     assert.equal(town.area(where), trail.name);
     assert.ok(Math.abs(town.elevation(where) - trail.rise) < 0.04, id);
     assert.ok(trailNotes[trailNote.code][1].length > 60, id);
-    assert.ok(town.figures.find((f) => f.actor.venue?.startsWith(trail.name))?.end, id + ' resident');
+    if (id === 'bongsan') assert.equal(town.worker.job, 'bongsan');
+    else assert.ok(town.figures.find((f) => f.actor.venue?.startsWith(trail.name))?.end, id + ' resident');
     for (const [w, h] of [
       [390, 820],
       [1140, 702]
@@ -53,7 +54,7 @@ test('A west trail in each province joins the town at both ends, even after a wo
       const line = voice.check(0.5, town, where, { intro: 0, turn: 0 }, { sky: 'clear', hour: 'day' }, true);
       if (line) lines.push(line);
     }
-    assert.deepEqual(lines, ['path' + stop.province + '-0']);
+    assert.deepEqual(lines, [id === 'bongsan' ? 'lion-0' : 'path' + stop.province + '-0']);
     const path = routeFinder(town, town.start);
     for (const z of [3.1, 14.13]) {
       const p = { x: -21.93, z };
@@ -104,13 +105,45 @@ test('A west trail in each province joins the town at both ends, even after a wo
       }
     }
     const machines = scene.children.filter((o) => o.userData.machine);
-    assert.equal(machines.length, id === 'geumgang' ? 3 : id === 'hwangju' ? 2 : 0);
+    assert.equal(machines.length, id === 'geumgang' ? 3 : id === 'hwangju' ? 2 : id === 'bongsan' ? 7 : 0);
     for (const p of machines) {
       p.updateMatrix();
       const initial = p.matrix.clone();
-      animateTrail(p, 0.83);
-      p.updateMatrix();
-      assert.ok(!initial.equals(p.matrix) && p.matrix.elements.every(Number.isFinite));
+      let changed = false;
+      for (const time of [0.83, 1.63, 2.21, 5.1]) {
+        animateTrail(p, time);
+        p.updateMatrix();
+        assert.ok(p.matrix.elements.every(Number.isFinite));
+        if (!initial.equals(p.matrix)) changed = true;
+      }
+      assert.ok(changed, p.userData.machine.kind);
+    }
+    if (id === 'bongsan') {
+      const ring = town.ring;
+      assert.ok(routeFinder(town, town.workplace.arrival)(where));
+      assert.ok(!clearAt(town, ring.x, ring.z));
+      const side = { x: ring.x + 4.58, z: ring.z, pitch: 0, yaw: -Math.PI / 2 };
+      assert.ok(clearAt(town, side.x, side.z) && path(side));
+      assert.equal(pick(town, side, 0, 390, 820, { x: 195, y: 410 })?.code, trailNote.code);
+      const feet = machines.filter((m) => m.userData.machine.kind.startsWith('lion-leg'));
+      const head = machines.find((m) => m.userData.machine.kind === 'lion-head');
+      assert.equal(feet.length, 4);
+      // The two people inside the lion should each have a foot on the mat.
+      for (let i = 0; i < 90; i++) {
+        const time = i * 0.132;
+        for (const foot of feet) animateTrail(foot, time);
+        for (const pair of [feet.slice(0, 2), feet.slice(2)]) {
+          assert.ok(pair.some((f) => f.position.y - f.userData.machine.y < 0.008));
+        }
+      }
+      animateTrail(head, 1.375);
+      const high = head.position.y;
+      animateTrail(head, 1.375, 0);
+      assert.ok(high - head.position.y > 0.47);
+      animateTrail(head, 4, 0);
+      const after = head.position.clone();
+      animateTrail(head, 4);
+      assert.ok(head.position.equals(after));
     }
     Painting.prototype.release(scene);
   }

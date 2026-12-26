@@ -1457,6 +1457,10 @@ const striking = [
   [-0.197, 1.138, 0.417],
   [0.076, 1.074, 0.425]
 ];
+export const cuffs = [
+  [-0.411, 1.223, 0.249],
+  [0.411, 1.223, 0.249]
+];
 const flowing = [
   [-0.399, 1.207, 0.226],
   [0.399, 1.207, 0.226]
@@ -1552,18 +1556,26 @@ function masque(b, role, variant, far) {
     8
   );
   for (const q of sides) {
-    b.joint = q < 0 ? 2 : 3;
-    let p = [q * 0.411, 1.223, 0.249],
+    // No carried goods or animal tail on a dancer. Use those two
+    // joints for the long white hansam so each wrist can turn freely.
+    b.joint = q < 0 ? load : tail;
+    let p = cuffs[q < 0 ? 0 : 1],
       prev = [p[0], p[1] - 0.084, p[2]];
-    for (let j = 1; j <= 6; j++) {
-      const t = j / 6;
+    const sections = far ? 6 : 12;
+    for (let j = 1; j <= sections; j++) {
+      const t = j / sections;
       const next = [
         q * (0.416 + 0.318 * t),
         1.217 - (bongsan ? 0.621 : 0.361) * t * t,
-        0.26 + 0.105 * t + 0.033 * sin(t * 7)
+        0.249 + 0.105 * t + 0.046 * sin(t * 8.4)
       ];
-      const fold = [next[0] + q * (0.016 + 0.081 * t), next[1] - 0.124 + 0.072 * t, next[2] + 0.058];
-      b.quad(p, next, fold, prev, tint(white, 1 + 0.092 * sin(j * 1.76)), 'weave');
+      const fold = [next[0] + q * (0.036 + 0.091 * t), next[1] - 0.134 + 0.072 * t, next[2] + 0.074];
+      b.quad(p, next, fold, prev, tint(white, 1 + 0.083 * sin(t * 13.6)), 'weave');
+      if (!far) {
+        b.stick(prev, fold, 0.0053, 'b2a68d', 0.005, 3);
+        b.stick(p, next, 0.0037, 'fff8e7', 0.004, 3);
+        if (j === sections) b.stick(next, fold, 0.0053, 'd9c89e', 0.0052, 4);
+      }
       p = next;
       prev = fold;
     }

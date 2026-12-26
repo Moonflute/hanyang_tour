@@ -27,7 +27,7 @@ export const occupations = [
   '바다의 용왕',
   '장구 도깨비'
 ];
-import { costume, distantCostume, pivots } from './costume.js';
+import { costume, distantCostume, pivots, cuffs } from './costume.js';
 import { InkBatch, sin, cos, PI, TAU } from '../geometry.js';
 import { setVisit, dailyStep, planOfDay } from './daily.js';
 import { walkWithLamp } from './lamplighter.js';
@@ -44,7 +44,23 @@ const lampCenter = new THREE.Vector3();
 const rotation = new THREE.Euler(),
   delta = new THREE.Matrix4();
 
-function dance(turn, t, role, partner, glance) {
+function dance(turn, t, role, partner, glance, pitch, conversation) {
+  // Settle both feet to greet the traveller. The painted mask moves with
+  // the head, while the loose cloth hangs independently of the shoulders.
+  if (conversation) {
+    turn(0, 0.046 + 0.012 * sin(1.7 * t), 0.064 * glance);
+    turn(1, pitch - 0.046, glance * 0.74, 0.026 * sin(1.137 * t));
+    for (const q of [-1, 1]) {
+      const leg = q < 0 ? 4 : 5,
+        arm = q < 0 ? 2 : 3;
+      turn(leg, 0, q * 0.134, q * 0.037, leg);
+      turn(leg + 2, 0, 0, 0, leg);
+      turn(arm, -0.231 + 0.049 * sin(t * 1.73 + q), q * 0.057, q * 0.096);
+      turn(q < 0 ? 8 : 10, 0.079 + 0.072 * sin(t * 1.73 + q - 0.63), 0, -0.36 * q, arm);
+    }
+    turn(9);
+    return;
+  }
   // Knees, shoulders and turning head answer one another. The loose white
   // cuffs sweep outwards, and a single foot takes the weight at a time.
   const stamp = (role === 'bongsan' ? 3.08 : 2.47) * t + (partner ? PI : 0.12);
@@ -55,18 +71,24 @@ function dance(turn, t, role, partner, glance) {
     const k = q < 0 ? 4 : 5;
     const lift = Math.max(0, q * rock);
     const arm = sin(stamp + q * 1.18);
-    turn(k, -0.344 * lift - 0.048, 0.12 * q, -0.061 * q, k);
-    turn(k + 2, 0.45 * lift + 0.053, 0, 0, k);
+    turn(k, -0.584 * lift - 0.024, 0.12 * q, 0.043 * q, k);
+    turn(k + 2, 0.79 * lift + 0.022, 0, 0, k);
     turn(
       q < 0 ? 2 : 3,
       -0.451 + arm * 0.857,
       q * (0.474 + 0.356 * rock),
       q * (0.737 + 0.329 * cos(stamp * 0.5 + q * 0.65))
     );
+    const sweep = sin(stamp - 0.723 + q * 1.18);
+    turn(
+      q < 0 ? 8 : 10,
+      0.263 * (sweep - arm),
+      q * 0.22 * sin(stamp - 0.891),
+      q * (0.368 * sweep - 0.223),
+      q < 0 ? 2 : 3
+    );
   }
-  turn(8);
   turn(9, 0.055, 0.161 * rock, 0);
-  turn(10);
 }
 
 function workingPose(turn, f, t, speed, look, pitch, conversation) {
@@ -149,8 +171,14 @@ function expression(f, time, talking = 0, still = false) {
 function pose(f, gait, time, speed, look, pitch, near, conversation = false) {
   const { bones, actor } = f,
     i = actor.art;
+  const dancing = actor.job === 'bongsan' || actor.job === 'sandae';
   function turn(k, x = 0, y = 0, z = 0, parent = 0) {
-    const [u, v, w] = k === 8 && actor.parcel ? pivots[2] : pivots[k];
+    const [u, v, w] =
+      dancing && (k === 8 || k === 10)
+        ? cuffs[k === 8 ? 0 : 1]
+        : k === 8 && actor.parcel
+          ? pivots[2]
+          : pivots[k];
     const m = bones[k].makeRotationFromEuler(rotation.set(x, y, z, 'YXZ'));
     m.premultiply(delta.makeTranslation(u, v, w));
     m.multiply(delta.makeTranslation(-u, -v, -w));
@@ -161,8 +189,7 @@ function pose(f, gait, time, speed, look, pitch, near, conversation = false) {
   const gesture = sin(time * (i === 7 ? 3.63 : i === 9 ? 3.23 : 1.38));
   const work = relaxed * (near ? 0.6 : 1);
   const walk = cos(gait) * speed;
-  if (actor.job === 'bongsan' || actor.job === 'sandae')
-    return dance(turn, time, actor.job, actor.variant, look);
+  if (dancing) return dance(turn, time, actor.job, actor.variant, look, pitch, conversation);
   const lift = sin(time * 1.12);
   if (actor.job === 'lamp') {
     turn(0, 0.014 + 0.011 * breath, walk * 0.066, 0.02 * walk);
@@ -451,6 +478,7 @@ function step(town, f, dt, player, distance) {
 
 export function residents(town, player, state, dt, force = false) {
   const time = state.peopleTime ?? state.time;
+  const eye = town.elevation(player) + 1.605;
   let changed = false,
     feet = false;
   for (const f of town.figures) {
@@ -506,23 +534,34 @@ export function residents(town, player, state, dt, force = false) {
     // Only the face follows a nearby traveller, within a human neck's range.
     const look = near && working && Math.abs(face) < 1.81 ? clamp(face, 0.734) : 0;
     f.turn += (look - f.turn) * (force ? 1 : 1 - Math.exp(-3.1 * lapse));
-    const t = time + f.phase;
+    const t = a.job === 'bongsan' || a.job === 'sandae' ? time : time + f.phase;
     mesh.rotation.y = f.yaw + (working ? 0.053 * sin(0.81 * t) : 0);
     mesh.position.y =
-      town.elevation(a) +
-      (a.platform ?? 0) +
-      0.007 +
-      0.034 * f.walk * sin(f.gait) ** 2 +
-      (a.night ? 0.02 * (1 + sin(1.72 * t)) : 0);
+      town.elevation(a) + (a.platform ?? 0) + 0.007 + (a.night ? 0.02 * (1 + sin(1.72 * t)) : 0);
     pose(
       f,
       f.gait,
       t,
       f.walk,
       f.turn,
-      near ? clamp((1.68 * mesh.scale.y - 1.535) / (distance + 0.18), 0.19) : 0.01,
+      near && Math.abs(face) < 1.81
+        ? clamp(Math.atan2(mesh.position.y + 1.51 * mesh.scale.y - eye, distance + 0.18), 0.262)
+        : 0.01,
       near
     );
+    // Keep the lower shoe in contact with the street as the other one
+    // swings past. Reuse the two shin matrices already needed by the GPU.
+    if (f.walk > 0) {
+      let low = Infinity;
+      for (let k = 6; k <= 7; k++) {
+        const a = f.bones[k].elements;
+        low = Math.min(
+          low,
+          a[1] * (k === 6 ? -0.1 : 0.1) + a[5] * 0.004 + Math.min(a[9] * -0.097, a[9] * 0.187) + a[13]
+        );
+      }
+      mesh.position.y += mesh.scale.y * (0.004 - low);
+    }
     expression(f, t, 0, dt === 0 && force);
     if (a.patrol) {
       const loc = lampCenter

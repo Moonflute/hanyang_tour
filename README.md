@@ -4,6 +4,12 @@
 
 조선 팔도에서 영감을 얻은 1인칭 수묵화 산책입니다. 고개를 돌리거나 걸음을 옮기면 멀리 있는 풍경부터 먹선과 담채가 서서히 채워집니다. WebGL 2를 지원하는 PC와 모바일 브라우저에서 실행합니다. 이동에 엽전이나 임무가 필요하지 않습니다.
 
+## 봉산 사자춤마당
+
+[봉산 장터의 덕배](https://moonflute.github.io/hanyang_tour/#bongsan/work)에게 말을 걸어 **사자춤마당까지 걷기**를 누르세요. 서쪽 샛길을 돌아 [사자춤마당](https://moonflute.github.io/hanyang_tour/#bongsan/trail)에 도착하면 앞발과 뒷발이 어떻게 장단을 맞추는지 살펴보세요.
+
+**살펴보기 → 북을 쳐 인사춤 청하기**를 누르면 사자가 고개를 숙입니다. 봉산탈춤의 다섯째 마당에서 착안해 짧은 인사춤을 지었습니다. **북소리 듣기**만 보일 때는 **☰ → 산책 설정 → 거리의 사람들 움직이기**를 켜세요.
+
 ## 길동무에게 좋아하는 곳을 묻기
 
 [한양 선비 윤서](https://moonflute.github.io/hanyang_tour/#hanyang/host) · [삼척 어부 길만](https://moonflute.github.io/hanyang_tour/#samcheok/host) · [원산 어부 만재](https://moonflute.github.io/hanyang_tour/#wonsan/host) · [제주 잠녀 오름](https://moonflute.github.io/hanyang_tour/#jeju/host)
@@ -49,9 +55,9 @@
 
 중건 이후 경복궁을 참고해 유람에 맞게 거리와 배치를 바꿨습니다. 1861년 대동여지도와 궁궐의 재건 시기는 서로 다릅니다.
 
-## 서쪽으로 난 여덟 샛길
+## 서쪽으로 난 아홉 샛길
 
-[팔도의 여덟 샛길](https://moonflute.github.io/hanyang_tour/#walk/trails)에서 한 곳씩 골라 둘러보세요. 고을에 들어선 다음 서쪽 돌담 사이로 들어가면 다른 길로 돌아올 수 있습니다. **봇짐 → 명소 이름**으로 한 번에 가거나 **팔도 지도 → 고을도**를 펼쳐 걸어갈 수 있습니다.
+[팔도의 여덟 샛길](https://moonflute.github.io/hanyang_tour/#walk/trails)은 각 도에서 한 곳씩 지납니다. 이 여덟 곳 외에 봉산 장터에서 덕배를 만나면 사자춤마당으로 난 샛길을 안내해 줍니다. 고을에 들어선 다음 서쪽 돌담 사이로 들어가면 다른 길로 돌아올 수 있습니다. **봇짐 → 명소 이름**으로 한 번에 가거나 **팔도 지도 → 고을도**를 펼쳐 걸어갈 수 있습니다.
 
 | 권역 | 길 끝의 풍경 |
 | --- | --- |
@@ -60,6 +66,7 @@
 | 충청 | [단양 석문](https://moonflute.github.io/hanyang_tour/#danyang/trail) 너머 돛단배 |
 | 전라 | [담양 소쇄원](https://moonflute.github.io/hanyang_tour/#damyang/trail) 개울에서 광풍각 마루까지 |
 | 경상 | [동래읍성 북문](https://moonflute.github.io/hanyang_tour/#dongnae/trail) 앞의 둥근 옹성 |
+| 황해 | [봉산 사자춤마당](https://moonflute.github.io/hanyang_tour/#bongsan/trail) 색동 깃발 아래서 북소리에 인사하는 사자탈 |
 | 황해 | [황주 물레방아](https://moonflute.github.io/hanyang_tour/#hwangju/trail) 굴대와 방아채가 엇갈려 도는 모습 |
 | 평안 | [영변 약산동대](https://moonflute.github.io/hanyang_tour/#yeongbyeon/trail) 진달래 오솔길 |
 | 함경 | [갑산에서 백두산 천지](https://moonflute.github.io/hanyang_tour/#gapsan/trail) 물빛과 눈 덮인 능선 |

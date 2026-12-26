@@ -5,6 +5,7 @@ import { leaves, plaque } from './lettering.js';
 import { lookout } from './workshop.js';
 import { paperLight, bamboo, blossoms } from './waysides.js';
 import { rock } from './terrain.js';
+import { ring, lionSign, moveLion } from './lion.js';
 import { passage, paintedHall } from './palace.js';
 
 // Each cut through the western hedge has two mouths. Hills and water are
@@ -17,6 +18,7 @@ const ink = '423a32',
   reed = '789061',
   red = '9b4533';
 const signs = {
+  bongsan: lionSign,
   ganghwa: [
     '부근리 고인돌',
     '고인돌',
@@ -803,8 +805,9 @@ const beats = (time) => (time * wheelRate * 4) / TAU;
 export function hammerFalls(from, to) {
   return Math.floor(beats(to) - falling) > Math.floor(beats(from) - falling);
 }
-export function animateTrail(mesh, time) {
+export function animateTrail(mesh, time, response) {
   const { kind, x, y, z } = mesh.userData.machine;
+  if (kind.startsWith('lion-')) return moveLion(mesh, time, response);
   mesh.position.set(x, y, z);
   const angle = time * wheelRate;
   if (kind === 'wheel') mesh.rotation.z = -angle;
@@ -976,8 +979,14 @@ export function trails(s) {
   town.trail = { name, path, rise, x: arrival.x, z: arrival.z, arrival, district: true };
   town.places.push(town.trail);
   trailSurface(town);
-  meadow(s, (x, z) => id === 'damyang' && Math.abs(x + 36.7) < 1.894);
+  meadow(
+    s,
+    (x, z) =>
+      (id === 'damyang' && Math.abs(x + 36.7) < 1.894) ||
+      (id === 'bongsan' && x < -36 && x > -51 && z < 14 && z > -2)
+  );
   const body = {
+    bongsan: (s) => ring(s, trunk, motion),
     ganghwa: dolmen,
     geumgang: waterfall,
     danyang: stoneWindow,
@@ -999,7 +1008,8 @@ export function trails(s) {
 }
 export function fellow(s, add) {
   const { town } = s;
-  if (!town.trail) return;
+  // The Bongsan dancers already greet visitors on the market stage.
+  if (!town.trail || town.stop.id === 'bongsan') return;
   const [name, , , , detail, art, who, voice, reply] = signs[town.stop.id];
   const x = town.stop.id === 'dongnae' ? -33.67 : -29.79;
   const z = 9.2;

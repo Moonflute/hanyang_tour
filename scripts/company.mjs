@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { Painting } from '../src/renderer.js';
-import { costume, distantCostume, pivots } from '../src/world/costume.js';
+import { costume, distantCostume, pivots, cuffs } from '../src/world/costume.js';
 import { framing } from '../src/conversation.js';
 import { swatch } from '../src/world/attire.js';
 import { occupations, residents, speak, part } from '../src/world/actors.js';
@@ -60,6 +60,19 @@ test('streets are busy, anchored hosts work in place, walkers respect walls, lig
         if (f.end && Math.hypot(f.home.x - x, f.home.z - z) > 0.3) {
           assert.ok(clearAt(town, x, z, 0.284), id + ' ' + f.actor.name);
           moved.add(f);
+        }
+        if (f.walk > 0 && !f.actor.night && f.lastPose === t * dt) {
+          const soles = [];
+          for (const [k, u] of [
+            [6, -0.1],
+            [7, 0.1]
+          ]) {
+            for (const z of [-0.097, 0.187])
+              soles.push(new THREE.Vector3(u, 0.004, z).applyMatrix4(f.bones[k]).y);
+          }
+          const shoe = f.mesh.position.y + f.mesh.scale.y * Math.min(...soles);
+          const street = town.elevation(f.actor) + 0.007 + 0.004 * f.mesh.scale.y;
+          assert.ok(Math.abs(shoe - street) < 0.001, id + ' planted foot');
         }
         assert.ok(Math.hypot(x - f.mesh.position.x, z - f.mesh.position.z) < 1e-5);
         assert.ok(f.bones.every((m) => m.elements.every(Number.isFinite)));
@@ -145,6 +158,14 @@ test('38 workshops run a complete work cycle and two troupes perform on raised s
       }
       if (stage) {
         assert.ok(Math.abs(f.mesh.position.y - 0.427) < 0.005);
+        for (const [arm, cloth] of [
+          [2, 8],
+          [3, 10]
+        ]) {
+          const wrist = new THREE.Vector3(...cuffs[arm - 2]);
+          const seam = wrist.clone().applyMatrix4(f.bones[cloth]);
+          assert.ok(wrist.applyMatrix4(f.bones[arm]).distanceTo(seam) < 1e-6);
+        }
         continue;
       }
       assert.ok(clearAt(town, actor.x, actor.z, 0.29), stop.id);
@@ -153,6 +174,16 @@ test('38 workshops run a complete work cycle and two troupes perform on raised s
     }
     assert.ok(!f.bones[2].equals(hands), stop.id);
     if (!stage) assert.ok(reached && returned, stop.id);
+    else {
+      speak(f, player, sight.y, 0, 0);
+      const legs = f.bones.slice(4, 8).map((m) => m.clone());
+      speak(f, player, sight.y, 1.147, 0.375);
+      assert.ok(
+        legs.every((leg, i) => leg.equals(f.bones[4 + i])),
+        stop.id + ' greeting'
+      );
+      part(f);
+    }
     world.clear();
   }
   assert.deepEqual([crafts, live, stories.size], [38, 2, 40]);

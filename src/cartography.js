@@ -793,6 +793,27 @@ function paintVillage(town, size, night,far) {
       }
       for(let j=0;j<7;j++)hill(-52.8+j*3.16,-6.91,2.455,1.974,'#92969a');
       road([[-42,3.31],[-44.71,-4.913]],.616*u);
+    }else if(id==='bongsan'){
+      const x=-43.29,z=3.66;
+      for(const q of [-1,1]){
+        for(let j=0;j<3;j++)rule(x+3.94*q-.42,z+3.648+j*2.981,.84,2.2,'#976041');
+        for(const v of [z-1.742,z+5.949])tree(x+8.73*q,v,3.318,'maple');
+      }
+      rule(x-5.3,z-5.04,10.6,1.72,'#8e5436');
+      for(let i=-1;i<=1;i++)rule(x+i*2.59-1.073,z-4.861,2.146,1.327,['#b44b32','#e7b755','#34656e'][i+1]);
+      dot(x,z,2.57,2.57,'#ab4126');
+      dot(x,z,2.153,2.153,'#e3b976');
+      dot(x,z,1.389,1.282,'#fff2cd');
+      for(const q of [-1,1]){
+        dot(x+q*.569,z-.35,.309,.327,'#33211d');
+        dot(x+q*4.131,z-4.03,.745,.764,'#efd0a3');
+      }
+      dot(x,z+.304,.514,.357,'#af3d22');
+      for(const v of [z-1.742,z+5.949]){
+        const pts=Array.from({length:13},(_,j)=>[x+1.046*(j-6),v+.664*sin(PI*j/12)]);
+        bank(pts,inkstone,.092);
+        for(const [j,pt]of pts.entries())dot(...pt,.169,.255,['#b83720','#295b59','#daa231'][j%3]);
+      }
     }else if(id==='geumgang'){
       for(const d of [-1,1])for(let i=0;i<5;i++) hill(-41+d*(3.4+2.596*i),-9.75+range(-1.9,1.41),5.87,range(8,15.44));
       for(let j=0;j<11;j++){

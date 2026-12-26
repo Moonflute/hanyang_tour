@@ -98,6 +98,7 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
   };
   const highlights = {
     hanyang: '버들냇가와 경복궁',
+    bongsan: '탈춤과 사자마당',
     ganghwa:'갯벌과 고인돌',geumgang:'만물상과 구룡폭포',danyang:'도담삼봉과 석문',
     damyang:'대숲과 소쇄원',dongnae:'부산포와 읍성 북문',hwangju:'들녘의 물레방아',
     yeongbyeon:'약산동대 진달래',gapsan:'눈길과 백두산 천지',

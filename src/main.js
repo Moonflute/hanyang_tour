@@ -1,6 +1,7 @@
 // Initialize the scene and advance movement, ink and weather in the animation loop.
 import { Painting } from './renderer.js';
 import { loadArt } from './art.js';
+import { saluteDuration } from './world/lion.js';
 import { hasTrail, hammerFalls } from './world/trails.js';
 import { greet } from './encounters.js';
 import { conversations } from './conversation.js';
@@ -79,7 +80,8 @@ async function init() {
     aloft: false,
     altitude: 0,
     magic: null,
-    time: 0
+    time: 0,
+    peopleTime: 0
   };
   const ambience = new Ambience(state, player, town);
   let dirty = true;
@@ -210,7 +212,11 @@ async function init() {
       state.time += Math.min(elapsed, 0.35);
       if (town.stop.id==='hwangju' && hammerFalls(before,state.time)) ambience.mill();
     }
-    if (activity.checked) state.peopleTime = (state.peopleTime || 0) + Math.min(elapsed, 0.47);
+    if (activity.checked) state.peopleTime += Math.min(elapsed, 0.47);
+    if (town.salute != null && (!activity.checked || state.peopleTime - town.salute >= saluteDuration)) {
+      delete town.salute;
+      dirty = true;
+    }
     const flight = state.aloft ? 9.6 : 0;
     if (state.altitude !== flight) {
       state.altitude =
@@ -247,10 +253,11 @@ async function init() {
         if (update) {
           ui.update(false);
           draw();
+          lastRipple = now;
           return;
         }
       }
-      if(!reduce && scene.machineVisible && now-lastRipple>(soft?510:53)){
+      if(((!reduce && scene.machineVisible) || (activity.checked && scene.performing)) && now-lastRipple>(soft?510:53)){
         draw();
         lastRipple=now;
         return;

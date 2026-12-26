@@ -55,26 +55,30 @@ export function pick(town, player, night, width, height, tap = null) {
     score = Infinity;
   for (const a of town.actors) {
     if (a.night && night < 0.48) continue;
-    const dx = a.x - x,
-      dz = a.z - z;
+    // The same scroll can be approached from all sides of the ring.
+    // Allow for the swept area of the mask as the figure turns.
+    const lion = a.code==='trail-bongsan';
+    const point = lion ? town.ring : a;
+    const dx = point.x - x,
+      dz = point.z - z;
     const distance = Math.hypot(dx, dz);
-    const range = a.kind==='launch'?8.3:a.art != null ? 5.54 : a.kind === 'guardian' ? 4.48 : 3.91;
+    const range = lion?7.37:a.kind==='launch'?8.3:a.art != null ? 5.54 : a.kind === 'guardian' ? 4.48 : 3.91;
     if (distance > range + (tap ? 3.5 : 0)) continue;
     const ahead = dx * sy - dz * cy;
     if (ahead < 0.05) continue;
-    const ground=town.elevation(a)+(a.platform??0);
+    const ground=town.elevation(point)+(a.platform??0);
     if(Math.abs(eye-ground-1.605)>1.82)continue;
     const up =
       ground +
-      (a.kind==='mile'?1.93:a.kind==='crossroads'?2.06:a.kind==='launch'?.37:a.kind === 'seat' ? 0.62 : a.kind === 'guardian' ? 1.41 : a.kind === 'note' ? 1.22 : 1.06) -
+      (lion?1.474:a.kind==='mile'?1.93:a.kind==='crossroads'?2.06:a.kind==='launch'?.37:a.kind === 'seat' ? 0.62 : a.kind === 'guardian' ? 1.41 : a.kind === 'note' ? 1.22 : 1.06) -
       eye;
     const depth = ahead * cp + up * sp;
     if (depth < 0.16) continue;
     const scale = focal / depth;
     const u = (dx * cy + dz * sy) * scale,
       v = (ahead * sp - up * cp) * scale;
-    const rx = Math.max(25, scale * (a.art == null ? 0.61 : 0.52)),
-      ry = Math.max(32, scale * (a.kind === 'seat' ? 0.46 : 0.99));
+    const rx = Math.max(25, scale * (lion?1.86:a.art == null ? 0.61 : 0.52)),
+      ry = Math.max(32, scale * (lion?1.32:a.kind === 'seat' ? 0.46 : 0.99));
     if (Math.abs(u) > width * 0.5 + rx * 0.28 || Math.abs(v) > height * 0.5 + ry * 0.63) continue;
     const aim = tap
       ? Math.hypot((u + width * 0.5 - tap.x) / rx, (v + height * 0.5 - tap.y) / ry)
@@ -90,7 +94,7 @@ export function pick(town, player, night, width, height, tap = null) {
       for (const block of town.blocks) {
         if(town.lowFixtures?.includes(block))continue;
         const [l,t,r,b]=block;
-        if (r - l < 1.5 || b - t < 1.5 || (a.x >= l && a.x <= r && a.z >= t && a.z <= b)) continue;
+        if (r - l < 1.5 || b - t < 1.5 || (point.x >= l && point.x <= r && point.z >= t && point.z <= b)) continue;
         const x1 = (l - x) / (dx || 0.00001),
           x2 = (r - x) / (dx || 0.00001);
         const z1 = (t - z) / (dz || 0.00001),
@@ -349,6 +353,10 @@ export function encounters({ town, player, record, state, audio, stop, release, 
       heading,
       `<p>${text}</p>` +
         group(
+          ...(code==='trail-bongsan'&&town.stop.id==='bongsan'?
+            [Math.hypot(player.x-town.ring.x,player.z-town.ring.z)<10.91
+              ?action('salute',$('#activity').checked?'북을 쳐 인사춤 청하기':'북소리 듣기','vermilion')
+              :action('lion','사자춤마당까지 걷기','vermilion')]:[]),
           ...(code === 'chimes' && audio.enabled && audio.nature>0 ? [action('chime','풍경 소리 듣기','vermilion')] : []),
           ...(code === 'oil' ? [action('lamp', lampLabel())] : []),
           action(
@@ -411,6 +419,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
          id===town.stop.id?action('walk.workplace','다시 만나기','vermilion'):action('return.'+id,s.name+'에서 다시 만나기','vermilion')]:
          [more?action('region','이 고을 이야기'):action('reply','한마디 더 듣기'),
           ...(stage?[action('rhythm','장단 청하기')]:trade?[action('browse',s.item+' 값 묻기')]:[action('walk.stall','장터 둘러보기')]),
+          ...(job==='bongsan'?[action('lion','사자춤마당까지 걷기')]:[]),
           action('leave','인사하고 가기','vermilion')])
       )
     );
@@ -641,6 +650,15 @@ export function encounters({ town, player, record, state, audio, stop, release, 
     if (choice === 'answer') guard(true);
     if (choice === 'note') note(id);
     if (choice === 'chime') audio.chime();
+    if(choice==='lion' && s.id==='bongsan'){
+      close();
+      walkThere({name:handwork.bongsan[0],place:town.trail,parting:'앞발과 뒷발이 딴청을 피워도 고개는 한 번에 숙인다오.'});
+    }
+    if(choice==='salute' && s.id==='bongsan'){
+      close();
+      if($('#activity').checked)town.salute=state.peopleTime;
+      audio.requestDrum();
+    }
     if (choice === 'tale') legend(+id, true);
     if (choice === 'back') {
       if (previous === 'bag') bag();
@@ -758,7 +776,9 @@ export function encounters({ town, player, record, state, audio, stop, release, 
   suggestion.onclick = () => talk(nearby);
   function update() {
     const selected =
-      state.sailing || state.aloft || state.altitude > 0.5 ? null : pick(town, player, state.night, innerWidth, innerHeight);
+      state.sailing || state.aloft || state.altitude > 0.5 || town.salute != null
+        ? null
+        : pick(town, player, state.night, innerWidth, innerHeight);
     if (selected === nearby) return;
     nearby = selected;
     suggestion.hidden = !nearby;

@@ -14,6 +14,7 @@ const specialPlaces = new Set([
   'gallery',
   'courtyard',
   'dance',
+  'lion',
   'sheet',
   'thread',
   'hands',
@@ -23,7 +24,7 @@ const specialPlaces = new Set([
 ]);
 const tiedToScene = new Set(['bridge', 'market', 'river', 'sea', ...specialPlaces]);
 function placeAt(town, { x, z }) {
-  if(town.trail && x<-33 && z<20)return 'path'+town.stop.province;
+  if(town.trail && x<-33 && z<20)return town.stop.id==='bongsan'?'lion':'path'+town.stop.province;
   if (z > 24) {
     const road = branch(town, { x, z });
     if (road) {

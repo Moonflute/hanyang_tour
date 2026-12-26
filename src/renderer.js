@@ -431,13 +431,19 @@ export class Painting {
         (town.haze??1)*(1-t)+(edge?.water?1.13:1.34)*t);
       const a = state.fog > 0.8 ? 39 : 62;
       this.machineVisible=false;
+      this.performing=false;
       for (const o of this.scene.children) {
         if(o.userData.machine){
           const {x,y,z}=o.userData.machine;
           o.visible=(x-s.x)**2+(z-s.z)**2<34*34;
           if(o.visible){
-            animateTrail(o,state.time);
-            if((x-s.x)**2+(z-s.z)**2<22*22)this.machineVisible=true;
+            const live=o.userData.machine.kind.startsWith('lion-');
+            if(live)animateTrail(o,state.peopleTime??0,town.salute);
+            else animateTrail(o,state.time);
+            if((x-s.x)**2+(z-s.z)**2<22*22){
+              if(live)this.performing=true;
+              else this.machineVisible=true;
+            }
           }
           continue;
         }
