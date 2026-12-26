@@ -4,7 +4,9 @@ import { localVerses, occasions, poemById } from './verses.js';
 // The player is never stopped by writing. Keep a single pending scene,
 // replace it when the weather changes and leave long stretches of silence.
 const roads = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'];
+const temples = {hapcheon:'vents',pyeongchang:'chimes',myohyang:'manse'};
 const specialPlaces = new Set([
+  ...Object.values(temples),
   'palace',
   'garden',
   'pass',
@@ -39,7 +41,7 @@ function placeAt(town, { x, z }) {
     if (Math.abs(p.x - x) < p.half && Math.abs(p.z - z) < p.d * 0.5 + 0.397) return 'gallery';
   }
   if (town.extension && x > 22.21 && z < 21.63)
-    return town.extension.id === 'suwon' && Math.abs(z + 6.3) < 2.26 ? 'bridge' : 'courtyard';
+    return town.extension.id === 'suwon' && Math.abs(z + 6.3) < 2.26 ? 'bridge' : temples[town.extension.id] ?? 'courtyard';
   if (town.workplace && Math.hypot(x - town.workplace.x, z - town.workplace.z) < 3.65) {
     const job = town.worker.job;
     if (job === 'bongsan' || job === 'sandae') return 'dance';

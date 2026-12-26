@@ -4,7 +4,7 @@ import { PI, TAU, sin, cos } from '../geometry.js';
 import { river, bridges, deck } from '../places.js';
 import { bridge, lampPost, skiff, well, garland } from '../river.js';
 import { house, pavilion, wall, lantern, crock } from '../architecture.js';
-import { grass } from '../nature.js';
+import { grass, fir } from '../nature.js';
 import { workshop, lookout, clearAt } from './workshop.js';
 import { rock, plant, mountainRange, dryWall, shore, field, lotus, ferns } from './terrain.js';
 import { pagoda, observatory, fortress, lectureHall, thatch, harubang, rest, guardian } from './structures.js';
@@ -190,7 +190,12 @@ function hearth(s){
     }
   }else if(['pagoda','monastery','hermit','boards','tea'].includes(theme)) {
     const isLibrary=theme==='boards',tea=theme==='tea';
-    if(!tea&&!isLibrary)pagoda(s,theme==='monastery'?3:0,-7.73,theme==='pagoda'?9:theme==='hermit'?3:5);
+    if(theme==='hermit')pagoda(s,0,-7.73,3);
+    if(theme==='pagoda'||theme==='monastery'){
+      const tree=theme==='pagoda'?fir:(s,x,z,h,lean)=>plant(s,x,z,h,'pine',lean);
+      for(const d of [-1,1])for(let j=0;j<4;j++)
+        tree(s,d*(3.42+j*.161),-3.8-j*3.162,7.562+s.rand()*3.16,-d*.066);
+    }
     s.flush();
     lectureHall(s,0,tea||isLibrary?-12.3:-17.47,isLibrary?7:5,isLibrary);
     if(isLibrary) {
@@ -200,7 +205,7 @@ function hearth(s){
     }
     if(tea)for(const d of [-1,1])field(s,10.2*d,-2.5,11.6,14,true);
     for(const d of [-1,1])plant(s,d*5.24,-8.41,7.15,theme==='hermit'?'maple':'pine',-d*.19);
-    if(!tea){
+    if(!tea&&theme!=='pagoda'&&theme!=='monastery'){
       for(let i=-1;i<=1;i++){
         s.frame(i*7.82,-3.93);
         garland(s.b,0,4.3);

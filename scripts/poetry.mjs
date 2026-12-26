@@ -25,7 +25,7 @@ test('each original verse fits two columns and is safe to reopen from the journa
       assert.ok(poemPlace(id));
     }
   }
-  assert.equal(words.size, 108);
+  assert.equal(words.size, 114);
   for (const id of ['constructor', 'bogus', 'rain--2', 'rain-80', 'rain-constructor', '__proto__-4'])
     assert.ok(!poemById(id));
 });
@@ -89,6 +89,32 @@ test('a short visit on an approach recalls its province, a ferry uses a boating 
         if (verse) heard.push(verse);
       }
       assert.deepEqual(heard, [(e.water ? 'crossing' : 'p' + stop.province) + '-0']);
+    }
+  }
+});
+
+test('temple poems belong to the inner grounds and use the journal key of their own site', () => {
+  for (const [id, verse] of [
+    ['hapcheon', 'vents'],
+    ['pyeongchang', 'chimes'],
+    ['myohyang', 'manse']
+  ]) {
+    for (const x of [5, 37.84]) {
+      const sample = passages(),
+        read = [];
+      const town = { stop: byId.get(id), extension: { id }, crossings: [], stall: { x: -3, z: 7 } };
+      for (let k = 0; k < 64; k++) {
+        const note = sample.check(
+          0.1,
+          town,
+          { x, z: -2 },
+          { intro: 0, turn: 0, lamp: false, aloft: false },
+          { sky: 'clear', hour: 'day' },
+          true
+        );
+        if (note) read.push(note);
+      }
+      assert.deepEqual(read, [x === 5 ? id : verse + '-0']);
     }
   }
 });

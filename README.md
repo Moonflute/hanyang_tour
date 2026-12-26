@@ -26,10 +26,11 @@
 
 ## 함께 걷는 유람길
 
-[**유람길 펼치기**](https://moonflute.github.io/hanyang_tour/#walk) 또는 **팔도 지도 → 유람길**에서 열네 가지 길을 고릅니다. 지도 아래나 오른쪽에서 길 이름을 누르면 목록이 펼쳐집니다. 번호와 지명을 눌러 먼저 위치를 살펴보세요. **걷기**는 현재 위치에서 출발하고 **바로 가기**는 고른 명소 앞에서 시작합니다.
+[**유람길 펼치기**](https://moonflute.github.io/hanyang_tour/#walk) 또는 **팔도 지도 → 유람길**에서 열다섯 가지 길을 고릅니다. 지도 아래나 오른쪽에서 길 이름을 누르면 목록이 펼쳐집니다. 번호와 지명을 눌러 먼저 위치를 살펴보세요. **걷기**는 현재 위치에서 출발하고 **바로 가기**는 고른 명소 앞에서 시작합니다.
 
 - [경복궁의 일곱 자리](https://moonflute.github.io/hanyang_tour/#walk/royal)와 [한양 골목](https://moonflute.github.io/hanyang_tour/#walk/alley)은 고을도에 걸을 길을 그립니다. 지명 위 숫자는 서서 보는 위치입니다.
 - [관동의 누마루](https://moonflute.github.io/hanyang_tour/#walk/east) · [제주로 가는 길](https://moonflute.github.io/hanyang_tour/#walk/sea) · [서해의 두 물때](https://moonflute.github.io/hanyang_tour/#walk/island) · [황해의 풍류](https://moonflute.github.io/hanyang_tour/#walk/mask)처럼 먼 길은 대동여지도 위에 고을을 이어 표시합니다. 붉은 점선은 육로, 푸른 점선은 뱃길입니다. 유람을 위해 만든 경로라 실제 역로나 항로와 차이가 있습니다.
+- [산사에 드는 바람](https://moonflute.github.io/hanyang_tour/#walk/temples)에서는 해인사와 월정사, 보현사의 열 자리에서 멈춥니다.
 - [안동에서 경주로](https://moonflute.github.io/hanyang_tour/#walk/stars) 가는 길에 병산서원과 불국사를 들르거나 [두 강 사이로](https://moonflute.github.io/hanyang_tour/#walk/river) 걸으며 청주의 활자와 철당간을 견주어 보세요.
 - 명소마다 멈춥니다. **해설**을 누르면 눈여겨볼 곳과 배경을 읽고, **다음**을 누르면 길을 이어 갑니다. 지도를 펴면 쉬었다가 접을 때 안내가 이어집니다. 직접 걸으면 안내가 멈춥니다. 다시 안내가 필요하면 **이어 걷기**를 누르세요.
 - **봇짐 → 유람길 책갈피**에 최근 선택한 자리 한 곳이 남습니다. 창을 닫았다 열어도 **여기부터 다시 보기**로 그 자리에서 둘러볼 수 있습니다. 길 위의 좌표는 저장하지 않습니다.
@@ -55,10 +56,13 @@
 | 평안 | [영변 약산동대](https://moonflute.github.io/hanyang_tour/#yeongbyeon/trail) 진달래 오솔길 |
 | 함경 | [갑산에서 백두산 천지](https://moonflute.github.io/hanyang_tour/#gapsan/trail) 물빛과 눈 덮인 능선 |
 
-## 고을 동쪽의 명소 열한 곳
+## 고을 동쪽의 명소 열네 곳
 
 큰길에서 동쪽 담장으로 걸어가 작은 기와문을 지나세요. **팔도 지도 → 고을도**에서 명소를 찍으면 길을 그려 줍니다. 바로 보고 싶을 때는 아래에서 고르거나 걷는 중에 **봇짐 → 명소 이름**을 누르세요.
 
+- [합천 해인사 장경판전](https://moonflute.github.io/hanyang_tour/#hapcheon/hall)에서 수다라장 가운데 문을 지나 보세요. 창의 높낮이를 앞뒤로 비교하고 건너편 법보전 창살 사이로 판가를 들여다볼 수 있습니다.
+- [평창 월정사](https://moonflute.github.io/hanyang_tour/#pyeongchang/hall) 앞에서는 소리를 켜고 팔각구층석탑에 다가가세요. 여덟 모서리 끝에 풍경이 달려 있습니다. 돌보살의 두 손에서 탑의 금빛 꼭대기까지 눈길을 올려 보세요.
+- [묘향산 보현사](https://moonflute.github.io/hanyang_tour/#myohyang/hall)에서는 앞뜰의 아홉 층을 세고 만세루 아래로 걸어가 보세요. 안뜰에 열세 층 석탑과 대웅전이 보입니다.
 - [경주 불국사](https://moonflute.github.io/hanyang_tour/#gyeongju/hall)에는 대웅전 앞과 양쪽 탑이 있습니다. 네 계단 위 돌사자, 세 지붕 아래 층층 받침을 찾아보세요. 다보탑과 석가탑 가까이 가면 각각의 해설이 열립니다.
 - [안동 병산서원](https://moonflute.github.io/hanyang_tour/#andong/hall)에서는 누마루 양쪽 계단을 오르내리며 입교당과 산을 번갈아 볼 수 있습니다. 책상을 살펴보고 물가에 내려가면 나룻배가 보입니다.
 - [청주 용두사지 철당간](https://moonflute.github.io/hanyang_tour/#cheongju/hall) 둘레로 돌지주와 옛 절터의 주춧돌, 책상과 탁본 이야기를 담았습니다.
@@ -107,7 +111,7 @@
 
 ## 풍경에 스미는 시
 
-고을에 도착해 잠시 둘러보면 세로 붓글씨가 오른쪽 줄부터 나타납니다. 물가에 서거나, 차를 마시거나, 날씨가 달라져도 가끔 새 구절이 찾아옵니다. 고을마다 쓴 40편과 상황에 따라 쓴 68편은 이 유람을 위한 창작시입니다. **봇짐 → 시첩**에서 지나간 구절을 다시 읽고 **산책 설정 → 풍경에 시구 띄우기**에서 표시를 끌 수 있습니다.
+고을에 도착해 잠시 둘러보면 세로 붓글씨가 오른쪽 줄부터 나타납니다. 물가에 서거나, 차를 마시거나, 날씨가 달라져도 가끔 새 구절이 찾아옵니다. 고을마다 쓴 40편과 상황에 따라 쓴 74편은 이 유람을 위한 창작시입니다. **봇짐 → 시첩**에서 지나간 구절을 다시 읽고 **산책 설정 → 풍경에 시구 띄우기**에서 표시를 끌 수 있습니다.
 
 ## 길에서 만나는 것들
 

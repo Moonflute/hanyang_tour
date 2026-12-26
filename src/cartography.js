@@ -597,7 +597,53 @@ function paintVillage(town, size, night,far) {
       building(center-w0/2,depth-h/2,w0,h);
       if(stack) tiles(center-w0*.361,depth-.85*h,w0*.722,h*.61);
     }
-    if(id==='gyeongju') {
+    function spire(z,stories){
+      const [,a]=coord(x,z);
+      const h=(stories>10?.576:.679)*unit;
+      rectangle(cx-1.927*unit,a-unit*.726,3.854*unit,1.541*unit,'#b5ab95',ink,.12);
+      for(let i=0;i<stories;i++){
+        const w=(2.12-i*.989/(stories-1))*unit,y=a-unit*.531-i*h;
+        rectangle(cx-w*.439,y-h*.919,w*.878,h,'#e4d6af',ink,.102);
+        path([[cx-w,y-h*.854],[cx,y-h*1.346],[cx+w,y-h*.854],[cx+w*.716,y-h*.634],[cx-w*.721,y-h*.642]],.131,ink,'#918979',true);
+      }
+      line(cx,a-stories*h,cx,a-stories*h-1.884*unit,.212,ink);
+      ellipse(cx,a-stories*h-1.643*unit,.246*unit,.212*unit,red,ink,.073);
+    }
+    if(id==='hapcheon'){
+      road([[24.13,3.47],[23.13,8.18],[26.17,10.47],[x,11],[x,20.245]],.733);
+      road([[x,11],[x,-9.815]],.971);
+      road([[x-10.449,-3.46],[x+10.449,-3.46]],.711);
+      for(const z of [-11.961,5.153]){
+        hall(...coord(x,z),26.395,4.831);
+        const [,a]=coord(x,z+2.19);
+        for(const q of [-1,1])for(let j=0;j<=7;j++){
+          const p=cx+q*(1.32+j*1.671)*unit;
+          line(p,a-2*unit,p,a,.105,'#794a35');
+          if(j<7)for(let k=1;k<=4;k++){
+            const u=p+q*k*.331*unit;
+            line(u,a-.198*unit,u,a-.816*unit,.079,ink);
+          }
+        }
+        if(z>0) {
+          ellipse(cx,a-1.041*unit,1.092*unit,1.113*unit,ink);
+          rectangle(cx-1.062*unit,a-1.08*unit,2.124*unit,1.28*unit,ink);
+        }
+      }
+      for(const q of [-1,1])hall(...coord(x+q*11.849,-3.455),2.48,4.856);
+    } else if(id==='pyeongchang'||id==='myohyang'){
+      const moon=id==='pyeongchang';
+      road([[24.13,3.47],[28.4,6.2],[x-3.8,10.2],[x,18.67]],.774);
+      road([[x,18.67],[x-.25,7.21],[x,-11.73]],1.008);
+      hall(...coord(x,moon?-15.286:-16.697),moon?13.54:15.69,6.86);
+      if(moon){
+        spire(-3.626,9);
+        ellipse(...coord(x,1),.839*unit,.638*unit,'#bbaa8b',ink,.178);
+      }else{
+        spire(-6.393,13);
+        hall(...coord(x,2.011),15.46,4.294,true);
+        spire(10.244,9);
+      }
+    } else if(id==='gyeongju') {
       road([[24.13,3.47],[27.49,4.87],[x,8.62],[x,18.85]],.79);
       road([[x,8.62],[x,-10.36]],.91);
       hall(...coord(x,-13.71),14.58,7.87);
@@ -986,7 +1032,7 @@ function paintVillage(town, size, night,far) {
       z < 0 &&
       depth < 5.6 &&
       width < 5.7 &&
-      ['pagoda', 'monastery', 'hermit'].includes(theme)
+      theme==='hermit'
     ) {
       rectangle(a, c, dx, dy, '#d1c2a0');
       for (let k = 0; k < 6; k++) tiles(a + k * 0.51, e - k * 1.73 - 2.6, dx - 1.02 * k, 1.13);

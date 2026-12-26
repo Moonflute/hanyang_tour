@@ -5,6 +5,7 @@ import { grass } from '../nature.js';
 import { lampPost, skiff } from '../river.js';
 import { plaque } from './lettering.js';
 import { paintedHall } from './palace.js';
+import {templeYards,templeNotes,templeKeepers,templePlans} from './temples.js';
 import { lookout } from './workshop.js';
 
 const both = [-1, 1];
@@ -16,6 +17,7 @@ const wood = '72533d',
   weathered = '837c6c';
 
 export const historicYards = {
+  ...templeYards,
   gyeongju: [
     '불국사 두 탑',
     '佛國寺',
@@ -33,6 +35,7 @@ export const historicYards = {
   ]
 };
 export const historicKeepers = {
+  ...templeKeepers,
   gyeongju: [
     10,
     '절 마당의 선묵',
@@ -666,6 +669,7 @@ function bulguksa(s, x, place) {
   ];
 }
 export const monumentNotes = {
+  ...templeNotes,
   'tower-dabo': [
     '돌사자가 지키는 탑',
     '다보탑 계단을 지키는 사자는 본래 네 마리였다. 지금은 한 마리만 남았지만 이 뜰에서는 옛 기록을 따라 네 방향에 모두 두었다. 돌기둥 사이 빈 곳을 보자. 탑 너머의 하늘이 조금씩 비친다.'
@@ -1063,7 +1067,7 @@ function cheongju(s, x, place) {
   town.reading = { x: x - 2.338, z: 0.624, code: 'court-cheongju' };
   town.insights = [{ x: x + 8.628, z: -3.253, code: 'printing' }];
 }
-const builders = { gyeongju: bulguksa, andong: byeongsan, cheongju };
+const builders = { ...templePlans, gyeongju: bulguksa, andong: byeongsan, cheongju };
 export function buildYard(s, x, place) {
-  builders[s.town.stop.id](s, x, place);
+  builders[s.town.stop.id](s, x, place, stoneLamp);
 }

@@ -105,6 +105,7 @@ test('every location is walkable and previous geometry is disposed when leaving'
     const clearView=views(world,town);
     if(districts[stop.id]){
       check(town.special?.name===districts[stop.id][0],'landmark');
+      check(!town.blocks.some(([l,t,r,b])=>l>21.65&&r<55&&t<21.62&&b>=27&&r-l>4),'road bank inside the garden');
       check(town.area(town.special.arrival)===town.special.name,'district');
       const keepers=town.figures.filter(f=>f.actor.venue===town.special.name+'에서 만난 사람');
       check(keepers.length===1 && keepers[0].end===keepers[0].actor.beat,'keeper route');

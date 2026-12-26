@@ -106,3 +106,31 @@ export function grass(scene, x, z, height = 0.32) {
 export function person(scene,x,z,index,flip=1,scale=1) {
   scene.residents.push({x,z,index,flip,scale});
 }
+
+// Flat fans of needles grow on tapering whorls around a single straight
+// trunk. Reuse the painter's existing pine wash for the small sprays.
+export function fir(s,x,z,h,lean=.043){
+  const b=s.frame(x,z);
+  s.town.trees.push([x,z,h,false,lean,'fir']);
+  s.block(0,0,h*.055,h*.055);
+  s.shadow(0,0,h*.651,h*.463,.447);
+  s.shadow(0,0,h*.234,h*.207,.67);
+  b.stick([0,0,0],[h*lean,h,0],h*.027,'4a3e36',h*.004,7,'timber');
+  for(let j=0;j<10;j++){
+    const m=(.305+.071*j),y=h*m, r=h*(1.19-m)*.213;
+    for(let k=0;k<6;k++){
+      const t=k*PI/3+j*1.358+.274*s.rand(),u=cos(t)*r,v=sin(t)*r;
+      const cx=lean*y,alt=y+r*(.066+s.rand()*.185);
+      const end=[cx+u,alt,v];
+      if(k%2===0)b.stick([cx,y,0],end,.042,'4e463b',.012,3);
+      const ink=tint('354d43',.87+s.rand()*.47);
+      const w=1.291;
+      b.quad([cx,y+r*.421,0],[cx+u*.764+v*.541,alt+r*.218,v*.764-u*.541],
+        [cx+w*u,alt-r*.568,w*v],[cx+u*.683-v*.66,alt-r*.26,v*.683+u*.66],ink,'pine');
+      b.quad([cx+u*.473,alt+r*.323,v*.473],[cx+u*1.19,alt+r*.289,v*1.19],
+        [cx+u*1.22,alt-r*.393,v*1.22],[cx+u*.357,alt-r*.357,v*.357],ink,'pine');
+    }
+  }
+  s.frame();
+  for(let j=0;j<6;j++)grass(s,x+s.rand()-.5,z+s.rand()-.5,.15+.24*s.rand());
+}

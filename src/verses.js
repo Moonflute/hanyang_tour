@@ -44,6 +44,9 @@ export const localVerses = {
 };
 
 export const occasions = {
+  vents:['창살을 세던 햇살/열다섯 칸 저문다','글 읽는 이 없는 뜰/바람만 장을 넘기네'],
+  chimes:['물고기 한 마리가/하늘을 울리누나','작은 쇳소리 한 점/푸른 숲에 동그라미'],
+  manse:['누마루 밑을 지나/탑 하나 더 만났네','처마 밑 한 걸음에/하늘이 열세 층'],
   path0:['돌 하나 여름을 덮어/풀벌레가 쉬어 간다'],
   path1:['흰 비단을 풀었나/못에 닿아 실이 되네'],
   path2:['바위가 문을 여니/돛 한 폭 들어온다'],
@@ -121,6 +124,9 @@ export function poemById(id) {
 
 export function poemPlace(id) {
   return {
+    vents:'장경판전',
+    chimes:'월정사 풍경',
+    manse:'보현사 두 뜰',
     path0:'강화 고인돌',
     path1:'구룡폭포',
     path2:'단양 석문',

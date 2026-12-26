@@ -441,7 +441,13 @@ function lanes(s, e) {
         const a = e.dir ? e.dir * (u + 2) : -v - side * 10.332;
         const c = e.dir ? junction + e.dir * (v + side * 10.332) : junction + u + 2;
         s.frame();
-        s.block(a, c, e.dir ? 4.18 : 10.144, e.dir ? 10.144 : 4.18);
+        // On the tightest bends the back of a bank used to project into
+        // the neighbouring walled garden. Keep its road-facing edge and
+        // stop the opposite edge in the strip between town and road.
+        if(e.dir){
+          const low=Math.max(c-5.072,23);
+          s.block(a,(low+c+5.072)*.5,4.18,c+5.072-low);
+        } else s.block(a,c,10.144,4.18);
       }
     }
   if (e.water) {

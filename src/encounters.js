@@ -19,6 +19,7 @@ const quotation = (text) => `<blockquote>“${text}”</blockquote>`;
 const paragraph = (heading, text) => `<h3>${heading}</h3><p>${text}</p>`;
 const group = (...children) => `<div class="choices">${children.join('')}</div>`;
 const meta = (text) => `<small>${text}</small>`;
+const templeSites = {vents:'합천', racks:'합천', chimes:'평창', offering:'평창', manse:'묘향산', thirteen:'묘향산'};
 const labels = {
   shop: '장 보기',
   guide: '말 걸기',
@@ -318,10 +319,11 @@ export function encounters({ town, player, record, state, audio, stop, release, 
     record.remember(code);
     const [heading, text] = explanations[code];
     draw(
-      code.startsWith('wares-')?'팔도 장터 · 물산 이야기':code.startsWith('trail-')?byId.get(code.slice(6)).name+' · 서쪽 샛길':Object.hasOwn(palaceNotes,code)?'한양 · 경복궁':code.startsWith('port-')?byId.get(code.slice(5)).name+' · 물길 기행':/^(court|view)-/.test(code)?byId.get(code.slice(code.indexOf('-')+1)).name+' · 건축 기행':town.stop.name + ' · 생활사',
+      templeSites[code]?templeSites[code]+' · 산사 기행':code.startsWith('wares-')?'팔도 장터 · 물산 이야기':code.startsWith('trail-')?byId.get(code.slice(6)).name+' · 서쪽 샛길':Object.hasOwn(palaceNotes,code)?'한양 · 경복궁':code.startsWith('port-')?byId.get(code.slice(5)).name+' · 물길 기행':/^(court|view)-/.test(code)?byId.get(code.slice(code.indexOf('-')+1)).name+' · 건축 기행':town.stop.name + ' · 생활사',
       heading,
       `<p>${text}</p>` +
         group(
+          ...(code === 'chimes' && audio.enabled && audio.nature>0 ? [action('chime','풍경 소리 듣기','vermilion')] : []),
           ...(code === 'oil' ? [action('lamp', lampLabel())] : []),
           action(
             'back',
@@ -581,6 +583,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
     if (choice === 'poems') poems();
     if (choice === 'answer') guard(true);
     if (choice === 'note') note(id);
+    if (choice === 'chime') audio.chime();
     if (choice === 'tale') legend(+id, true);
     if (choice === 'back') {
       if (previous === 'bag') bag();

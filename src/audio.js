@@ -191,6 +191,14 @@ export class Ambience {
       if(stop.id==='hwangju')near=Math.max(near,.86*proximity(-44.51,0,21));
       if(stop.id==='gapsan')near*=.311;
     }
+    if(this.nature>0 && (stop.id==='pyeongchang'||stop.id==='myohyang')){
+      const dx=37.84-x, dz=(stop.id==='pyeongchang'?-3.626:-6.393)-z;
+      const d=Math.hypot(dx,dz,this.state.altitude||0);
+      if(d<18&&time>=(this.nextChime??0)){
+        this.nextChime=time+6.7+Math.random()*10.7;
+        this.chime(.19+.69*(1-d/18),.79*(dx*Math.cos(this.player.yaw)+dz*Math.sin(this.player.yaw))/Math.max(d,1));
+      }
+    }
     const under=this.state.aloft?0:shelter(this.player,this.town.roofShade);
     const {rain,night,dusk}=this.state;
     const crowd=stall?Math.max(0,1-Math.hypot(x-stall.x,z-stall.z)/13):0;
@@ -243,6 +251,29 @@ export class Ambience {
       }
     }
     setTimeout(() => this.sing(), 4000 + Math.random() * 9700);
+  }
+  // A single wind-bell strike. Inharmonic modes in a bronze shell die
+  // out at different rates. No samples, sequencing or running audio loop.
+  chime(weight=.91,pan=0){
+    if(!this.enabled || this.muted || !this.nature)return;
+    const ctx=this.context, now=ctx.currentTime;
+    if(now-(this.lastChime??-1)<.41)return;
+    this.lastChime=now;
+    const out=ctx.createStereoPanner?.()??ctx.createGain();
+    if(out.pan)out.pan.value=pan;
+    out.connect(this.surroundings);
+    const tone=1+Math.random()*.014;
+    for(const [hz,gain,tail] of [[1214,.052,3.71],[1218,.017,2.194],[2398,.026,1.365],[3386,.014,.56],[4758,.022,.198],[6941,.008,.07]]){
+      const source=ctx.createOscillator(),env=ctx.createGain();
+      source.frequency.value=hz*tone;
+      env.gain.setValueAtTime(0,now);
+      env.gain.linearRampToValueAtTime(gain*weight,now+.003);
+      env.gain.exponentialRampToValueAtTime(.00001,now+tail);
+      source.connect(env).connect(out);
+      source.start(now);
+      source.stop(now+tail+.002);
+      if(hz===1214)source.onended=()=>out.disconnect();
+    }
   }
   // A short dry contact, followed by the low resonance of the wooden mallet.
   mill() {
