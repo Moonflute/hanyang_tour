@@ -1,4 +1,5 @@
 import { handwork } from './world/handwork.js';
+import { wayStory } from './world/waysides.js';
 import { palaceNotes } from './world/palace.js';
 import { approach, explanations } from './world/visits.js';
 import { byId, provinces } from './world/gazetteer.js';
@@ -19,6 +20,7 @@ const labels = {
   shop: '장 보기',
   guide: '말 걸기',
   neighbour: '말 걸기',
+  wayfarer: '말 걸기',
   note: '살펴보기',
   guardian: '살펴보기',
   seat: '쉬기',
@@ -383,6 +385,13 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
           ),
         art
       );
+    } else if(kind==='wayfarer'){
+      const to=byId.get(actor.to);
+      const [title,greeting,detail,reply]=wayStory(actor);
+      draw(s.name+'에서 '+to.name+' 가는 길',name,quotation(more?reply:greeting)+
+        paragraph(more?to.landmark:title,more?to.story:detail)+
+        group(more?action('hike.'+to.id,to.name+'까지 걷기','vermilion'):action('reply',to.name+' 소식 묻기'),
+          action('leave','인사하고 가기')),art);
     } else if (kind === 'neighbour') {
       const court={
         8:['수문장의 하루','홍예 아래에 서면 안팎의 발소리가 다르게 울립니다.','궁문을 맡은 군사들은 때를 맞춰 교대하고 안팎으로 드나드는 사람을 살폈다. 궁궐의 군사와 이들을 지휘하는 수문장의 일은 임금과 조정을 지키는 일이었다.','근정전이 궁금하다면 세 문 너머의 돌다리를 건너시오.'],
@@ -442,7 +451,7 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
       '<p>장터를 지나 팔도길 문을 나서면 갈림길입니다. 이정표를 마주 보면 아래와 같은 길이 나옵니다.</p>'+
       signs.join('')+
       meta('고을을 고르면 길을 따라 걷고 섬까지는 배를 탑니다. 직접 움직이면 걷기 안내가 멈춥니다.')+
-      group(action('walk.road','갈림길로 바로 가기'),action('map',icon('map')+'팔도 지도','vermilion'))+
+      group(action('walk.road','갈림길로 바로 가기'),...(town.pass?[action('walk.pass',town.pass.name+' 구경')]:[]),action('map',icon('map')+'팔도 지도','vermilion'))+
       meta('고을 사이 거리와 방향을 유람에 맞게 재구성했습니다.'));
   }
   function light() {

@@ -7,6 +7,7 @@ import { byId, provinces } from './world/gazetteer.js';
 import { hasBay } from './world/coast.js';
 import { hasGallery } from './world/galleries.js';
 import { hasDistrict } from './world/district.js';
+import { byTown } from './world/connections.js';
 import { stream } from './world/stream.js';
 import { walk } from './town.js';
 import { journal } from './journal.js';
@@ -32,6 +33,8 @@ async function init() {
   const palaceLink = () => ['palace','throne','pond','fragrance','road'].includes(location.hash.slice(1)) ? location.hash.slice(1):null;
   const districtLink=()=>{
     const [id,here]=location.hash.slice(1).split('/');
+    if(here==='pass'&&byId.has(id))return {stop:byId.get(id),place:byTown.get(id).some(e=>!e.water)?'pass':'road'};
+    if(here==='road'&&byId.has(id))return {stop:byId.get(id),place:'road'};
     if(here==='work'&&byId.has(id))return {stop:byId.get(id),place:'workplace'};
     if(hasBay(id)&&here==='shore')return {stop:byId.get(id),place:'haven'};
     if(hasGallery(id)&&here==='view')return {stop:byId.get(id),place:'gallery'};

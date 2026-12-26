@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { lowerMargin, dipBrush, dab } from './brushwood.js';
 import { stops } from './gazetteer.js';
 
 // Traditional horizontal plaques are read from the right. Wayfinding for
@@ -11,12 +12,15 @@ const traditional=['光化門','興禮門','勤政門','勤政殿','慶會樓','
 const legend=['팔도길','장터','마을','마을로','나루','육지로','섬으로','고을길','한양 가는 길','광화문','경복궁','경회루','향원정','근정전','나룻배','금천','왕의 길','바닷길','산길','주막','대숲길','해안길','갈림길','강나루','길손의 쉼터','북녘길','봇짐장수'];
 const names=[...traditional,...legend,...stops.map(s=>s.name)];
 const wide=4,high=Math.ceil(names.length/wide);
-const slot=320,depth=99;
+const slot=320,depth=99,extent=high*depth+lowerMargin;
+export const leaves=dab.bind(null,extent);
 
 export async function paintedLetters(){
   const c=document.createElement('canvas');
-  c.width=wide*slot;c.height=high*depth;
-  const brush=c.getContext('2d',{alpha:false});
+  c.width=wide*slot;c.height=extent;
+  const brush=c.getContext('2d');
+  let seed=2613;
+  dipBrush(brush,()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   await Promise.allSettled([document.fonts.load('78px Hanja','光化門'),document.fonts.load('78px Batang','팔도길')]);
   brush.textAlign='center';brush.textBaseline='middle';
   for(const [j,name] of names.entries()){
@@ -54,8 +58,8 @@ export function inscription(b,name,x,y,z,w,h,reverse=false){
   const i=names.indexOf(name);
   if(i===-1)throw Error('Missing lettering '+name);
   const left=i%wide,top=Math.floor(i/wide);
-  const u=2+(left+.008)/wide, v=(top+.021)/high;
-  const r=2+(left+.992)/wide, g=(top+.979)/high;
+  const u=2+(left+.008)/wide, v=(top+.021)*depth/extent;
+  const r=2+(left+.992)/wide, g=(top+.979)*depth/extent;
   const width=reverse?-w:w;
   b.panel(x,y,z,width,h,'fffdf9','white');
   b.uvs.splice(-8,8,u,v,r,v,r,g,u,g);

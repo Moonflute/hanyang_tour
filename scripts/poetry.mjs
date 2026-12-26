@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { byTown } from '../src/world/connections.js';
+import { onPath } from '../src/world/traveller.js';
 import { passages } from '../src/poetry.js';
 import { localVerses, occasions, poemById, poemPlace } from '../src/verses.js';
 import { byId } from '../src/world/gazetteer.js';
@@ -23,7 +25,7 @@ test('each original verse fits two columns and is safe to reopen from the journa
       assert.ok(poemPlace(id));
     }
   }
-  assert.equal(words.size, 90);
+  assert.equal(words.size, 100);
   for (const id of ['constructor', 'bogus', 'rain--2', 'rain-80', 'rain-constructor', '__proto__-4'])
     assert.ok(!poemById(id));
 });
@@ -72,4 +74,21 @@ test('poems only respond to unpaused visits, scenes and the immediate landscape'
   light.sky = 'clear';
   state.tea = true;
   assert.deepEqual(read(3), ['tea-0']);
+});
+test('a short visit on an approach recalls its province, a ferry uses a boating couplet', () => {
+  const light = { sky: 'clear', hour: 'day' };
+  const state = { intro: 0, turn: 0 };
+  for (const stop of byId.values()) {
+    const town = { stop, exits: byTown.get(stop.id) };
+    for (const e of town.exits) {
+      const at = onPath(e, 29),
+        cycle = passages();
+      const heard = [];
+      for (let i = 0; i < 14; i++) {
+        const verse = cycle.check(0.5, town, at, state, light, true);
+        if (verse) heard.push(verse);
+      }
+      assert.deepEqual(heard, [(e.water ? 'crossing' : 'p' + stop.province) + '-0']);
+    }
+  }
 });

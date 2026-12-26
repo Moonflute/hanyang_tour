@@ -44,7 +44,7 @@ const inkFragment = `
     }
     vec2 coords=st;
     #ifndef FIGURE
-    if(gl_FrontFacing && st.x>.5 && st.y>.5 && st.y<.75){
+    if(gl_FrontFacing && st.x>.5 && st.x<1. && st.y>.5 && st.y<.75){
       coords.x=(floor(st.x*16.)+1.-fract(st.x*16.))/16.;
     }
     #endif

@@ -213,6 +213,7 @@ export function drawActor(s, actor) {
   mesh.position.set(x, town.elevation({ x, z }) + (actor.platform ?? 0) + 0.007, z);
   mesh.scale.setScalar(scales[art] * (actor.scale ?? 1));
   mesh.userData = { night, actor: art };
+  if(actor.kind==='wayfarer')Object.assign(mesh.userData,{road:actor.road,wayside:true});
   const phase = (index * 6.854 + town.stop.number * 0.471) % TAU;
   const home = { x, z };
   const yaw =
@@ -264,7 +265,7 @@ function canWalk(town, start, end) {
 }
 function errand(town, f) {
   const { home, actor, phase } = f;
-  if (actor.platform || actor.kind !== 'neighbour') return null;
+  if (actor.platform || (actor.kind !== 'neighbour'&&actor.kind!=='wayfarer')) return null;
   const { x, z } = home;
   if (actor.beat && canWalk(town, home, actor.beat)) return actor.beat;
   const radius = [7, 8, 9, 5, 5, 5, 6, 3, 12, 4, 9, 7, 5, 4, 6, 4][actor.art];
@@ -306,7 +307,7 @@ export function beginDay(town, painting, eye = town.start) {
       f.yaw = f.mesh.rotation.y = Math.atan2(f.end.x - f.home.x, f.end.z - f.home.z);
       f.wait = f.actor.art === 7 ? 3.7 : f.phase * 0.77;
       if (f.actor.beat === f.end && f.actor.heading != null) {
-        f.wait = (f.actor.job ? 9.23 : 1.18) + f.phase * 0.71;
+        f.wait = (f.actor.job ? 9.23 : f.actor.kind==='wayfarer'?4.73:1.18) + f.phase * 0.71;
         f.yaw = f.mesh.rotation.y = f.actor.heading;
       }
     }
@@ -332,7 +333,8 @@ function putFeet(town, f) {
   const source = town.printTemplate;
   for (let i = j; i < j + 24; i += 3) {
     attr.array[i] = source[i] + x;
-    attr.array[i + 1] = y + 0.021;
+    attr.array[i + 1] = f.actor.kind==='wayfarer'?
+      town.elevation({x:x+source[i],z:z+source[i+2]})+.034:y+.021;
     attr.array[i + 2] = source[i + 2] + z;
   }
 }

@@ -3,6 +3,7 @@ import { random } from '../art.js';
 import { lantern, roof } from '../architecture.js';
 import { inscription } from './lettering.js';
 import { rock } from './terrain.js';
+import { landscape, paperLight, passers } from './waysides.js';
 import { byId } from './gazetteer.js';
 import { lookout } from './workshop.js';
 import {
@@ -41,7 +42,7 @@ const country = [
 export function roadTitle(edge) {
   if (edge.water) return '바닷길';
   const a = roads[edge.index];
-  const id = edge.seed % 3 ? a.a : a.b;
+  const id = edge.reverse ? a.b : a.a;
   return country[byId.get(id).province][0];
 }
 function notice(s, x, z, angle, name, dir = 0, addBlock = true, base = 0, back = name) {
@@ -147,7 +148,7 @@ function wayside(s, edge, u, v, tinting) {
     b.box(0, 2.792, 1.228 * q, 3.72, 0.211, 0.219, tinting[3]);
   }
   roof(b, 5.284, 4.232, 2.936, 1.53, false, true);
-  lantern(b, 1.283, 2.041, 1.284, 0.161);
+  paperLight(b, 1.283, 2.041, 1.284, 0.161);
   b.box(0, 1.037, -0.947, 3.231, 0.146, 0.162, wood);
   s.frame(...f);
 }
@@ -163,8 +164,11 @@ function trail(s, edge) {
   for (let sector = 0; sector < 4; sector++) {
     const b = s.frame(...f);
     const start = 10 + sector * 31;
+    const region = byId.get(sector < 2 ? link.a : link.b).province;
     const end = start + 31;
-    const paint = (u, v) => [u, level(edge, u) + 0.039, bend(edge, u) + v];
+    const paint = (u, v, h = 0) => [u, level(edge, u) + 0.039 + h, bend(edge, u) + v];
+    const tread = (x, d) => d * (0.79 + 0.119 * sin(x * 0.38)) + 0.194 * sin(x * 0.29 + 0.932);
+    const cart = (x, d, w) => paint(x, tread(x, d) + w, 0.006);
     const ridge = (u, v, dy) => {
       const c = bend(edge, u),
         a = Math.min(u, length - u);
@@ -185,7 +189,13 @@ function trail(s, edge) {
         paint(t, w(t)),
         paint(u, w(u)),
         style[5],
-        style === country[7] ? 'paper' : 'earth'
+        style === country[7] ? 'paper' : 'earth',
+        [
+          [0, (k % 4) / 4],
+          [0, ((k % 4) + 1) / 4],
+          [1, ((k % 4) + 1) / 4],
+          [1, (k % 4) / 4]
+        ]
       );
       for (const d of both) {
         const v = bend(edge, u) + d * w(u);
@@ -198,9 +208,35 @@ function trail(s, edge) {
           c,
           'earth'
         );
-        for (let n = 0; n < 5; n++) {
+        // Cart tracks wind slightly apart. A broken stroke follows their edges.
+        const rut = (x) => 0.049 + 0.027 * sin(0.84 * x + edge.index) + 0.024 * cos(1.929 * x * d + 0.56);
+        b.quad(
+          cart(u, d, -rut(u)),
+          cart(t, d, -rut(t)),
+          cart(t, d, rut(t)),
+          cart(u, d, rut(u)),
+          tint(style[5], 0.86 + 0.065 * sin(0.937 * u)),
+          'earth'
+        );
+        if ((k + sector + edge.index) % 3) {
+          b.tri(cart(u, d, 0.12), cart(t, d, 0.06), cart(t, d, 0.091), tint(style[5], 0.81));
+        }
+        if ((k + d) % 3) {
+          const l = d * (4.64 + 0.282 * sin(0.768 * u));
+          s.shadows.quad(
+            paint(u, l - d * 2.04, 0.021),
+            paint(t, l - d * 1.71, 0.021),
+            paint(t, l + d * 1.62, 0.021),
+            paint(u, l + d * 1.54, 0.021),
+            '463d29',
+            'shade',
+            undefined,
+            0.33
+          );
+        }
+        for (let n = 0; n < 2; n++) {
           const x = u + (t - u) * rng(),
-            y = level(edge, x) + 0.056;
+            y = level(edge, x) + 0.061;
           const z = bend(edge, x) + d * (2.79 + 0.426 * rng());
           b.tri([x, y, z], [x + 0.457, y, z - 0.081], [x + 0.738, y, z + 0.121], style[2]);
         }
@@ -232,7 +268,17 @@ function trail(s, edge) {
         );
         if ((sector === 1 && k === 10 && d === 1) || (sector === 2 && k === 9 && d === -1))
           wayside(s, edge, u, bend(edge, u) + d * 7.172, style);
-        else if (k % 2 === 1) {
+        else if (
+          k %
+            (region === 0
+              ? 4
+              : region === 5 || region === 7
+                ? 17
+                : region === 3 || region === 6 || region === 2
+                  ? 9
+                  : 6) ===
+          1
+        ) {
           const off = d * (6.059 + rng() * 2.8);
           const g = 3.281 + rng() * 4.73;
           roadsideTree(
@@ -252,16 +298,18 @@ function trail(s, edge) {
           b.panel(u, low + h * 0.354, v + d * (1.758 + 0.618 * rng()), 2.596, h, n, 'pine');
         }
         // Clumps of wild grass and flowers near the edge of the path.
-        for (let m = 0; m < 6; m++) {
-          const y = low + 0.039,
-            r = 0.107 + rng() * 0.247;
-          const x = u + rng() * 0.713;
-          const z = v + d * rng() * 1.57;
+        for (let m = 0; m < 3; m++) {
+          const r = 0.143 + rng() * 0.262;
+          const x = u + rng() * 1.43;
+          const z = v + d * rng() * 1.54;
+          const y = level(edge, x) + 0.027;
           b.tri([x, y, z], [x + 0.186, y + r, z], [x + 0.054, y, z + 0.05], m % 2 ? style[3] : style[2]);
           if (m === 2) b.panel(x + 0.186, y + r, z, 0.113, 0.116, style[4], 'disc');
+          else b.tri([x, y, z], [x - 0.102, y + r * 0.76, z + 0.219], [x + 0.076, y, z - 0.045], style[3]);
         }
       }
     }
+    landscape(s, edge, sector, region, roadsideTree);
     const a = start + 15,
       v = bend(edge, a);
     const side = sector % 2 ? 1 : -1;
@@ -270,7 +318,7 @@ function trail(s, edge) {
     const g = s.frame(q.x, q.z, f[2] + PI, h);
     g.box(0, 1.36, 0, 0.139, 2.72, 0.138, wood, 'timber', false);
     g.box(0, 2.515, 0, 1.108, 0.097, 0.115, wood);
-    lantern(g, side * 0.384, 1.807, 0, 0.189);
+    paperLight(g, side * 0.384, 1.807, 0, 0.189);
     if (sector === 1 || sector === 2) {
       const p = world(edge, a + 2, bend(edge, a + 2) - side * 3.346);
       notice(
@@ -555,4 +603,5 @@ export function roadside(s) {
     }
     finish(edge);
   }
+  passers(s);
 }

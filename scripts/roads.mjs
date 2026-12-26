@@ -24,6 +24,7 @@ import { itinerary, onPath, ferry } from '../src/world/traveller.js';
 import { walk } from '../src/town.js';
 import { stroll } from '../src/routes.js';
 import { clearAt } from '../src/world/workshop.js';
+import { wayStory } from '../src/world/waysides.js';
 import { pick } from '../src/encounters.js';
 
 test('40 places are connected and the 54 passages preserve position, direction and height', () => {
@@ -76,7 +77,7 @@ const makeWorld = () =>
     lamps: []
   });
 test('town made on a background thread can be walked, animated and released', () => {
-  for (const id of ['hanyang', 'gaeseong', 'jeju','suwon','pyeongyang','haeju','jeonju','yangju']) {
+  for (const id of ['hanyang', 'gaeseong', 'jeju', 'suwon', 'pyeongyang', 'haeju', 'jeonju', 'yangju']) {
     const world = makeWorld();
     const { body, buffers } = survey(id);
     const copy = structuredClone(body, { transfer: buffers });
@@ -86,8 +87,8 @@ test('town made on a background thread can be walked, animated and released', ()
     assert.equal(town.stop, byId.get(id));
     assert.ok(town.actors.includes(town.stall));
     assert.ok(town.actors.includes(town.worker));
-    assert.equal(pick(town,town.workplace.arrival,0,390,820),town.worker,id);
-    assert.ok((town.lowFixtures??[]).every(b=>town.blocks.includes(b)));
+    assert.equal(pick(town, town.workplace.arrival, 0, 390, 820), town.worker, id);
+    assert.ok((town.lowFixtures ?? []).every((b) => town.blocks.includes(b)));
     assert.ok(town.figures.some((f) => f.actor === town.guide));
     assert.ok(town.exits.every((e) => itinerary(town, town.start, e.to)));
     for (const p of town.places) {
@@ -97,8 +98,14 @@ test('town made on a background thread can be walked, animated and released', ()
     if (id === 'hanyang') assert.ok(town.elevation({ x: 0, z: -138 }) > 1.5);
     if (id === 'gaeseong') assert.ok(town.elevation({ x: 0, z: -12 }) > 0);
     if (id === 'jeju') assert.equal(town.boats.length, 2);
-    if(town.gallery)assert.equal(town.elevation(town.gallery.arrival),town.galleryPlan.h);
-    if(id==='suwon')assert.ok(town.elevation({x:town.extension.x,z:-6.3})>1.46);
+    for (const actor of town.wayfarers) {
+      const f = town.figures.find((f) => f.actor === actor);
+      assert.equal(f.end, actor.beat);
+      assert.equal(f.mesh.userData.road, actor.road);
+      assert.ok(wayStory(actor).every((s) => s && !s.includes('undefined')));
+    }
+    if (town.gallery) assert.equal(town.elevation(town.gallery.arrival), town.galleryPlan.h);
+    if (id === 'suwon') assert.ok(town.elevation({ x: town.extension.x, z: -6.3 }) > 1.46);
     world.release(fresh.scene);
     assert.equal(fresh.scene.children.length, 0);
   }
@@ -107,13 +114,49 @@ test('town made on a background thread can be walked, animated and released', ()
 test('outward and inward journeys at the walking speed work on both ends of all roads', () => {
   const failures = [];
   const world = makeWorld();
-  let journeys = 0;
+  let journeys = 0,
+    connectionsTested = 0,
+    walkers = 0;
   for (const stop of stops) {
     const town = createStop(world, stop);
     const check = (ok, e, s) => {
       if (!ok) failures.push(stop.id + ' / ' + e.to + ' ' + s);
     };
+    const friends = town.figures.filter((f) => f.actor.kind === 'wayfarer');
+    assert.equal(friends.length, town.exits.filter((e) => !e.water).length);
+    assert.equal(new Set(friends.map((f) => f.actor.name)).size, friends.length);
+    for (const { actor, end } of friends) {
+      walkers++;
+      assert.equal(end, actor.beat);
+      assert.ok(wayStory(actor).every((s) => s && !s.includes('undefined')));
+      if (actor === town.wayfarers[0]) {
+        for (const w of [320, 938]) assert.equal(pick(town, town.pass.arrival, 0, w, 778), actor, stop.id);
+      }
+    }
     for (const e of town.exits) {
+      // Leave the incoming trail by a different fork, or return at once.
+      for (const next of town.exits) {
+        const start = { ...onPath(e, e.water ? 10.66 : 71.79), yaw: 0.8, pitch: 0.04 };
+        const trip = itinerary(town, start, next.to);
+        assert.ok(trip);
+        const control = stroll(
+          start,
+          () => {},
+          () => {},
+          { querySelector: () => ({}) }
+        );
+        control.go(trip.place, trip.route);
+        for (let i = 0; control.active && i < 940; i++) {
+          const { dx, dz } = control.read(i % 3 ? 0.106 : 0.223, { dx: 0, dz: 0, turn: 0 });
+          walk(start, dx, dz, town.blocks);
+        }
+        check(
+          branch(town, start) === next && advance(next, start) > (next.water ? 11.36 : middle),
+          e,
+          'turn to ' + next.to
+        );
+        connectionsTested++;
+      }
       if (!e.water)
         for (let d = 5; d < 73; d += 0.187) {
           const p = onPath(e, d);
@@ -166,6 +209,10 @@ test('outward and inward journeys at the walking speed work on both ends of all 
     }
     world.clear();
   }
+  assert.equal(journeys, 216);
+  assert.equal(connectionsTested, 300);
+  assert.equal(walkers, 100);
+  console.log(walkers + ' wayfarers, ' + connectionsTested + ' turn combinations');
   console.log(journeys + ' walking routes on both sides of the passes and docks');
   assert.deepEqual(failures, []);
 });
