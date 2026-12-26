@@ -36,6 +36,7 @@ async function init() {
       : null;
   const districtLink = () => {
     const [id, here] = location.hash.slice(1).split('/');
+    if (here === 'lamp' && byId.has(id)) return { stop: byId.get(id), place: 'lantern' };
     if (here === 'pass' && byId.has(id))
       return { stop: byId.get(id), place: byTown.get(id).some((e) => !e.water) ? 'pass' : 'road' };
     if (here === 'road' && byId.has(id)) return { stop: byId.get(id), place: 'road' };

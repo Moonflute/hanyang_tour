@@ -29,6 +29,7 @@ export const occupations = [
 ];
 import { costume, distantCostume, pivots } from './costume.js';
 import { InkBatch, sin, cos, PI, TAU } from '../geometry.js';
+import { walkWithLamp } from './lamplighter.js';
 import { clearAt } from './workshop.js';
 
 export function portrait(index) {
@@ -38,6 +39,7 @@ const scales = [
   0.937, 0.999, 1.01, 0.978, 0.974, 1, 0.927, 1.015, 1.049, 0.957, 0.988, 0.967, 0.993, 0.945, 1.002, 0.93,
   0.929, 1.071, 1.028, 1.033, 1.053, 0.957, 1.08, 0.889
 ];
+const lampCenter = new THREE.Vector3();
 const rotation = new THREE.Euler(),
   delta = new THREE.Matrix4();
 
@@ -139,7 +141,13 @@ function pose(f, gait, time, speed, look, pitch, near) {
   if (actor.job === 'bongsan' || actor.job === 'sandae')
     return dance(turn, time, actor.job, actor.variant, look);
   const lift = sin(time * 1.12);
-  if (actor.job) workingPose(turn, f, time, speed, look, pitch);
+  if (actor.job==='lamp'){
+    turn(0,.014+.011*breath,walk*.066,.02*walk);
+    turn(1,pitch+.019*breath,look*.83+.053*lift);
+    turn(2,walk*-.087+.036*lift,-.032*gesture,-.016*walk);
+    turn(3,walk*.28+.061*gesture,.011*breath,.041*lift);
+    turn(8);
+  }else if (actor.job) workingPose(turn, f, time, speed, look, pitch);
   else {
     const bends = i === 7 || i === 15 || i === 11;
     turn(
@@ -362,7 +370,7 @@ function step(town, f, dt, player, distance) {
       const x = actor.x + (dx * length) / remaining,
         z = actor.z + (dz * length) / remaining;
       const blocked = town.figures.some((other) => {
-        if (other === f || other.actor.night) return false;
+        if (other === f || other.actor.night || other.actor.patrol) return false;
         const u = x - other.actor.x,
           v = z - other.actor.z;
         return u * u + v * v < 0.486 && u * dx + v * dz < 0;
@@ -413,17 +421,24 @@ export function residents(town, player, state, dt, force = false) {
       f.detail = null;
       mesh.geometry = f.far;
     }
-    if (!force && distance > 34) continue;
+    if (!force && distance > 34 && !a.patrol) continue;
     const lapse = time - f.lastPose;
     const visible =
       force || distance < 2.4 || -dx * sin(player.yaw) + dz * cos(player.yaw) > -0.19 * distance;
-    if (f.end && dt > 0 && step(town, f, dt, player, distance)) {
+    const moved=a.patrol?walkWithLamp(town,f,dt,player,distance):f.end && dt > 0 && step(town, f, dt, player, distance);
+    if (moved) {
       mesh.position.set(a.x, town.elevation(a) + 0.007, a.z);
       putFeet(town, f);
       feet = true;
     } else if (force && !a.night) {
       putFeet(town, f);
       feet = true;
+    }
+    if (a.patrol && moved) {
+      // Keep illumination registered to the hand even outside the view.
+      town.movingLamp[0]=a.x+f.handX;
+      town.movingLamp[1]=mesh.position.y+f.handY;
+      town.movingLamp[2]=a.z+f.handZ;
     }
     if ((!visible && !force) || (!force && lapse < (distance < 5 ? 1 / 31 : distance < 13 ? 0.065 : 0.146)))
       continue;
@@ -451,6 +466,14 @@ export function residents(town, player, state, dt, force = false) {
       near ? clamp((1.68 * mesh.scale.y - 1.535) / (distance + 0.18), 0.19) : 0.01,
       near
     );
+    if(a.patrol){
+      const loc=lampCenter.set(-.345,.947,.346).applyMatrix4(f.bones[2]).multiplyScalar(mesh.scale.x).applyQuaternion(mesh.quaternion);
+      f.handX=loc.x; f.handY=loc.y; f.handZ=loc.z;
+      const light=town.movingLamp??= [0,0,0,.171];
+      light[0]=a.x+loc.x;
+      light[1]=mesh.position.y+loc.y;
+      light[2]=a.z+loc.z;
+    }
     f.lastPose = time;
     changed = true;
   }

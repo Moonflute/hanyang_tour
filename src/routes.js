@@ -104,18 +104,20 @@ export function routeFinder(town, start) {
 export function stroll(player, stopInput, refresh, control = document.querySelector('#walking')) {
   let journey = null;
   const cancel = () => {
+    journey?.place.finish?.();
     journey = null;
     control.hidden = true;
   };
   control.onclick = cancel;
   function go(place, route, onArrival) {
     if (!route) return;
+    cancel();
     stopInput();
     const p = route.waypoints;
     journey = { place, p, index: 1, paused: 0, x: player.x, z: player.z, onArrival };
     control.hidden = false;
     const count = place.remaining > 1 ? ' ' + place.remaining + '구간' : '';
-    control.querySelector('span').textContent = place.name + '까지' + count + ' · 걷기 멈춤';
+    control.querySelector('span').textContent = place.escort ? '등롱 따라 걷기 · 멈춤' : place.name + '까지' + count + ' · 걷기 멈춤';
     refresh();
   }
   function read(dt, manual) {
@@ -129,7 +131,9 @@ export function stroll(player, stopInput, refresh, control = document.querySelec
     q.paused = Math.max(0, q.paused - dt);
     while (q.index < q.p.length && Math.hypot(q.p[q.index].x - player.x, q.p[q.index].z - player.z) < 0.039)
       q.index++;
+    const pace = q.place.update?.(dt, player, q) ?? (q.place.goal ? 2.5 : 1.78);
     if (q.index >= q.p.length) {
+      if (q.place.escort && !q.place.done()) return manual;
       if (q.paused) {
         cancel();
         q.onArrival?.();
@@ -152,13 +156,13 @@ export function stroll(player, stopInput, refresh, control = document.querySelec
     const dx = next.x - player.x,
       dz = next.z - player.z;
     const remaining = Math.hypot(dx, dz);
-    const fraction = Math.min(1, ((q.place.goal ? 2.5 : 1.78) * dt) / remaining);
+    const fraction = Math.min(1, (pace * dt) / remaining);
     const heading = Math.atan2(dx, -dz);
     const delta = Math.atan2(Math.sin(heading - player.yaw), Math.cos(heading - player.yaw));
     const turn = q.paused ? 0 : Math.min(1.33 * dt, Math.max(-1.33 * dt, delta * (1 - Math.exp(-dt * 3))));
     player.yaw += turn;
     if (!q.paused) player.pitch += (-0.03 - player.pitch) * (1 - Math.exp(-dt * 1.47));
-    if (Math.hypot(player.x - q.x, player.z - q.z) < 0.0001) q.blocked = (q.blocked || 0) + dt;
+    if (pace > 0 && Math.hypot(player.x - q.x, player.z - q.z) < 0.0001) q.blocked = (q.blocked || 0) + dt;
     else q.blocked = 0;
     q.x = player.x;
     q.z = player.z;

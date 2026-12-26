@@ -1427,6 +1427,7 @@ const flowing = [
 ];
 function reach(job, i) {
   if (!job) return hands[i];
+  if(job==='lamp')return [[-.345,1.276,.346],[.226,1.026,.195]];
   if (job === 'bongsan' || job === 'sandae') return flowing;
   return ['paper', 'grain', 'salt', 'tea'].includes(job)
     ? wet
@@ -1530,7 +1531,33 @@ function masque(b, role, variant, far) {
 }
 const ivoryMask = 'f4d6a3';
 
+// Thin bamboo ribs meet the wooden caps. The cord, tassel and body
+// share a single arm joint so their silhouettes stay connected at a turn.
+function carriedLamp(b,l,far){
+  const [x,y,z]=l;
+  b.joint=2;
+  const cap=y-.157;
+  const bottom=y-.51;
+  b.turn(x,bottom,z,far?[[.083,.005],[.141,.097],[.134,.252],[.083,.347]]:
+    [[.081,0],[.124,.045],[.147,.123],[.143,.238],[.116,.313],[.081,.353]],'ffc670','lantern',far?7:16);
+  for(const d of [-1,1]){
+    b.stick([x+d*.042,y,z],[x+d*.081,cap,z],.008,ink,.008,4);
+    b.turn(x,d>0?cap-.018:bottom-.018,z,[[.076,0],[.094,.026],[.073,.049]],'4f3932','timber',far?6:12);
+    if(far)continue;
+    b.stick(l,[x+d*.067,y,z],.014,log,.011,6);
+    b.turn(x,d>0?cap+.001:bottom,z,[[.096,0],[.095,.009]],gold,'timber',12);
+  }
+  b.stick([x,bottom,z],[x,bottom-.147,z],.011,red,.03,6);
+  if(far)return;
+  b.bead(x,bottom-.056,z,.022,.022,.022,jade,7);
+  for(let k=0;k<8;k++){
+    const a=k*PI/4;
+    const ribs=[[.085,.001],[.128,.046],[.151,.126],[.147,.237],[.12,.315],[.085,.352]];
+    b.stroke(ribs.map(([r,h])=>[x+r*sin(a),bottom+h,z+r*cos(a)]),.0037,'974b29',.0037);
+  }
+}
 function tools(b, job, l, r, variant, far = false) {
+  if(job==='lamp')return carriedLamp(b,l,far);
   const [x, y, z] = l;
   if (job === 'bongsan' || job === 'sandae') return masque(b, job, variant, far);
   b.joint = 2;

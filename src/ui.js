@@ -3,6 +3,7 @@ import { companion } from './ramble.js';
 import { itinerary, ferry } from './world/traveller.js';
 import { advance } from './world/connections.js';
 import { byId } from './world/gazetteer.js';
+import { follow } from './world/lamplighter.js';
 import { stroll } from './routes.js';
 import { encounters } from './encounters.js';
 import { atlas } from './atlas.js';
@@ -39,7 +40,21 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     keys.clear();
     joystick.firstElementChild.style.transform = '';
   };
+  const words=$('#farewell');
+  let wordsTimer;
+  const clearWords=()=>{
+    clearTimeout(wordsTimer);
+    words.hidden=true;
+  };
+  const farewell=(line)=>{
+    clearWords();
+    words.querySelector('b').textContent=town.bearer.name;
+    words.querySelector('span').textContent=line;
+    words.hidden=false;
+    wordsTimer=setTimeout(clearWords,9600);
+  };
   const stop = () => {
+    clearWords();
     release();
     path.cancel();
   };
@@ -116,6 +131,13 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     stop,
     release,
     guided,
+    startFollow(){
+      clearWords();
+      outing.end();
+      story.land();
+      state.altitude=0;
+      return follow(town,player,path,farewell);
+    },
     nextOuting: () => outing.next(),
     openOutings,
     bookmark: () => outing.bookmark,
@@ -433,7 +455,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
       return paused || menu.open || map.open || story.open;
     },
     get showWriting() {
-      return !hud.classList.contains('hidden');
+      return words.hidden && !hud.classList.contains('hidden');
     },
     get skyOpen() {
       return sky.open;

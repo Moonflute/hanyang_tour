@@ -69,7 +69,7 @@ const inkFragment = `
       color += density*(.34+1.1*color*(1.-color));
       color += (1.-smoothstep(.39,.54,paint.a))*.14;
       #ifdef FIGURE
-        vec3 ink=illuminate(color,world,vec2(.4,.4));
+        vec3 ink=illuminate(color,world,st);
         if(spirit>.5){
           float reveal=smoothstep(.29,.65,mood.y);
           if(pool.b>reveal)discard;
@@ -220,6 +220,7 @@ export class Painting {
         },
         mood, waterBand, shoreX:{value:120}, climate, track,pass,
         handLight:{value:new THREE.Vector4()},
+        movingLamp:{value:new THREE.Vector4()},
         lights: {
           value: null
         },
@@ -399,6 +400,10 @@ export class Painting {
       const s = r.position;
       uniforms.mood.value.set(state.dusk, state.night, state.rain, state.fog);
       this.ink.uniforms.handLight.value.set(s.x,s.y-.4,s.z,state.lamp?1:0);
+      const lamp=this.town.movingLamp;
+      const glow=this.ink.uniforms.movingLamp.value;
+      if(lamp && Math.abs(s.x-lamp[0])+Math.abs(s.z-lamp[2])<31)glow.set(lamp[0],lamp[1],lamp[2],1);
+      else glow.w=0;
       const edge=branch(this.town,s);
       const distance=edge?advance(edge,s):0;
       const t=ease((distance-21)/30);

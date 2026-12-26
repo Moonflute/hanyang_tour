@@ -1,3 +1,4 @@
+import { lanternWalk } from './world/lamplighter.js';
 import { handwork } from './world/handwork.js';
 import { wayStory } from './world/waysides.js';
 import { palaceNotes } from './world/palace.js';
@@ -19,6 +20,7 @@ const meta = (text) => `<small>${text}</small>`;
 const labels = {
   shop: '장 보기',
   guide: '말 걸기',
+  local: '함께 걷기',
   neighbour: '말 걸기',
   wayfarer: '말 걸기',
   note: '살펴보기',
@@ -102,7 +104,7 @@ export function pick(town, player, night, width, height, tap = null) {
   return result;
 }
 
-export function encounters({ town, player, record, state, audio, stop, release, refresh, teleport, travel, guided, nextOuting, openOutings, bookmark, forget, resume }) {
+export function encounters({ town, player, record, state, audio, stop, release, refresh, teleport, travel, guided, startFollow, nextOuting, openOutings, bookmark, forget, resume }) {
   const dialog = $('#scrollDialog'),
     body = dialog.querySelector('.scroll-body');
   const suggestion = $('#action'),
@@ -198,6 +200,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
         bookmarkLine() +
         '<h3>가지고 온 물건</h3>' +
         inventory(false) +
+        group(action('walk.bearer', icon('walk')+'등롱 길동무 찾기','vermilion')) +
         group(action('walk.stall', '장터 상인 찾기', 'vermilion'), action('note.money', '엽전 이야기')) +
         `<h3>${local()}</h3>` +
         (town.palace?group(action('walk.palace','경복궁 · 광화문','vermilion'),action('walk.throne','근정전'),action('walk.pond','경회루'),action('walk.fragrance','향원정')):'')+
@@ -381,6 +384,14 @@ export function encounters({ town, player, record, state, audio, stop, release, 
     const s = town.stop;
     if(actor===town.worker)return artisan(s.id,more);
     reading = kind;
+    if(kind==='local'){
+      const {goal,greeting,last,near}=lanternWalk(town);
+      draw(s.name+' · 등롱 길동무',name,
+        quotation(near?last:greeting)+
+        meta((near?'둘이서 마을길로 돌아갑니다.':goal.name+'까지 등롱을 따라 천천히 걷습니다.')+' 걸음을 직접 옮기면 동행이 끝납니다.')+
+        group(action('escort',icon('walk')+(near?'함께 돌아가기':'등롱 따라 걷기'),'vermilion'),action('leave','혼자 걸을게요')));
+      return;
+    }
     if (kind === 'guide') {
       draw(
         local(),
@@ -471,6 +482,24 @@ export function encounters({ town, player, record, state, audio, stop, release, 
   }
   function visit(where) {
     const place = town[where];
+    if(where==='bearer'){
+      const f=town.figures.find(f=>f.actor===place);
+      // The bearer may be halfway around a bend when the bag is opened.
+      const face=f.yaw;
+      let point;
+      for(const range of [2.83,2.11,1.52])for(const offset of [0,.86,-.86,1.7,-1.7,Math.PI]){
+        point=approach(town,place,face+offset,range);
+        if(pick(town,point,state.night,innerWidth,innerHeight)===place){
+          teleport(point);
+          place.patrol.wait=10.2;
+          place.patrol.facing=Math.PI-point.yaw;
+          return;
+        }
+      }
+      teleport(point);
+      talk(place);
+      return;
+    }
     const p = town.places.find((p) => place.x === p.x && place.z === p.z);
     teleport(place.arrival??p?.arrival ?? approach(town, place));
   }
@@ -513,6 +542,12 @@ export function encounters({ town, player, record, state, audio, stop, release, 
     const [choice, id] = button.dataset.do.split('.');
     const s = town.stop;
     if (choice === 'leave') close();
+    if (choice==='escort') {
+      close();
+      if(!startFollow())draw(s.name,actor.name,
+        quotation('길이 좁군요. 저를 따라 큰길로 나서시겠어요?')+
+        group(action('walk.bearer','가까이 가기','vermilion'),action('leave','여기 머물기')));
+    }
     if (choice === 'continue') {close();nextOuting();}
     if (choice === 'outings') {close();openOutings();}
     if (choice === 'resume') {

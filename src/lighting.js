@@ -37,13 +37,18 @@ export const surfaceLighting = `
   uniform vec4 mood;
   uniform float clipLevel,shoreX;
   uniform vec2 waterBand;
-  uniform vec4 handLight, climate;
+  uniform vec4 handLight, movingLamp, climate;
   vec3 illuminate(vec3 rgb,vec3 pos,vec2 coord){
     float evening=mood.x,night=mood.y,rain=mood.z,haze=mood.w;
     float grey=dot(rgb,vec3(.3,.56,.14));
     float lamp=texture2D(lights,(pos.xz*3.+vec2(320.,564.))/vec2(640.,976.)).r;
     lamp *= 1.-smoothstep(2.9,5.6,pos.y);
     float energy=.59*evening+night+.22*rain;
+    if(movingLamp.w>.5&&energy>.01){
+      vec3 offset=pos-movingLamp.xyz;
+      float spread=max(0.,1.-dot(offset,offset)*.128);
+      lamp+=.918*spread*spread;
+    }
     if(handLight.w>.5){
       vec3 offset=pos-handLight.xyz;
       lamp+=1.27*pow(max(0.,1.-dot(offset,offset)/21.),2.);

@@ -3,6 +3,7 @@ import { coastNotes } from './coast.js';
 import { galleryNotes } from './galleries.js';
 import { monumentNotes } from './monuments.js';
 import { districtNotes, welcome } from './district.js';
+import { lanternKeeper } from './lamplighter.js';
 import { roadside } from './roadside.js';
 import { palace, palaceNotes } from './palace.js';
 import { workshop, clearAt, lookout } from './workshop.js';
@@ -207,6 +208,7 @@ export function createStop(painting,stop=capital) {
   for(const {x,z,code} of town.insights??[])add(s,'note',x,z,null,explanations[code][0],{code});
   livelihood(s,add);
   roadside(s);
+  lanternKeeper(s,add);
   if(!painting.survey)beginDay(town,painting,painting.eye);
   return town;
 }

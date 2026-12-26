@@ -33,6 +33,25 @@ export function breeze(camera, town, reduce, state, lamps) {
           petal: species==='blossom'||species==='azalea'
         });
   const solids = town.blocks.filter((D) => !isWaterBlock(D) && !(town.water && D[1]<=town.water[1] && D[3]===town.water[1]) && D[2] - D[0] > 3 && D[3] - D[1] > 2.4);
+  // The soft halo is a flat overlay. Cull halos whose centres would be
+  // drawn over a nearer walker, using the same eye height as the lens.
+  const screeners=[];
+  const hiddenByWalker=(x,y,z)=>{
+    const u=x-eye.x, v=z-eye.z;
+    const distance=u*u+v*v;
+    if(distance<.03)return false;
+    for(const f of screeners){
+      const p=f.mesh.position;
+      const dx=p.x-eye.x,dz=p.z-eye.z;
+      const t=(dx*u+dz*v)/distance;
+      if(t<=0||t>=1)continue;
+      const h=(eye.y+(y-eye.y)*t-p.y)/f.mesh.scale.y;
+      if(h<0||h>1.935)continue;
+      const r=(h<1.47?.32:.205)*f.mesh.scale.x;
+      if((dx-t*u)**2+(dz-t*v)**2<r*r)return true;
+    }
+    return false;
+  };
   const project = (D, S, M) => {
     point.set(D, S, M).project(camera);
     if (Math.abs(point.x) > 1.1 || Math.abs(point.y) > 1.1 || point.z > 1 || point.z < 0) return 0;
@@ -245,11 +264,18 @@ export function breeze(camera, town, reduce, state, lamps) {
     const power = 0.22 * state.dusk + 0.53 * state.night + 0.08 * state.rain;
     if (power > 0.01) {
       ctx.globalCompositeOperation = 'lighter';
-      for (const [z, W, C, q] of lamps) {
+      screeners.length=0;
+      for(const f of town.figures){
+        const {x,z}=f.mesh.position;
+        if(!f.actor.night && (eye.x-x)**2+(eye.z-z)**2<81)screeners.push(f);
+      }
+      const total=lamps.length+(town.movingLamp?1:0);
+      for(let i=0;i<total;i++){
+        const [z,W,C,q]=lamps[i]??town.movingLamp;
         const j = Math.hypot(eye.x - z, eye.z - C);
         if (j > 22) continue;
         const re = project(z, W, C);
-        if (!re) continue;
+        if (!re||hiddenByWalker(z,W,C)) continue;
         const de = re * q * (3.46 + state.fog);
         const be = 1 + sin(time * 4 + z) * 0.04 + sin(time * 7.6 + C) * 0.024;
         ctx.globalAlpha = power * be * Math.min(1, (22 - j) / 9);
