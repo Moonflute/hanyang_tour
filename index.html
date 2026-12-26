@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="./src/scroll.css">
 <link rel="stylesheet" href="./src/poetry.css">
 <link rel="stylesheet" href="./src/outings.css">
+<link rel="stylesheet" href="./src/touch.css">
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -45,6 +46,7 @@
   <canvas id="view" aria-label="조선 팔도의 길을 걷는 일인칭 수묵화" tabindex="0"></canvas>
   <canvas id="breeze" aria-hidden="true"></canvas>
   <div id="hud" class="hud">
+    <span id="touchBounds" aria-hidden="true"></span>
     <header>
       <h1>팔도유람<span class="seal" aria-hidden="true">朝鮮</span></h1>
       <div class="where"><svg><use href="#pin"/></svg><span id="location">버들냇가</span></div>
@@ -172,11 +174,32 @@
   <div class="hand left" aria-hidden="true"></div>
   <div class="hand right" aria-hidden="true"></div>
 </dialog>
+<dialog id="reachDialog" aria-labelledby="padTitle">
+  <section class="reach-card">
+    <div class="reach-heading">
+      <h2 id="padTitle">이동 원 맞추기</h2>
+      <button id="undoPad" type="button">기본값</button>
+    </div>
+    <p id="padTip">원을 손에 맞는 자리로 끌어 보세요.</p>
+    <div class="which-hand" role="group" aria-label="걷는 손">
+      <button data-side="left" aria-pressed="true">왼손</button>
+      <button data-side="right" aria-pressed="false">오른손</button>
+    </div>
+    <label class="pad-size">크기<input id="padScale" type="range" min="85" max="125" step="5" value="100"><output id="scaleValue" for="padScale">100%</output></label>
+    <div class="reach-actions">
+      <button id="cancelPad">취소</button>
+      <button id="keepPad">이대로 걷기</button>
+    </div>
+  </section>
+  <div id="samplePad" tabindex="0" role="group" aria-label="이동 원 위치" aria-describedby="padTip">
+    <span><svg><use href="#walk"/></svg></span>
+  </div>
+</dialog>
 <dialog id="menuDialog" aria-labelledby="menuTitle">
   <button class="close" aria-label="메뉴 닫기"><svg><use href="#close"/></svg></button>
   <h2 id="menuTitle">산책 설정</h2>
   <div class="sliders">
-    <label>시점 감도<input id="sensitivity" type="range" min=".25" max="2" step=".05" value=".75"></label>
+    <label><span>시점 감도 <output for="sensitivity" id="speedValue">75%</output></span><input id="sensitivity" type="range" min=".25" max="2" step=".05" value=".75"></label>
     <label>먹 번짐<input id="wash" type="range" min="0" max="1.2" step=".1" value="1"></label>
     <label>국악풍 연주<input id="music" type="range" min="0" max="100" value="46"></label>
     <label>자연과 효과음<input id="nature" type="range" min="0" max="100" value="85"></label>
@@ -184,6 +207,7 @@
     <label>거리의 사람들 움직이기<input id="activity" type="checkbox" checked></label>
     <label>걸음 흔들림<input id="bob" type="checkbox" checked></label>
   </div>
+  <button id="setPad" aria-haspopup="dialog"><svg><use href="#walk"/></svg>이동 원 위치와 크기<span aria-hidden="true">›</span></button>
   <div class="desktopHelp">
     <p><b>걷기</b><span>W A S D · 방향키</span></p>
     <p><b>둘러보기</b><span>마우스 드래그 · Q E</span></p>
@@ -192,7 +216,7 @@
     <p><b>말 걸기 · 살펴보기</b><span>클릭 · Space</span></p>
     <p><b>봇짐 · 등불 · 달리기</b><span>B · L · Shift</span></p>
   </div>
-  <div class="touchHelp">왼쪽 원을 밀어 걷고 화면을 드래그해 둘러보세요. 원 밖까지 밀면 달립니다. 사람이나 팻말 가까이에서 이름을 누르세요. 지도에서 고을 옆 걷기를 누르면 길과 나루를 따라갑니다.</div>
+  <div class="touchHelp">이동 원을 살짝 밀면 걷고 멀리 밀면 달립니다. 다른 손으로 화면을 끌어 둘러보세요. 사람이나 팻말 가까이에서 이름을 누르세요. 지도에서 고을 옆 걷기를 누르면 길과 나루를 따라갑니다.</div>
   <button class="restart" id="reset"><svg><use href="#home"/></svg>출발점으로 돌아가기</button>
 </dialog>
 <script type="module" src="./src/main.js"></script>

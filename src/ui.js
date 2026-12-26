@@ -1,4 +1,5 @@
 // Mouse, keyboard, touch stick and map navigation.
+import { touchEditor, stickMotion } from './touch.js';
 import { companion } from './ramble.js';
 import { itinerary, ferry } from './world/traveller.js';
 import { advance } from './world/connections.js';
@@ -39,19 +40,21 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     running = false;
     keys.clear();
     joystick.firstElementChild.style.transform = '';
+    joystick.classList.remove('running');
   };
-  const words=$('#farewell');
+  const reach = touchEditor({ hud, menu, view, release, refresh });
+  const words = $('#farewell');
   let wordsTimer;
-  const clearWords=()=>{
+  const clearWords = () => {
     clearTimeout(wordsTimer);
-    words.hidden=true;
+    words.hidden = true;
   };
-  const farewell=(line)=>{
+  const farewell = (line) => {
     clearWords();
-    words.querySelector('b').textContent=town.bearer.name;
-    words.querySelector('span').textContent=line;
-    words.hidden=false;
-    wordsTimer=setTimeout(clearWords,9600);
+    words.querySelector('b').textContent = town.bearer.name;
+    words.querySelector('span').textContent = line;
+    words.hidden = false;
+    wordsTimer = setTimeout(clearWords, 9600);
   };
   const stop = () => {
     clearWords();
@@ -60,6 +63,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
   };
   const close = () => {
     if (story.open) story.close();
+    if (reach.open) reach.close('cancel');
     menu.close();
     if (map.open) book.hide();
     sky.close();
@@ -131,12 +135,12 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     stop,
     release,
     guided,
-    startFollow(){
+    startFollow() {
       clearWords();
       outing.end();
       story.land();
-      state.altitude=0;
-      return follow(town,player,path,farewell);
+      state.altitude = 0;
+      return follow(town, player, path, farewell);
     },
     nextOuting: () => outing.next(),
     openOutings,
@@ -216,7 +220,11 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     const saved = Number(localStorage.getItem(sensitivityKey));
     if (saved >= +slider.min && saved <= +slider.max) settings.sensitivity = saved;
   } catch {}
+  const displaySpeed = () => {
+    $('#speedValue').value = Math.round(settings.sensitivity * 100) + '%';
+  };
   slider.value = settings.sensitivity;
+  displaySpeed();
   slider.onchange = () => {
     try {
       localStorage.setItem(sensitivityKey, slider.value);
@@ -229,6 +237,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     }
     q.oninput = () => {
       settings[C] = C === 'bob' ? q.checked : Number(q.value);
+      if (C === 'sensitivity') displaySpeed();
       refresh();
     };
   }
@@ -301,6 +310,13 @@ export function controls(town, player, audio, refresh, record, travel, state) {
       return;
     }
     if (!drag || drag.id !== C.pointerId) return;
+    // Don't turn the camera under a finger that is only tapping a person.
+    if (
+      !drag.moved &&
+      Math.hypot(drag.originX - C.clientX, drag.originY - C.clientY) < (C.pointerType === 'touch' ? 5 : 2)
+    )
+      return;
+    drag.moved = true;
     const q = C.pointerType === 'touch' ? 0.00555 : 0.00372;
     rotate((drag.x - C.clientX) * q, (C.clientY - drag.y) * q);
     drag.x = C.clientX;
@@ -309,6 +325,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
   view.onpointerup = (C) => {
     if (C.pointerId !== drag?.id || C.button !== 0) return;
     const tapped =
+      !drag.moved &&
       Math.hypot(drag.originX - C.clientX, drag.originY - C.clientY) < (C.pointerType === 'touch' ? 10 : 5);
     drag = null;
     if (tapped && !story.open && !document.pointerLockElement) story.interact(C.clientX, C.clientY);
@@ -337,16 +354,18 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     const bounds = joystick.getBoundingClientRect();
     const x = event.clientX - bounds.left - bounds.width * 0.5;
     const y = event.clientY - bounds.top - bounds.height * 0.5;
-    const distance = Math.hypot(x, y);
     const radius = bounds.width * 0.39;
-    stickX = x / Math.max(radius, distance);
-    stickZ = -y / Math.max(radius, distance);
-    running = distance > bounds.width * 0.69;
+    const command = stickMotion(x, y, bounds.width, running);
+    stickX = command.x;
+    stickZ = command.z;
+    if (command.running !== running) joystick.classList.toggle('running', command.running);
+    running = command.running;
     joystick.firstElementChild.style.transform =
       'translate(' + stickX * radius + 'px,' + -stickZ * radius + 'px)';
     refresh();
   }
   joystick.onpointerdown = (C) => {
+    if (stick != null || C.button !== 0) return;
     stick = C.pointerId;
     joystick.setPointerCapture(stick);
     moveStick(C);
@@ -357,12 +376,17 @@ export function controls(town, player, audio, refresh, record, travel, state) {
       moveStick(C);
     }
   };
-  joystick.onlostpointercapture = () => {
-    stickX = stickZ = 0;
-    stick = null;
-    running = false;
-    joystick.firstElementChild.style.transform = '';
-  };
+  joystick.onlostpointercapture =
+    joystick.onpointercancel =
+    joystick.onpointerup =
+      (C) => {
+        if (stick !== C.pointerId) return;
+        joystick.classList.remove('running');
+        stickX = stickZ = 0;
+        stick = null;
+        running = false;
+        joystick.firstElementChild.style.transform = '';
+      };
   window.addEventListener('blur', release);
   document.addEventListener('visibilitychange', () => {
     paused = document.hidden;
@@ -387,7 +411,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     'ArrowDown'
   ];
   window.addEventListener('keydown', (C) => {
-    if (C.isComposing || C.target.matches?.('input[type="search"],select')) return;
+    if (reach.open || C.isComposing || C.target.matches?.('input[type="search"],select')) return;
     if (!(C.altKey || C.ctrlKey || C.metaKey)) {
       if ($('#crossing').classList.contains('open')) return;
       if (story.open) {
@@ -445,7 +469,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     settings,
     showMap: (print, detail) => open(map, print, detail),
     teleport,
-    meetRunner:story.meetRunner,
+    meetRunner: story.meetRunner,
     guided,
     enter,
     depart,
@@ -453,7 +477,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     outing,
     stop,
     get paused() {
-      return paused || menu.open || map.open || story.open;
+      return paused || reach.open || menu.open || map.open || story.open;
     },
     get showWriting() {
       return words.hidden && !hud.classList.contains('hidden');

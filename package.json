@@ -1,10 +1,10 @@
 {
   "name": "hanyang-ink-walk",
-  "version": "3.15.0",
+  "version": "3.16.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test scripts/check.mjs scripts/journeys.mjs scripts/poetry.mjs scripts/company.mjs scripts/roads.mjs scripts/readings.mjs scripts/lanterns.mjs scripts/trails.mjs scripts/daily.mjs",
+    "test": "node --test scripts/check.mjs scripts/journeys.mjs scripts/poetry.mjs scripts/company.mjs scripts/roads.mjs scripts/readings.mjs scripts/lanterns.mjs scripts/trails.mjs scripts/daily.mjs scripts/touch.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
