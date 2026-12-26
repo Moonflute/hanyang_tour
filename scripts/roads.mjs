@@ -1,0 +1,166 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { Painting } from '../src/renderer.js';
+import { createStop } from '../src/world/visits.js';
+import { survey, unpack } from '../src/world/parcel.js';
+import { byId, stops } from '../src/world/gazetteer.js';
+import {
+  byTown,
+  roads,
+  connections,
+  world,
+  local,
+  advance,
+  level,
+  branch,
+  bend,
+  frameFor,
+  length,
+  middle,
+  handoff
+} from '../src/world/connections.js';
+import { itinerary, onPath, ferry } from '../src/world/traveller.js';
+import { walk } from '../src/town.js';
+import { stroll } from '../src/routes.js';
+import { clearAt } from '../src/world/workshop.js';
+import { pick } from '../src/encounters.js';
+
+test('40 places are connected and the 54 passages preserve position, direction and height', () => {
+  const nearly = (a, b) => assert.ok(Math.abs(a - b) < 1e-8, a + ' vs ' + b);
+  assert.equal(roads.length, 54);
+  assert.equal(roads.filter((e) => e.water).length, 4);
+  for (const a of stops) {
+    const keys = new Set();
+    for (const e of byTown.get(a.id)) {
+      keys.add(e.dir);
+      const [x, z, angle] = frameFor(e);
+      for (const d of [15.3, 27.2, 50, 69.9, 72, 72.01]) {
+        const u = e.reverse ? length - d : d;
+        for (const v of [-3.2, 0.128, 2.963]) {
+          const p = world(e, u, v);
+          nearly(x + u * Math.cos(angle) + v * Math.sin(angle), p.x);
+          nearly(z - u * Math.sin(angle) + v * Math.cos(angle), p.z);
+          const yaw = d * 0.97;
+          const { opposite: q, p: r } = handoff(e, { ...p, yaw });
+          const [j, k] = local(q, r);
+          nearly(u, j);
+          nearly(v, k);
+          nearly(level(e, u), level(q, j));
+          nearly(bend(e, u), bend(q, j));
+          const f = handoff(e, { x: p.x + Math.sin(yaw), z: p.z - Math.cos(yaw), yaw }).p;
+          nearly(f.x - r.x, Math.sin(r.yaw));
+          nearly(f.z - r.z, -Math.cos(r.yaw));
+          const back = handoff(q, r).p;
+          nearly(back.x, p.x);
+          nearly(back.z, p.z);
+          nearly(Math.cos(yaw - back.yaw), 1);
+        }
+      }
+    }
+    assert.equal(keys.size, byTown.get(a.id).length);
+    for (const b of stops) {
+      const path = connections(a.id, b.id);
+      assert.ok(path);
+      if (a === b) assert.equal(path.length, 0);
+      else assert.equal(path.at(-1).to, b.id);
+      assert.ok(path.length < stops.length);
+    }
+  }
+});
+const makeWorld = () =>
+  Object.assign(Object.create(Painting.prototype), {
+    scene: new THREE.Scene(),
+    ink: new THREE.ShaderMaterial({ uniforms: { lights: { value: null } } }),
+    shade: new THREE.ShaderMaterial(),
+    lamps: []
+  });
+test('town made on a background thread can be walked, animated and released', () => {
+  for (const id of ['hanyang', 'gaeseong', 'jeju']) {
+    const world = makeWorld();
+    const { body, buffers } = survey(id);
+    const copy = structuredClone(body, { transfer: buffers });
+    assert.ok(buffers.every((b) => b.byteLength === 0));
+    const fresh = unpack(world, copy, { x: 65, z: 37 });
+    const { town } = fresh;
+    assert.equal(town.stop, byId.get(id));
+    assert.ok(town.actors.includes(town.stall));
+    assert.ok(town.figures.some((f) => f.actor === town.guide));
+    assert.ok(town.exits.every((e) => itinerary(town, town.start, e.to)));
+    for (const p of town.places) {
+      assert.ok(Number.isFinite(town.elevation(p.arrival)));
+      assert.ok(town.area(p.arrival));
+    }
+    if (id === 'hanyang') assert.ok(town.elevation({ x: 0, z: -138 }) > 1.5);
+    if (id === 'gaeseong') assert.ok(town.elevation({ x: 0, z: -12 }) > 0);
+    if (id === 'jeju') assert.equal(town.boats.length, 2);
+    world.release(fresh.scene);
+    assert.equal(fresh.scene.children.length, 0);
+  }
+});
+
+test('outward and inward journeys at the walking speed work on both ends of all roads', () => {
+  const failures = [];
+  const world = makeWorld();
+  let journeys = 0;
+  for (const stop of stops) {
+    const town = createStop(world, stop);
+    const check = (ok, e, s) => {
+      if (!ok) failures.push(stop.id + ' / ' + e.to + ' ' + s);
+    };
+    for (const e of town.exits) {
+      if (!e.water)
+        for (let d = 5; d < 73; d += 0.187) {
+          const p = onPath(e, d);
+          if (!clearAt(town, p.x, p.z, 0.295)) {
+            check(false, e, 'road obstructed at ' + d.toFixed(1));
+            break;
+          }
+        }
+      for (const inbound of [false, true]) {
+        const player = inbound
+          ? { ...onPath(e, e.water ? 10.66 : 71.98), yaw: 0, pitch: 0 }
+          : { ...town.start };
+        const trip = itinerary(town, player, inbound ? stop.id : e.to);
+        check(trip, e, 'no path ' + inbound);
+        if (!trip) continue;
+        const control = stroll(
+          player,
+          () => {},
+          () => {},
+          { querySelector: () => ({}) }
+        );
+        control.go(trip.place, trip.route);
+        for (let j = 0; control.active && j < 1800; j++) {
+          const dt = j % 5 === 0 ? 0.225 : 0.075;
+          const { dx, dz } = control.read(dt, { dx: 0, dz: 0, turn: 0 });
+          walk(player, dx, dz, town.blocks);
+        }
+        if (inbound) {
+          check(Math.hypot(player.x - town.start.x, player.z - town.start.z) < 0.05, e, 'return blocked');
+        } else {
+          check(
+            branch(town, player) === e && advance(e, player) > (e.water ? 11.37 : middle),
+            e,
+            'outbound blocked'
+          );
+          if (e.water) {
+            for (const w of [360, 1110])
+              check(pick(town, player, 0, w, 800)?.edge === e, e, 'cannot board at pier ' + w);
+            const state = {},
+              boat = ferry(town, player, state, () => {});
+            boat.board(e, e.to);
+            for (let i = 0; advance(e, player) <= middle && i < 300; i++) boat.sail(0.105, 0);
+            check(advance(e, player) > middle, e, 'boat did not cross');
+            boat.dock();
+            check(state.sailing == null, e, 'disembarking');
+          }
+        }
+        journeys++;
+      }
+    }
+    world.clear();
+  }
+  console.log(journeys + ' walking routes on both sides of the passes and docks');
+  assert.deepEqual(failures, []);
+});

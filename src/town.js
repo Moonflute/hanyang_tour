@@ -42,8 +42,10 @@ export function createTown(painting) {
   const ground = scene.b;
   for (let p of [-1, 1])
     for (let g = -6; g <= 6; g++)
-      for (let _ = 0; _ < (p > 0 ? 7 : 4); _++)
-        ground.flat(g * 9.5, 0, river.z + p * (river.half + 9.5 * (_ + 0.5)), 9.5, 9.5, 'fffefa', 'earth');
+      for (let _ = 0; _ < (p > 0 ? 7 : 4); _++) {
+        const d=p>0 && _===6?1.6:9.5;
+        ground.flat(g * 9.5, 0, river.z + p * (river.half + 9.5 * _+d*.5), 9.5, d, 'fffefa', 'earth');
+      }
   for (let p = 0; p < 980; p++) {
     const g = (rand() - 0.5) * 40;
     const _ = (rand() - 0.5) * 46;
@@ -64,8 +66,10 @@ export function createTown(painting) {
     frame(22 * p, 1, PI / 2);
     wall(scene, 42.36);
   }
-  frame(0, 22);
-  wall(scene, 44);
+  for (const p of [-1, 1]) {
+    frame(p*14.23, 22);
+    wall(scene, 15.54);
+  }
   frame(0, 18, PI);
   pavilion(scene);
   const side = (p, g, _, m, f, E, y = 0) => {

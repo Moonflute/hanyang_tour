@@ -44,6 +44,8 @@ export const localVerses = {
 };
 
 export const occasions = {
+  pass: ['고개를 하나 넘으니/구름이 먼저 와 있네','소나무 그늘 한 자/짚신에 묻혀 간다','저 등성이 다 넘도록/새 한 마리 길동무'],
+  crossing: ['노를 한 번 저을 때마다/섬이 한 걸음 다가온다','물 위에 길을 내니/뒤따라오는 달 하나'],
   palace: ['겹처마에 두 번 걸린/구름 한 점 넘어간다','뜰에 남은 발자국/빗방울이 읽고 가네'],
   garden: ['연잎 위에 한 방울/하늘 한 폭 담겼구나','바람이 문을 여니/물속에도 누각 하나'],
   dusk: [
@@ -80,6 +82,7 @@ export function poemById(id) {
 
 export function poemPlace(id) {
   return {
+    pass:'팔도길', crossing:'나룻배',
     palace:'궁궐의 뜰', garden:'궁궐 연못',
     dusk: '저녁빛',
     night: '달밤',

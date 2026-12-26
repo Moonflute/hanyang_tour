@@ -111,16 +111,18 @@ test('every location is walkable and previous geometry is disposed when leaving'
     }
     check(town.stall.kind==='shop'&&town.fable.night&&town.sage.night,'missing interaction');
     const n=world.scene.children.length;
-    let disposed=0,triangles=0,royal=0;
+    let disposed=0,triangles=0,royal=0,roads=0;
     for(const mesh of world.scene.children){
       const box=mesh.geometry.boundingBox;
       check([...box.min.toArray(),...box.max.toArray()].every(Number.isFinite),'mesh');
       if(mesh.userData.palace)royal+=mesh.geometry.index.count/3;
+      else if(mesh.userData.wayside)roads+=mesh.geometry.index.count/3;
       else triangles+=mesh.geometry.index.count/3;
       mesh.geometry.addEventListener('dispose',()=>disposed++);
     }
     if(royal)console.log('Palace',royal,'triangles / remaining city',triangles);
     check(royal<210000,'palace geometry');
+    check(roads>0&&roads<4000+11500*town.exits.length,'countryside geometry');
     check(triangles<(stop.number===0?370000:155000),'too many triangles');
     check(world.lamps.length>=3&&world.lamps.flat().every(Number.isFinite),'lamps');
     world.clear();

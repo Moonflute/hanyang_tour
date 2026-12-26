@@ -381,3 +381,16 @@
   .detail .tabs button {padding-inline:.21em;}
   .way button {padding-inline:.4em;}
 }
+.town-line [data-hike] {
+  justify-content:center;
+  width:4.23em;min-width:44px;
+  font-size:.84em;white-space:nowrap;flex:none;
+  align-self:center;min-height:38px;
+  background:linear-gradient(90deg,transparent,#996f3e12);
+  margin-left:.36em;
+  color:#71321e;
+}
+.town-line [data-hike] svg {width:1.12em;height:1.12em;}
+@media(max-width:960px){
+  .town-line [data-hike]{min-height:34px;}
+}

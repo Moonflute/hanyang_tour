@@ -180,7 +180,7 @@ export class Ambience {
     this.layer('morning',this.music>0?.83*(1-night):0,true);
     this.layer('moon',this.music>0?1.1*night:0,true);
     this.layer('crickets',this.nature>0?(night+.31*dusk)*(1-rain*.78)*1.45:0);
-    this.layer('sea',this.nature>0&&coast?arrive*.84:0);
+    this.layer('sea',this.nature>0?Math.max(coast?arrive*.84:0,this.state.sailing?.81:0):0);
     this.layer('market',this.nature>0?crowd*(1-night*.88)*(1-.44*rain)*.63:0);
     this.stream.setTargetAtTime(0.09 * near * near, time, 0.21);
     this.spray.setTargetAtTime(0.047 * near * near, time, 0.27);

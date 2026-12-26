@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { surfaceLighting, atmosphere, lightField } from './lighting.js';
 import { river } from './places.js';
+import {branch,advance,frameFor,ease} from './world/connections.js';
 import { InkTime } from './ink-time.js';
 
 const inkVertex = `
@@ -59,6 +60,11 @@ const inkFragment = `
       vec2 uv = world.xz + world.y*vec2(.381,1.03);
       vec4 pool = texture2D(paper,uv*.24);
       vec4 dry = texture2D(paper,uv*1.1);
+      if(pass.x>.001){
+        vec2 roadUv=alongRoad(world.xz)+world.y*vec2(.381,1.03);
+        pool=mix(pool,texture2D(paper,roadUv*.24),pass.x);
+        dry=mix(dry,texture2D(paper,roadUv*1.1),pass.x);
+      }
       float density = (pool.x-.5)*.40+(dry.x-.5)*.21+(pool.y-.5)*.20+(dry.a-.5)*.11;
       color += density*(.34+1.1*color*(1.-color));
       color += (1.-smoothstep(.39,.54,paint.a))*.14;
@@ -129,6 +135,7 @@ const finish = `
         float road=1.-smoothstep(.19,.44,abs(d-groundDist));
         if(road>.01){
           vec2 floorPos=eye.xz+groundDist*ray.xz;
+          floorPos=mix(floorPos,alongRoad(floorPos),pass.x);
           vec4 wet=texture2D(paper,floorPos*.117);
           float pool=smoothstep(.36,.568,wet.r+.113*wet.g);
           vec3 sheen=mix(mistColor(),vec3(1.,.692,.325),smoothstep(.13,.42,color.r-color.b));
@@ -143,6 +150,7 @@ const finish = `
     // Brush marks span the horizon in world directions, never covering the
     // foreground. Further strokes catch up with the walker after a turn or stop.
     float farField=smoothstep(8.,air?42.:27.,d);
+    ray.xz=mix(ray.xz,course(ray.xz),pass.x);
     vec2 projected=ray.xz*(.27+ray.y*.45);
     vec4 wash=texture2D(paper,projected*2.33+ray.y*vec2(.23,.95));
     vec4 bands=texture2D(paper,vec2(ray.x-ray.z*.5,ray.y*2.3)+wash.r*.058);
@@ -185,6 +193,8 @@ export class Painting {
     };
     const waterBand = { value:new THREE.Vector2(-41,-31) };
     const climate = { value:new THREE.Vector4() };
+    const track = {value:new THREE.Vector4(1,0,0,0)};
+    const pass = {value:new THREE.Vector2(0,0)};
     const options = {
       uniforms: {
         letters:{value:art.letters},
@@ -194,7 +204,7 @@ export class Painting {
         paper: {
           value: paper
         },
-        mood, waterBand, climate,
+        mood, waterBand, climate, track,pass,
         handLight:{value:new THREE.Vector4()},
         lights: {
           value: null
@@ -243,7 +253,7 @@ export class Painting {
       eye: {
         value: this.camera.position
       },
-      mood, waterBand, climate,
+      mood, waterBand, climate,track,pass,
       reflectedWater:{value:0},
       clockTime: {
         value: 0
@@ -329,18 +339,22 @@ export class Painting {
     this.settings.aspect.value = aspect;
     this.settings.resolution.value.set(width, height);
   }
-  clear() {
-    for(const mesh of this.scene.children){
+  release(scene) {
+    for(const mesh of scene.children){
       if(mesh.userData.baseMesh&&mesh.userData.baseMesh!==mesh.geometry)mesh.userData.baseMesh.dispose();
       mesh.geometry.dispose();
     }
-    this.scene.clear();
+    scene.clear();
+  }
+  clear() {
+    this.release(this.scene);
     this.lamps.length=0;
     this.ink.uniforms.lights.value?.dispose();
     this.ink.uniforms.lights.value=null;
     if(this.inkTime)this.inkTime.initial=true;
   }
   prepare(town) {
+    this.town=town;
     if(town&&this.waterBounds) {
       const [lo,hi]=town.water??[0,0];
       this.waterBounds.min.z=lo-.05;
@@ -350,6 +364,7 @@ export class Painting {
       this.extraWater=(town.pools??[]).map(([x,z,u,w])=>new THREE.Box3(new THREE.Vector3(x,river.level,z),new THREE.Vector3(u,river.level,w)));
       this.hasWater=!!town.water;
     }
+    this.ink.uniforms.lights.value?.dispose();
     this.ink.uniforms.lights.value = lightField(this.lamps);
     for (const e of this.scene.children) {
       const t = e.geometry;
@@ -369,10 +384,25 @@ export class Painting {
       const s = r.position;
       uniforms.mood.value.set(state.dusk, state.night, state.rain, state.fog);
       this.ink.uniforms.handLight.value.set(s.x,s.y-.4,s.z,state.lamp?1:0);
+      const edge=branch(this.town,s);
+      const distance=edge?advance(edge,s):0;
+      const t=ease((distance-21)/30);
+      const town=this.town;
+      if(t>0){
+        const [x,z,yaw]=frameFor(edge);
+        uniforms.track.value.set(Math.round(Math.cos(yaw)),Math.round(Math.sin(yaw)),x,z);
+      }
+      uniforms.pass.value.set(t,edge?edge.index*.831:0);
+      uniforms.climate.value.set(town.snow?1-t:0,(town.coast?1-t:0)+(edge?.water?t:0),town.stop.number*1.583,
+        (town.haze??1)*(1-t)+(edge?.water?1.13:1.34)*t);
       const a = state.fog > 0.8 ? 39 : 62;
       for (const o of this.scene.children) {
         const l = o.geometry.boundingBox;
-        const c = o.userData.actor!=null||o.position.y<0?o.position.distanceTo(s):l.distanceToPoint(s);
+        if(distance>54&&o.userData.road!==edge.index){
+          o.visible=false;
+          continue;
+        }
+        const c = o.userData.actor!=null||o.userData.boat||o.position.y<0?o.position.distanceTo(s):l.distanceToPoint(s);
         const person=o.userData.actor!=null;
         const atFeet=person&&(s.x-o.position.x)**2+(s.z-o.position.z)**2<.118;
         o.visible=!atFeet&&c<(person?Math.min(a,32):a)&&(!o.userData.night||state.night>.29);

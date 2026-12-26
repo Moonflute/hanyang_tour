@@ -116,6 +116,8 @@ function endedLook(t, a) {
 export function drawActor(s, actor) {
   const { x, z, art, night = false, kind } = actor;
   const { town, painting } = s;
+  if (!painting.reassemble && (kind === 'shop' || kind === 'guide')) s.block(x, z, 0.396, 0.34);
+  if (painting.survey) return;
   const index = town.figures.length;
   // Only the distant outfit is made eagerly. The detailed one is fitted on approach.
   const mesh = new THREE.Mesh(distantCostume(art, actor.variant), painting.figment?.[+night] ?? painting.ink);
@@ -156,7 +158,6 @@ export function drawActor(s, actor) {
   pose(f, 0, phase, 0, 0, 0, false);
   painting.scene.add(mesh);
   s.figures.push(f);
-  if (kind === 'shop' || kind === 'guide') s.block(x, z, 0.396, 0.34);
 }
 
 // Give each passer-by a small beat along a real, unobstructed street. Keep
@@ -195,7 +196,7 @@ function errand(town, f) {
   return end;
 }
 
-export function beginDay(town, painting) {
+export function beginDay(town, painting, eye=town.start) {
   const b = new InkBatch();
   for (const f of town.figures) {
     f.end = errand(town, f);
@@ -215,7 +216,7 @@ export function beginDay(town, painting) {
   const pos = shade.geometry.attributes.position;
   pos.setUsage(THREE.DynamicDrawUsage);
   town.printTemplate = pos.array.slice();
-  residents(town, town.start, { time: 0, night: 1 }, 0, true);
+  residents(town, eye, { time: 0, night: 1 }, 0, true);
 }
 
 function putFeet(town, f) {

@@ -118,7 +118,7 @@ export function stroll(player, stopInput, refresh, control=document.querySelecto
     const next=q.p[q.index];
     const dx=next.x-player.x,dz=next.z-player.z;
     const remaining=Math.hypot(dx,dz);
-    const fraction=Math.min(1,1.78*dt/remaining);
+    const fraction=Math.min(1,(q.place.goal?2.5:1.78)*dt/remaining);
     const heading=Math.atan2(dx,-dz);
     const delta=Math.atan2(Math.sin(heading-player.yaw),Math.cos(heading-player.yaw));
     const turn=q.paused?0:Math.min(1.33*dt,Math.max(-1.33*dt,delta*(1-Math.exp(-dt*3))));
@@ -130,5 +130,5 @@ export function stroll(player, stopInput, refresh, control=document.querySelecto
     if(q.blocked>.7){cancel();return manual;}
     return {dx:dx*fraction,dz:dz*fraction,turn:manual.turn+turn};
   }
-  return {go,cancel,read,get active(){return !!journey;}};
+  return {go,cancel,read,get place(){return journey?.place;},get active(){return !!journey;}};
 }

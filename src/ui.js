@@ -1,4 +1,7 @@
 // Mouse, keyboard, touch stick and map navigation.
+import { itinerary, ferry } from './world/traveller.js';
+import { advance } from './world/connections.js';
+import { byId } from './world/gazetteer.js';
 import { stroll } from './routes.js';
 import { encounters } from './encounters.js';
 import { atlas } from './atlas.js';
@@ -47,18 +50,49 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     story.land();
     state.altitude = 0;
     state.magic = null;
+    boat.dock();
     Object.assign(player, C);
     positionDirty = true;
     turnDelta = 0;
     refresh(true);
   };
   const path = stroll(player, stop, refresh);
-  const story = encounters({ town, player, state, audio, record, refresh, travel, teleport, stop });
+  const boat=ferry(town,player,state,goal=>{
+    positionDirty=true;
+    if(goal)guided(goal);
+  });
+  const passage=$('#aboard');
+  passage.onclick=()=>{if(state.sailing){state.sailing.fast=true; refresh();}};
+  function guided(goal){
+    if(state.sailing){
+      state.sailing.goal=goal;
+      return;
+    }
+    story.land();
+    state.altitude=0;
+    const tour=itinerary(town,player,goal);
+    if(tour)path.go(tour.place,tour.route);
+    else path.cancel();
+  }
+  function enter(edge,opposite){
+    positionDirty=true;
+    if(state.sailing)boat.cross(edge,opposite);
+    else if(path.place?.goal)guided(path.place.goal);
+  }
+  function depart(){
+    const leg=path.place?.leg;
+    if(!leg?.water||advance(leg,player)<11.37)return;
+    const p=path.place.arrival;
+    if(Math.hypot(p.x-player.x,p.z-player.z)>1.3)return;
+    boat.board(leg,path.place.goal);
+    path.cancel();
+  }
+  const story = encounters({ town, player, state, audio, record, refresh, travel, teleport, stop, guided });
   const book = atlas(map, town, player, audio, record, travel, teleport, (place, route) => {
     story.land();
     state.altitude = 0;
     path.go(place, route);
-  });
+  },guided,state);
   const open = (C) => {
     const q = C.open;
     close();
@@ -271,6 +305,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     'ArrowDown'
   ];
   window.addEventListener('keydown', (C) => {
+    if(C.isComposing||C.target.matches?.('input[type="search"]'))return;
     if (!(C.altKey || C.ctrlKey || C.metaKey)) {
       if ($('#crossing').classList.contains('open')) return;
       if (story.open) {
@@ -326,7 +361,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
   const location = $('#location');
   return {
     settings,
-    teleport,
+    teleport, guided, enter, depart, boat,
     stop,
     get paused() {
       return paused || menu.open || map.open || story.open;
@@ -338,7 +373,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
       return sky.open;
     },
     get active() {
-      return path.active || keys.size > 0 || drag || stick != null || positionDirty;
+      return !!state.sailing || path.active || keys.size > 0 || drag || stick != null || positionDirty;
     },
     read(dt) {
       const spin = down('ArrowRight', 'KeyE') - down('ArrowLeft', 'KeyQ');
@@ -367,7 +402,9 @@ export function controls(town, player, audio, refresh, record, travel, state) {
         }
         lastTurn = player.yaw;
       }
-      const name = town.stop.name + ' · ' + town.area(player);
+      passage.hidden=!state.sailing||state.sailing.fast;
+      const name = state.sailing ? byId.get(state.sailing.to).name+'행 나룻배' : town.stop.name + ' · ' + town.area(player);
+      hud.classList.toggle('sailing',!!state.sailing);
       if (location.textContent !== name) {
         location.textContent = name;
       }

@@ -30,10 +30,10 @@ function ground(s) {
   };
   if(town.water){
     const [a,c]=town.water;
-    patch(c,56);
+    patch(c,27.6);
     if(a>-35)patch(-56,a);
     b.flat(0,river.level,(a+c)*.5,164,c-a+.08,'ff00ff','white',0);
-  }else patch(-56,56);
+  }else patch(-56,27.6);
   for(let i=0;i<1150;i++){
     const x=rand()*47-23.5,z=rand()*51-28;
     if(town.water&&z>town.water[0]&&z<town.water[1])continue;
@@ -51,7 +51,7 @@ function riverwalk(s){
   const mid=-12;
   town.bridgeKind=span.kind;
   town.crossings.push([x-span.half,mid-span.span,x+span.half,mid+span.span]);
-  town.elevation=p=>Math.abs(p.x-x)<span.half+.11&&Math.abs(p.z-mid)<span.span?deck(span,p.z-mid):0;
+  regionalSurface(town);
   town.blocks.push([-26,-17,x-span.half,-7],[x+span.half,-17,26,-7]);
   shore(s,-7);
   s.frame(0,-17,PI);
@@ -360,7 +360,7 @@ function returnPath(s){
     for(let i=0;i<5;i++)plant(s,d*(19+rand()*2),-5.18+i*5.66,4.23+rand()*6,
       forest&&i%2?'bamboo':i===2&&!town.snow?'maple':'pine',-.18*d);
     s.flush();
-    for(let i=0;i<4;i++)plant(s,d*(.89+i*5.84),22.94+rand()*2.1,6.59+rand()*3.8,
+    for(let i=0;i<4;i++)plant(s,d*(4.99+i*5.21),22.94+rand()*2.1,6.59+rand()*3.8,
       town.snow||i%2===0?'pine':'maple',.176);
     s.flush();
     if(city){
@@ -403,6 +403,15 @@ const origins={
   village:[-2.11,2.16,2,-18,.043], wall:[3.46,4.73,0,-10,.124]
 };
 
+export function regionalSurface(town){
+  const {landmark}=town.stop;
+  town.area=({z})=>z>15?'마을 어귀':z>6?'저잣거리':z<-17?'건너편':landmark;
+  const span=bridges.find(s=>s.kind===town.bridgeKind);
+  if(!span){town.elevation=()=>0;return;}
+  const [l,t,r,b]=town.crossings[0];
+  town.elevation=({x,z})=>x>l-.11&&x<r+.11&&z>t&&z<b?deck(span,z-(b+t)/2):0;
+}
+
 export function settlement(painting,stop) {
   const {theme,number,landmark}=stop;
   const broad=wide.includes(theme), wet=stream.includes(theme);
@@ -414,8 +423,8 @@ export function settlement(painting,stop) {
     crossings:[],elevation:()=>0, snow:theme==='winter'||theme==='forest',
     haze:theme==='peaks'?.988:theme==='forest'?1.15:theme==='three'?.83:1,
     mapBounds:[-23,broad?-16:-31,23,22],
-    area:({x,z})=>z>15?'마을 어귀':z>6?'저잣거리':z<-17?'건너편':landmark
   };
+  regionalSurface(town);
   const s=workshop(painting,town);
   ground(s);
   if(!broad) mountainRange(s,theme,mountain?-32:-38);
@@ -439,6 +448,7 @@ export function settlement(painting,stop) {
   }
   returnPath(s);
   const min=broad?-7:wet?-29.8:towns.includes(theme)?-22.4:-25;
-  town.blocks.push([-27,min-5,27,min],[-27,21.62,27,27],[-26,-35,-21.14,27],[21.14,-35,26,27]);
+  town.south=[-27,21.62,27,27];
+  town.blocks.push([-27,min-5,27,min],town.south,[-26,-35,-21.14,27],[21.14,-35,26,27]);
   return town;
 }

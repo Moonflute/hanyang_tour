@@ -12,6 +12,13 @@ export class InkTime {
     this.drying = false;
     this.initial = true;
   }
+  rotate(radians){
+    const count=this.age.length;
+    const offset=Math.round(radians*count/(Math.PI*2));
+    if(offset%count===0)return;
+    const before=this.age.slice();
+    for(let i=0;i<count;i++)this.age[(i+offset+2*count)%count]=before[i];
+  }
   update(camera, player, dt) {
     const { age, data } = this;
     const width = (camera.getFilmWidth() / camera.getFocalLength()) * 0.5;

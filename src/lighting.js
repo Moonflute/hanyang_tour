@@ -2,13 +2,13 @@
 import * as THREE from 'three';
 
 export function lightField(lamps) {
-  const pixels = new Uint8Array(640*768);
+  const pixels = new Uint8Array(640*976);
   for (const [s, a, o, l] of lamps) {
     const c = s * 3 + 320;
     const h = o * 3 + 564;
     const d = (l * 49 + 4.2)*.75;
     const u = Math.min(1, 2.2 / (0.85 + a)) * 226;
-    for (let p = Math.max(0, Math.floor(h - d)); p < Math.min(h + d, 768); p++)
+    for (let p = Math.max(0, Math.floor(h - d)); p < Math.min(h + d, 976); p++)
       for (let g = Math.max(0, Math.floor(c - d)); g < Math.min(c + d, 640); g++) {
         const _ = ((g - c) ** 2 + (p - h) ** 2) / d ** 2;
         if (_ < 1) {
@@ -16,12 +16,23 @@ export function lightField(lamps) {
         }
       }
   }
-  const texture = new THREE.DataTexture(pixels, 640, 768, THREE.RedFormat);
+  const texture = new THREE.DataTexture(pixels, 640, 976, THREE.RedFormat);
   texture.magFilter = texture.minFilter = THREE.LinearFilter;
   texture.needsUpdate = true;
   return texture;
 }
+const scenery = `
+  uniform vec4 track;
+  uniform vec2 pass;
+  vec2 course(vec2 v){
+    return vec2(dot(vec2(track.x,-track.y),v),dot(track.yx,v));
+  }
+  vec2 alongRoad(vec2 pos){
+    return course(pos-track.zw);
+  }
+`;
 export const surfaceLighting = `
+  ${scenery}
   uniform sampler2D lights;
   uniform vec4 mood;
   uniform float clipLevel;
@@ -30,7 +41,7 @@ export const surfaceLighting = `
   vec3 illuminate(vec3 rgb,vec3 pos,vec2 coord){
     float evening=mood.x,night=mood.y,rain=mood.z,haze=mood.w;
     float grey=dot(rgb,vec3(.3,.56,.14));
-    float lamp=texture2D(lights,(pos.xz*3.+vec2(320.,564.))/vec2(640.,768.)).r;
+    float lamp=texture2D(lights,(pos.xz*3.+vec2(320.,564.))/vec2(640.,976.)).r;
     lamp *= 1.-smoothstep(2.9,5.6,pos.y);
     float energy=.59*evening+night+.22*rain;
     if(handLight.w>.5){
@@ -56,6 +67,7 @@ export const surfaceLighting = `
   }
 `;
 export const atmosphere = `
+  ${scenery}
   uniform vec4 mood;
   uniform float clockTime,reflectedWater;
   uniform vec2 waterBand;
@@ -73,9 +85,9 @@ export const atmosphere = `
     fog+=grain*(.14+.2*mood.w)*smoothstep(3.,18.,dist);
     return clamp(fog,0.,1.)*.967;
   }
-  vec3 sky(vec3 ray,float angle,vec4 noise){
+  vec3 horizon(vec3 ray,float angle,vec4 noise,float offset){
     float lat=asin(clamp(ray.y,-1.,1.));
-    float bearing=angle-.37*eye.x/40.+climate.z;
+    float bearing=angle+offset;
     vec2 uv=vec2((bearing+.99)/PI,.068+lat*1.445);
     float pigment=clamp((.888-grey(texture2D(mountains,uv).rgb))*.98,-.02,.71);
     float second=clamp((.888-grey(texture2D(mountains,vec2((bearing-.19)/PI,.105+lat*1.72)).rgb))*.95,-.02,.72);
@@ -109,6 +121,14 @@ export const atmosphere = `
     col=mix(col,orb,disc*(.86+noise.r*.11)*under*veil*veil);
     return mix(col,col*vec3(.95,.989,1.06),climate.x);
   }
+  vec3 sky(vec3 ray,float angle,vec4 noise){
+    vec3 local=vec3(0.);
+    if(pass.x<1.)local=horizon(ray,angle,noise,climate.z-.37*eye.x/40.);
+    if(pass.x==0.)return local;
+    vec2 road=course(ray.xz);
+    vec3 parallel=horizon(vec3(road.x,ray.y,road.y),atan(road.x,-road.y),noise,pass.y);
+    return mix(local,parallel,pass.x);
+  }
   // Circular rings born at different moments in each cell of the wet ground.
   float rings(vec2 coord){
     vec2 id=floor(coord), delta=fract(coord)-.5;
@@ -121,6 +141,8 @@ export const atmosphere = `
   vec3 water(vec3 ray,vec2 uv,vec4 noise,float depth){
     float range=(eye.y+1.08)/max(.00001,-ray.y);
     vec2 world=eye.xz+ray.xz*min(110.,range);
+    float shoreZ=world.y;
+    world=mix(world,alongRoad(world),pass.x);
     vec4 swell=texture2D(paper,world*vec2(.052,.101)-vec2(clockTime*.018,.002*clockTime));
     vec4 fine=texture2D(paper,world*vec2(.139,.181)+vec2(-clockTime*.029,.005*clockTime));
     float wave=(swell.a-.5)*.49+(swell.g-.5)*.23+(fine.r-.5)*.58+(fine.g-.5)*.29;
@@ -138,8 +160,8 @@ export const atmosphere = `
     color+=vec3(.09,.103,.116)*(wave*1.45+fine.g-.5);
     float glint=smoothstep(.636,.815,swell.a)*smoothstep(.44,.68,fine.r);
     color+=mix(vec3(.39,.35,.31),vec3(.114,.143,.148),mood.y)*(glint+.53*ring);
-    float edge=min(world.y-waterBand.x,waterBand.y-world.y);
-    float foam=world.y<-82.?1.:smoothstep(0.,.19,edge);
+    float edge=min(shoreZ-waterBand.x,waterBand.y-shoreZ);
+    float foam=(shoreZ<-82.||shoreZ>25.)?1.:smoothstep(0.,.19,edge);
     color+=climate.y*vec3(.25,.21,.16)*(1.-mood.y*.75)*(1.-smoothstep(.1,.25,abs(edge+.4*wave-(1.+sin(clockTime*1.5))*.49)));
     color*=.78+.22*foam;
     return mix(color,mistColor(),fogFactor(depth,.5-noise.r)*.73);

@@ -1,5 +1,7 @@
 // Local ink maps use the same trees, doorways, river banks, walls and
 // crossings as the simulation. Historical sheets are handled by plates.js.
+import { byId } from './world/gazetteer.js';
+import { branch,advance,world,bend,junction,length } from './world/connections.js';
 import { random } from './art.js';
 const fold = '#644b35',
   ink = '#3c382e',
@@ -7,18 +9,20 @@ const fold = '#644b35',
   red = '#9f4028';
 const { sin, cos, PI } = Math;
 export function neighbourhood(town, player, locations) {
+  const exit=branch(town,player);
+  const far=!!exit&&(advance(exit,player)>17||exit.water&&advance(exit,player)>12);
   const size = matchMedia('(pointer:coarse)').matches ? 1536 : 2048;
   // Keep just one drawing for the active stop. The view and walking
   // route change independently, so they don't invalidate the artwork.
   const night = document.body.dataset.hour === 'night';
   let drawing = town.localDrawing;
-  if (!drawing || drawing.size !== size || drawing.night !== night) {
-    drawing = town.localDrawing = paintVillage(town, size, night);
+  if (!drawing || drawing.size !== size || drawing.night !== night || drawing.far!==far) {
+    drawing = town.localDrawing = paintVillage(town, size, night,far);
   }
   const { xy } = drawing;
-  return { ...drawing, points: locations.map(xy), position: xy(player), yaw: player.yaw, magnify:town.palace?2.37:1 };
+  return { ...drawing, points: locations.map(xy), position: xy(player), yaw: player.yaw, magnify:far?1.32:town.palace?2.33:1 };
 }
-function paintVillage(town, size, night) {
+function paintVillage(town, size, night,far) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const b = canvas.getContext('2d', { willReadFrequently: true, alpha: false });
@@ -29,7 +33,7 @@ function paintVillage(town, size, night) {
   const { theme } = town.stop;
   const capital = theme === 'capital';
   const port = town.water && town.water[0] < -35;
-  const [left, top, right, bottom] = town.chartBounds??town.mapBounds;
+  const [left, top, right, bottom] = far?town.mapBounds:(town.chartBounds??town.mapBounds);
   const span = Math.max(right - left, bottom - top);
   const unit = 89 / span;
   const coord = (x, z) => [50 + (x - (left + right) / 2) * unit, 51 + (z - (top + bottom) / 2) * unit];
@@ -535,6 +539,52 @@ function paintVillage(town, size, night) {
       0.88
     );
   }
+
+  if(town.exits){
+    if(capital)for(const q of [-1,1])road([[0,12],[4*q,15],[4*q,21.5],[0,25]],.59);
+    road([[0,capital?25:21],[0,junction]],capital?.81:1.29);
+    const [gateX,gateY]=coord(0,27.89);
+    line(gateX-2.26,gateY,gateX+2.26,gateY,.28,red);
+    for(const q of [-1,1])ellipse(gateX+q*1.8,gateY,.222,.232,ink);
+    for(const e of town.exits){
+      const view=far?72:e.dir?(capital?57:23):(capital?21:10.1);
+      const at=(d,offset=0)=>{
+        const u=e.reverse?length-d:d;
+        const p=world(e,u,bend(e,u)+offset);
+        return [p.x,p.z];
+      };
+      const trace=[[0,junction]];
+      for(let k=5;k<view;k+=2)trace.push(at(k));
+      trace.push(at(view));
+      if(e.water){
+        const sea=trace.slice(4).map(p=>coord(...p));
+        if(sea.length>1){
+          path(sea,6.03,'#37605cbf');
+          path(sea,5.68,'#a2c2b6');
+          for(let j=0;j<sea.length;j++){
+            const [x,y]=sea[j];
+            for(let k=0;k<4;k++){
+              const u=x+range(-2,2),v=y+range(-2,2);
+              line(u,v,u+range(.33,1.4),v-.097,.089,k%2?'#fffce4cf':'#32646b7f');
+            }
+          }
+        }
+        road([[0,junction],at(11.6)],.95);
+        boat(...coord(...at(far?34:14)),.76);
+      }else{
+        for(let d=13;d<view;d+=far?3:2.36){
+          const q=rand()<.5?1:-1;
+          const [x,y]=coord(...at(d,q*range(5.6,9)));
+          if(rand()<.3)peak(x,y,2.72,3.5);
+          else pine(x,y,range(1.42,2.78),rand()<.25?'maple':'pine');
+        }
+        road(trace,far?.71:.88);
+      }
+      const [x,y]=coord(...at(view));
+      if(e.dir)label(x,y-3.68,byId.get(e.to).name+(e.water?' 배':' 길'));
+      else label(x+5.37,Math.min(96.1,y-1.05),byId.get(e.to).name+(e.water?' 배':' 길'));
+    }
+  }
   if(capital){
     road([[0,-119],[-18,-119],[-19.25,-137.86],[-37.05,-137.86]],.542);
     road([[0,-119],[17.59,-119],[17.74,-151],[9,-164],[14,-180],[0,-181],[0,-169]],.528);
@@ -576,6 +626,7 @@ function paintVillage(town, size, night) {
   }
   for (const [x, z, u, w] of town.blocks) {
     if(capital&&z<-62.02)continue;
+    if(z>21.61&&w>25||w>=25&&u-x>3.8&&w-z>35)continue;
     const width = u - x,
       depth = w - z;
     if (
@@ -756,5 +807,5 @@ function paintVillage(town, size, night) {
   const preview = document.createElement('canvas');
   preview.width = preview.height = 212;
   preview.getContext('2d', { willReadFrequently: true }).drawImage(canvas, 0, 0, 212, 212);
-  return { canvas, preview: preview.toDataURL(), size, night, xy };
+  return { canvas, preview: preview.toDataURL(), size, night, xy,far };
 }

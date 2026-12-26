@@ -1,8 +1,13 @@
+import { branch } from './world/connections.js';
 import { localVerses, occasions, poemById } from './verses.js';
 
 // The player is never stopped by writing. Keep a single pending scene,
 // replace it when the weather changes and leave long stretches of silence.
 function placeAt(town, { x, z }) {
+  if(z>24){
+    const road=branch(town,{x,z});
+    if(road)return road.water?'crossing':'pass';
+  }
   if(town.palace&&z<-62){
     if(x<-15&&z<-119||z<-154)return 'garden';
     return 'palace';
@@ -36,7 +41,7 @@ export function passages() {
       const arrived = at !== stop;
       if (arrived) {
         reset();
-        if(here==='palace'||here==='garden')schedule(here,4.8,40,15);
+        if(['palace','garden','pass','crossing'].includes(here))schedule(here,4.8,40,15);
         else if (!spoken.has(at)) schedule(at, 4.8, 40, 15);
       } else if (state.tea) {
         schedule('tea', 1.6, 24, 14);
@@ -65,7 +70,7 @@ export function passages() {
         (clock > pending.until ||
           (pending.id === 'flight' && !aloft) ||
           (pending.id === 'lamp' && !lamp) ||
-          (['bridge', 'market', 'river', 'sea','garden','palace'].includes(pending.id) && pending.id !== here))
+          (['bridge', 'market', 'river', 'sea','garden','palace','pass','crossing'].includes(pending.id) && pending.id !== here))
       )
         pending = null;
       if (!pending && clock - last > 62 && clock - since > 27) {

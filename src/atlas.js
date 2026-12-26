@@ -64,7 +64,7 @@ function accordion(dialog, opening, done) {
   requestAnimationFrame(fold);
 }
 
-export function atlas(dialog, town, player, audio, record, travel, jump, walkTo) {
+export function atlas(dialog, town, player, audio, record, travel, jump, walkTo, guided, state) {
   const $ = s => dialog.querySelector('.folio '+s);
   const book=dialog.querySelector('.folio');
   const register=$('.register');
@@ -89,12 +89,14 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo)
         <div class="town-line">
           <button class="inspect" title="${s.name} 위치 보기" aria-label="${s.name} 위치 보기"><svg><use href="#pin"/></svg></button>
           <button data-stop="${s.id}"><b>${s.name}</b><span>${s.number===0?'버들냇가와 경복궁':s.landmark}</span>${town.stop===s?'<i class="now">여기</i>':record.has(s.id)?'<i class="visited">遊</i>':'<i>›</i>'}</button>
+          <button data-hike="${s.id}" title="${s.name}까지 길 따라 걷기" aria-label="${s.name}까지 길 따라 걷기"><svg><use href="#walk"/></svg>걷기</button>
         </div>`).join('')}</div>
-      <p class="atlas-hint">핀은 위치 보기 · 지명은 떠나기</p>`;
+      <p class="atlas-hint">핀은 위치 보기 · 지명은 바로 가기<br>걷기를 누르면 길과 나루를 따라갑니다</p>`;
     for(const [i,row] of [...journey.querySelectorAll('.town-line')].entries()){
       const s=destinations[i];
       row.querySelector('.inspect').onclick=()=>map.centre(s.number);
       row.querySelector('[data-stop]').onclick=()=>hide(()=>travel(s));
+      row.querySelector('[data-hike]').onclick=()=>hide(()=>guided(s.id));
     }
     if(move)map.district(id);
   }
@@ -140,7 +142,7 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo)
     const locations=town.places.filter(p=>!p.night||document.body.dataset.hour==='night');
     if(town.palace)locations.sort((a,b)=>+!!b.palace-+!!a.palace);
     const chart=neighbourhood(town,player,locations);
-    const route=routeFinder(town,player);
+    const route=state.sailing?()=>null:routeFinder(town,player);
     register.innerHTML=`
       <div class="district"><h3>${town.stop.name}</h3><i>邑圖</i></div>
       <p class="verse">${town.stop.landmark}</p>

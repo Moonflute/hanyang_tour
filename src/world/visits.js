@@ -1,3 +1,4 @@
+import { roadside } from './roadside.js';
 import { palace, palaceNotes } from './palace.js';
 import { workshop, clearAt, lookout } from './workshop.js';
 import { drawActor, occupations, beginDay } from './actors.js';
@@ -184,6 +185,7 @@ export function createStop(painting,stop=capital) {
   point(town.sage,'전우치',PI);
   if(town.spirit)point(town.spirit,'산신령',PI);
   if(stop===capital)palace(s,add);
-  beginDay(town,painting);
+  roadside(s);
+  if(!painting.survey)beginDay(town,painting,painting.eye);
   return town;
 }

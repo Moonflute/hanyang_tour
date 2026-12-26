@@ -1,16 +1,18 @@
 {
   "name": "hanyang-ink-walk",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test scripts/check.mjs scripts/journeys.mjs scripts/poetry.mjs scripts/company.mjs",
+    "test": "node --test scripts/check.mjs scripts/journeys.mjs scripts/poetry.mjs scripts/company.mjs scripts/roads.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "offline": "vite build --mode offline && node scripts/offline.mjs"
   },
-  "engines": { "node": "^20.19.0 || >=22.12.0" },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
   "dependencies": {
     "three": "0.180.0"
   },

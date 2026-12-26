@@ -1,6 +1,6 @@
 import { palaceNotes } from './world/palace.js';
 import { approach, explanations } from './world/visits.js';
-import { byId, provinces, stops } from './world/gazetteer.js';
+import { byId, provinces } from './world/gazetteer.js';
 import { occupations, portrait } from './world/actors.js';
 import { craft, moonTales } from './stories.js';
 import { offer } from './journal.js';
@@ -22,9 +22,11 @@ const labels = {
   guardian: '살펴보기',
   seat: '쉬기',
   myth: '말 걸기',
-  route: '떠나기'
+  route: '길 보기',
+  crossroads:'길 보기',
+  launch:'배 타기'
 };
-const symbols = { note: 'scroll', shop: 'bundle', seat: 'sunset', route: 'map', guardian: 'scroll' };
+const symbols = { note: 'scroll', shop: 'bundle', seat: 'sunset', route: 'map', crossroads:'map',launch:'map', guardian: 'scroll' };
 
 // Project onto the same perspective and eye height used by the renderer.
 // Using the projected extent, instead of a fixed aim radius, helps tapping a
@@ -44,13 +46,13 @@ export function pick(town, player, night, width, height, tap = null) {
     const dx = a.x - x,
       dz = a.z - z;
     const distance = Math.hypot(dx, dz);
-    const range = a.art != null ? 5.54 : a.kind === 'guardian' ? 4.48 : 3.91;
+    const range = a.kind==='launch'?8.3:a.art != null ? 5.54 : a.kind === 'guardian' ? 4.48 : 3.91;
     if (distance > range + (tap ? 3.5 : 0)) continue;
     const ahead = dx * sy - dz * cy;
     if (ahead < 0.05) continue;
     const up =
       town.elevation(a) +
-      (a.kind === 'seat' ? 0.62 : a.kind === 'guardian' ? 1.41 : a.kind === 'note' ? 1.22 : 1.06) -
+      (a.kind==='crossroads'?2.06:a.kind==='launch'?.37:a.kind === 'seat' ? 0.62 : a.kind === 'guardian' ? 1.41 : a.kind === 'note' ? 1.22 : 1.06) -
       eye;
     const depth = ahead * cp + up * sp;
     if (depth < 0.16) continue;
@@ -93,7 +95,7 @@ export function pick(town, player, night, width, height, tap = null) {
   return result;
 }
 
-export function encounters({ town, player, record, state, audio, stop, refresh, teleport, travel }) {
+export function encounters({ town, player, record, state, audio, stop, refresh, teleport, travel, guided }) {
   const dialog = $('#scrollDialog'),
     body = dialog.querySelector('.scroll-body');
   const suggestion = $('#action'),
@@ -174,7 +176,8 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
         group(
           action('lamp', icon('lamp') + lampLabel(), record.lamp ? 'vermilion' : ''),
           action('book', icon('scroll') + '견문록'),
-          action('poems', '시첩')
+          action('poems', '시첩'),
+          action('roads',icon('walk')+'팔도길')
         ) +
         '<h3>가지고 온 물건</h3>' +
         inventory(false) +
@@ -381,25 +384,28 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
           ) +
           group(action('note.oil', '호롱과 등잔'))
       );
-    else if (kind === 'route') {
-      const next = (s.number + 1) % stops.length,
-        alt = (s.number + stops.length - 1) % stops.length;
-      const link = (t) => action('go.' + t.id, provinces[t.province].name + ' · ' + t.name);
-      draw(
-        s.name + ' 밖으로',
-        name,
-        (target.water
-          ? about('water')
-          : '<p>저 고개 너머엔 또 어떤 풍경이 있을까. 버선코에 묻은 흙을 털고 봇짐을 고쳐 멘다.</p>') +
-          '<h3>다음 여정</h3>' +
-          group(
-            link(stops[next]),
-            link(stops[alt]),
-            action('map', icon('map') + '지도에서 고르기', 'vermilion')
-          ) +
-          meta('여행지를 잇는 상상의 길입니다. 엽전은 들지 않습니다.')
-      );
-    }
+    else if(kind==='launch'){
+      const to=byId.get(target.edge.to);
+      draw('팔도길 · 나루',to.name+' 가는 배',about('water')+
+        quotation('배가 떠날 참이오. 물살이 순하니 뱃전에 앉아 산 구경이나 하시구려.')+
+        group(action('hike.'+to.id,to.name+'행 배 타기','vermilion'),action('leave','좀 더 머물기'))+
+        meta('삯은 받지 않습니다. 배 안에서 드래그하면 둘레를 볼 수 있어요.'));
+    }else if(kind==='route'||kind==='crossroads')crossroads(target);
+  }
+  function crossroads(target){
+    const exits=town.exits.slice().sort((a,b)=>b.dir-a.dir);
+    const signs=exits.map(e=>{
+      const t=byId.get(e.to);
+      const dir=e.dir===1?'왼쪽':e.dir===-1?'오른쪽':'곧장';
+      return `<button class="entry walking-sign" data-do="hike.${e.to}"><i>${dir}</i> ${t.name} <span>${provinces[t.province].name} · ${e.water?'뱃길':'걷기'}</span>›</button>`;
+    });
+    draw(town.stop.name+' · 마을 밖','팔도길',
+      (target?.water?about('water'):'')+
+      '<p>장터를 지나 팔도길 문을 나서면 갈림길입니다. 이정표를 마주 보면 아래와 같은 길이 나옵니다.</p>'+
+      signs.join('')+
+      meta('고을을 고르면 길을 따라 걷고 섬까지는 배를 탑니다. 직접 움직이면 걷기 안내가 멈춥니다.')+
+      group(action('walk.road','갈림길로 바로 가기'),action('map',icon('map')+'팔도 지도','vermilion'))+
+      meta('고을 사이 거리와 방향을 유람에 맞게 재구성했습니다.'));
   }
   function light() {
     state.lamp = record.light();
@@ -503,6 +509,11 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
       close();
       visit(id);
     }
+    if(choice==='roads') crossroads();
+    if(choice==='hike'){
+      close();
+      guided(id);
+    }
     if (choice === 'go') {
       close();
       travel(id);
@@ -532,7 +543,7 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
   suggestion.onclick = () => talk(nearby);
   function update() {
     const selected =
-      state.aloft || state.altitude > 0.5 ? null : pick(town, player, state.night, innerWidth, innerHeight);
+      state.sailing || state.aloft || state.altitude > 0.5 ? null : pick(town, player, state.night, innerWidth, innerHeight);
     if (selected === nearby) return;
     nearby = selected;
     suggestion.hidden = !nearby;
@@ -550,6 +561,7 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
       return dialog.open;
     },
     interact(x, y) {
+      if(state.sailing)return;
       if (state.aloft) return land();
       const a = x == null ? nearby : pick(town, player, state.night, innerWidth, innerHeight, { x, y });
       talk(a);

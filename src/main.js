@@ -4,6 +4,7 @@ import { loadArt } from './art.js';
 import { residents } from './world/actors.js';
 import { createStop } from './world/visits.js';
 import { byId, provinces } from './world/gazetteer.js';
+import { stream } from './world/stream.js';
 import { walk } from './town.js';
 import { journal } from './journal.js';
 import { Ambience } from './audio.js';
@@ -25,7 +26,7 @@ async function init() {
       history.replaceState(null, '', location.pathname + location.search);
     } catch {}
   }
-  const palaceLink = () => ['palace','throne','pond','fragrance'].includes(location.hash.slice(1)) ? location.hash.slice(1):null;
+  const palaceLink = () => ['palace','throne','pond','fragrance','road'].includes(location.hash.slice(1)) ? location.hash.slice(1):null;
   const initial = palaceLink()?byId.get('hanyang'):(byId.get(location.hash.slice(1)) ?? record.last);
   const town = createStop(scene, initial);
   record.visit(initial);
@@ -70,6 +71,8 @@ async function init() {
     ui.stop();
     setTimeout(
       () => {
+        ui.boat.dock();
+        border.abandon();
         scene.clear();
         const next = createStop(scene, stop);
         for (const k of Object.keys(town)) delete town[k];
@@ -104,6 +107,14 @@ async function init() {
   const sky = weather(state, refresh, reduce);
   const poems = poetry(town, player, state, record, storage);
   let wind = breeze(scene.camera, town, reduce, state, scene.lamps);
+  const border=stream(scene,town,player,(edge,opposite)=>{
+    state.magic=null;
+    if(location.hash)clearAnchor();
+    record.visit(town.stop);
+    wind=breeze(scene.camera,town,reduce,state,scene.lamps);
+    ui.enter(edge,opposite);
+    ambience.update(true);
+  });
   let previous = performance.now();
   let steps = 0;
   let stride = 0;
@@ -191,9 +202,15 @@ async function init() {
     const { dx, dz, turn } = ui.read(dt);
     const x = player.x;
     const z = player.z;
-    if (!state.aloft) walk(player, dx, dz, town.blocks);
-    ambience.update();
+    const sailing=!!state.sailing;
+    if(sailing)ui.boat.sail(dt,turn);
+    else if (!state.aloft) {
+      walk(player, dx, dz, town.blocks);
+      ui.depart();
+    }
     const distance = Math.hypot(player.x - x, player.z - z);
+    if(distance>0)border.step();
+    ambience.update();
     const walking = distance > 0.0003;
     const acting = walking || Math.abs(turn) > 0.000001;
     if (restart) {
@@ -235,8 +252,8 @@ async function init() {
     const intensity = ui.settings.wash;
     move = approach(move, Math.min(1, (distance / dt) * 0.475), walking ? 2.63 : 1.52);
     spin = approach(spin, Math.min(1, Math.abs(turn / dt) * 0.74), turn ? 4.61 : 1.66);
-    stride = approach(stride, walking ? 1 : 0, 9);
-    steps += distance * 3.41;
+    stride = approach(stride, walking&&!sailing ? 1 : 0, 9);
+    if(!sailing)steps += distance * 3.41;
     if (steps > Math.PI) {
       steps -= Math.PI;
       ambience.step();
@@ -266,6 +283,7 @@ async function init() {
       record,
       travel,
       ambience,
+      border,
       sky,
       get crossing() {
         return crossing;

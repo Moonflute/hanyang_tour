@@ -529,15 +529,7 @@ function palaceGreen(s){
   s.flush();
 }
 
-export function palace(s,add){
-  const {town}=s;
-  const mark=s.painting.scene.children.length;
-  // The old north wall opens onto Yukjo Street. Side walls step out at
-  // the west gate of the audience court, where the path turns to the lake.
-  town.fence[0][1]=-62.537;town.fence[0][2]=-6.07;
-  town.blocks.push([6.07,-62.54,32,-62.16],[-32,-116,-22.72,-62.411],[22.72,-198,32,-62],
-    [-62,-192,28,-185.47],[-62,-186,-55.473,-114],[-56,-119,-22.691,-114]);
-  town.mapBounds=[-58,-188,28,24];
+export function palaceSurface(town){
   const oldArea=town.area,oldLevel=town.elevation;
   town.area=p=>p.z>-62?oldArea(p):p.z>-71?'육조거리 · 광화문':p.z>-85?'광화문':p.z>-100?'흥례문':
     p.z>-108?'영제교':p.z<-155?'향원정':p.x<-15.8?'경회루':p.z>-114.3?'근정문':p.z<-147?'사정전':'근정전';
@@ -553,6 +545,18 @@ export function palace(s,add){
     if(z<-164.1&&z>-179&&Math.abs(x)<3.578)return .053;
     return 0;
   };
+}
+
+export function palace(s,add){
+  const {town}=s;
+  const mark=s.painting.scene.children.length;
+  // The old north wall opens onto Yukjo Street. Side walls step out at
+  // the west gate of the audience court, where the path turns to the lake.
+  town.fence[0][1]=-62.537;town.fence[0][2]=-6.07;
+  town.blocks.push([6.07,-62.54,32,-62.16],[-32,-116,-22.72,-62.411],[22.72,-198,32,-62],
+    [-62,-192,28,-185.47],[-62,-186,-55.473,-114],[-56,-119,-22.691,-114]);
+  town.mapBounds=[-58,-188,28,24];
+  palaceSurface(town);
   ground(s);
   mainGate(s);
   passageGate(s,0,-97.8,'興禮門',true);

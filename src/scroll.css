@@ -295,6 +295,12 @@
   border-radius: 3px;
   transform: rotate(-4deg);
 }
+.scroll-body .walking-sign i {
+  width:3.7em;
+  font:15px/1.6 Batang,serif;
+  white-space:nowrap;
+  transform:none;
+}
 .scroll-body .entry span {
   margin-right: auto;
   color: #73573c;
@@ -548,7 +554,7 @@
   }
 }
 
-#walking {
+#aboard, #walking {
   position: absolute;
   bottom: calc(var(--bottom) + 8px);
   left: 50%;
@@ -566,13 +572,14 @@
 #walking svg {
   width: 19px;
 }
+.sailing #joystick, .sailing #touchGuide, .sailing #guide, .sailing #action,
 .strolling #guide,
 .strolling #action,
 .strolling #touchGuide {
   visibility: hidden;
 }
 @media (max-width: 760px), (pointer: coarse) {
-  #walking {
+  #aboard,#walking {
     bottom: calc(var(--bottom) + 166px);
   }
 }
