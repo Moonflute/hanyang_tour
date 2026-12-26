@@ -174,7 +174,7 @@ export class Ambience {
     for(const [l,t,r,b] of this.town.pools??[]){
       near=Math.max(near,.61-.086*Math.hypot(Math.max(l-x,0,x-r),Math.max(t-z,0,z-b)));
     }
-    const under=stop.id==='hanyang'?shelter(this.player):0;
+    const under=this.state.aloft?0:shelter(this.player,this.town.roofShade);
     const {rain,night,dusk}=this.state;
     const crowd=stall?Math.max(0,1-Math.hypot(x-stall.x,z-stall.z)/13):0;
     this.layer('morning',this.music>0?.83*(1-night):0,true);
@@ -233,13 +233,14 @@ export class Ambience {
     const span = this.town.stop.id==='hanyang'?bridges.find(
       (l) => Math.abs(this.player.x - l.x) < l.half && Math.abs(this.player.z - river.z) < l.span
     ):this.town.crossings.some(([l,a,r,b])=>this.player.x>l&&this.player.x<r&&this.player.z>a&&this.player.z<b)?{kind:this.town.bridgeKind}:null;
-    const wood = span?.kind === 'timber';
+    const hall=this.town.roofShade?.find(([x,z,w,h])=>Math.abs(this.player.x-x)<w&&Math.abs(this.player.z-z)<h);
+    const wood=hall?hall[4]==='timber':span?.kind==='timber';
     const noise = ctx.createBufferSource();
     noise.buffer = this.noise;
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime((span ? (wood ? 650 : 2120) : 1170) + Math.random() * 520, time);
-    filter.frequency.exponentialRampToValueAtTime(150, time + (span ? 0.066 : 0.115));
+    filter.frequency.setValueAtTime((span || hall ? (wood ? 650 : 2120) : 1170) + Math.random() * 520, time);
+    filter.frequency.exponentialRampToValueAtTime(150, time + (span || hall ? 0.066 : 0.115));
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0, time);
     gain.gain.linearRampToValueAtTime(0.28, time + 0.018);

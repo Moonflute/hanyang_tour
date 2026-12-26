@@ -76,7 +76,7 @@ const makeWorld = () =>
     lamps: []
   });
 test('town made on a background thread can be walked, animated and released', () => {
-  for (const id of ['hanyang', 'gaeseong', 'jeju']) {
+  for (const id of ['hanyang', 'gaeseong', 'jeju','suwon','pyeongyang','haeju']) {
     const world = makeWorld();
     const { body, buffers } = survey(id);
     const copy = structuredClone(body, { transfer: buffers });
@@ -94,6 +94,8 @@ test('town made on a background thread can be walked, animated and released', ()
     if (id === 'hanyang') assert.ok(town.elevation({ x: 0, z: -138 }) > 1.5);
     if (id === 'gaeseong') assert.ok(town.elevation({ x: 0, z: -12 }) > 0);
     if (id === 'jeju') assert.equal(town.boats.length, 2);
+    if(town.gallery)assert.equal(town.elevation(town.gallery.arrival),town.galleryPlan.h);
+    if(id==='suwon')assert.ok(town.elevation({x:town.extension.x,z:-6.3})>1.46);
     world.release(fresh.scene);
     assert.equal(fresh.scene.children.length, 0);
   }

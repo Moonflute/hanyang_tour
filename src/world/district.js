@@ -607,6 +607,13 @@ export function district(s) {
   else if (id === 'hamheung') courtyard(s);
   else townGate(s);
   town.extension.z = sluices ? -6.3 : town.special.z;
+  const covered = {
+    suwon:[-6.3,4.56,1.83,'timber'],
+    jeju:[1.55,7.1,4.4,'timber'],
+    tongyeong:[1.55,10.2,4.38,'stone'],
+    hamheung:[5.58,4.81,2.26,'stone']
+  };
+  town.roofShade.push([axis,...(covered[id]??[town.special.z,1.98,id==='pyeongyang'?3.37:2.57,'stone'])]);
   s.flush();
   for (let k = -3; k <= 3; k++) {
     s.frame();

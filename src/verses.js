@@ -44,6 +44,8 @@ export const localVerses = {
 };
 
 export const occasions = {
+  courtyard: ['문턱 한 치 넘으니/하늘이 한 뼘 넓다','뜨락의 빈자리에/처마 끝이 먼저 앉네','옛 기둥 손에 짚고/오늘 볕을 쬐어 본다'],
+  gallery: ['마루 끝에 발을 두고/마음만 물에 띄우네','기둥 사이 한 칸마다/다른 산이 들었네','물결이 처마를 쓸고/돌아가는 저녁'],
   pass: ['고개를 하나 넘으니/구름이 먼저 와 있네','소나무 그늘 한 자/짚신에 묻혀 간다','저 등성이 다 넘도록/새 한 마리 길동무'],
   crossing: ['노를 한 번 저을 때마다/섬이 한 걸음 다가온다','물 위에 길을 내니/뒤따라오는 달 하나'],
   palace: ['겹처마에 두 번 걸린/구름 한 점 넘어간다','뜰에 남은 발자국/빗방울이 읽고 가네'],
@@ -82,6 +84,7 @@ export function poemById(id) {
 
 export function poemPlace(id) {
   return {
+    gallery:'누마루', courtyard:'문 안의 뜰',
     pass:'팔도길', crossing:'나룻배',
     palace:'궁궐의 뜰', garden:'궁궐 연못',
     dusk: '저녁빛',

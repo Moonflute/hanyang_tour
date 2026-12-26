@@ -175,6 +175,20 @@ const finish = `
   }
 `;
 
+// Rotate about the actual waterline. The reflected scene uses the
+// same transform. All the moored craft share a slow passing swell.
+const centre = new THREE.Vector3();
+function rockBoat(o,time){
+  const [x,z,weight]=o.userData.mooring;
+  const phase=time*1.34+x*.29+z*.183;
+  const roll=(Math.cos(phase)*.0141+Math.sin(time*2.17+x*.217)*.0046)*weight;
+  const pitch=Math.sin(phase*.749)*.0096*weight;
+  o.rotation.set(roll,0,pitch,'ZXY');
+  centre.set(x,river.level,z);
+  o.position.copy(centre).applyQuaternion(o.quaternion).negate().add(centre);
+  o.position.y+=.054*Math.sin(phase)*weight;
+}
+
 export class Painting {
   constructor(canvas, art) {
     const renderer = (this.renderer = new THREE.WebGLRenderer({
@@ -403,7 +417,9 @@ export class Painting {
           o.visible=false;
           continue;
         }
-        const c = o.userData.actor!=null||o.userData.boat||o.position.y<0?o.position.distanceTo(s):l.distanceToPoint(s);
+        const floating=o.userData.mooring;
+        const c = o.userData.actor!=null||o.userData.boat||(!floating&&o.position.y<0)?o.position.distanceTo(s):l.distanceToPoint(s);
+        if(floating&&c<a)rockBoat(o,state.time);
         const person=o.userData.actor!=null;
         const atFeet=person&&(s.x-o.position.x)**2+(s.z-o.position.z)**2<.118;
         o.visible=!atFeet&&c<(person?Math.min(a,32):a)&&(!o.userData.night||state.night>.29);

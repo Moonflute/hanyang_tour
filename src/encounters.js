@@ -50,8 +50,10 @@ export function pick(town, player, night, width, height, tap = null) {
     if (distance > range + (tap ? 3.5 : 0)) continue;
     const ahead = dx * sy - dz * cy;
     if (ahead < 0.05) continue;
+    const ground=town.elevation(a);
+    if(Math.abs(eye-ground-1.605)>1.82)continue;
     const up =
-      town.elevation(a) +
+      ground +
       (a.kind==='crossroads'?2.06:a.kind==='launch'?.37:a.kind === 'seat' ? 0.62 : a.kind === 'guardian' ? 1.41 : a.kind === 'note' ? 1.22 : 1.06) -
       eye;
     const depth = ahead * cp + up * sp;
@@ -185,6 +187,8 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
         `<h3>${local()}</h3>` +
         (town.palace?group(action('walk.palace','경복궁 · 광화문','vermilion'),action('walk.throne','근정전'),action('walk.pond','경회루'),action('walk.fragrance','향원정')):'')+
         group(
+          ...(town.bay?[action('walk.haven','물가에서 보기','vermilion'),action('note.'+town.bay.code,town.bay.name)]:[]),
+          ...(town.gallery?[action('walk.gallery',town.galleryPlan.name+' 오르기','vermilion'),action('note.view-'+s.id,town.galleryPlan.name+' 해설')]:[]),
           ...(town.special?[action('walk.special',town.special.name+' 찾아가기','vermilion'),action('note.court-'+s.id,town.special.name+' 해설')]:[]),
           action('region', '고을 해설'),
           action('walk.guide', '길동무 만나기'),
@@ -280,7 +284,7 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
     record.remember(code);
     const [heading, text] = explanations[code];
     draw(
-      Object.hasOwn(palaceNotes,code)?'한양 · 경복궁':code.startsWith('court-')?byId.get(code.slice(6)).name+' · 건축 기행':town.stop.name + ' · 생활사',
+      Object.hasOwn(palaceNotes,code)?'한양 · 경복궁':code.startsWith('port-')?byId.get(code.slice(5)).name+' · 물길 기행':/^(court|view)-/.test(code)?byId.get(code.slice(code.indexOf('-')+1)).name+' · 건축 기행':town.stop.name + ' · 생활사',
       heading,
       `<p>${text}</p>` +
         group(

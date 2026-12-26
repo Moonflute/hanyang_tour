@@ -8,8 +8,10 @@ import { grass } from '../nature.js';
 import { workshop, lookout, clearAt } from './workshop.js';
 import { rock, plant, mountainRange, dryWall, shore, field, lotus, ferns } from './terrain.js';
 import { pagoda, observatory, fortress, lectureHall, thatch, harubang, rest, guardian } from './structures.js';
+import { gallery, galleryPlan, gallerySurface, moonBridge, ojak, sealRiver } from './galleries.js';
+import { shoreline } from './coast.js';
 import { district, hasDistrict } from './district.js';
-import { sailboat, racks, loom, printer, paperVat, marketStage } from './trades.js';
+import { racks, loom, printer, paperVat, marketStage } from './trades.js';
 
 const ocean=['harbour','basalt','port','dunes','bay','tide'];
 const wide=[...ocean,'three','border','rapids','ferry','lagoon','tower','bluff','cliff','fortress','winter'];
@@ -48,7 +50,7 @@ function ground(s) {
 
 function riverwalk(s){
   const {town}=s,{theme}=town.stop;
-  const span=bridges[theme==='bridge'?0:theme==='garden'||theme==='lotus'?1:2];
+  const span=theme==='garden'?moonBridge:bridges[theme==='bridge'?0:theme==='garden'||theme==='lotus'?1:2];
   const x=theme==='peaks'||theme==='grove'?-3:theme==='azalea'?3:0;
   const mid=-12;
   town.bridgeKind=span.kind;
@@ -59,7 +61,8 @@ function riverwalk(s){
   s.frame(0,-17,PI);
   shore(s,0);
   s.flush();s.frame(x,mid);
-  bridge(s,span);
+  if(span===moonBridge)ojak(s,span);
+  else bridge(s,span);
   s.flush();
   for(const side of [-1,1]){
     const u=side*7.24;
@@ -75,13 +78,12 @@ function riverwalk(s){
     }
   }
   s.flush();
-  if(['garden','grove','lotus','azalea'].includes(theme)){
-    s.frame(theme==='garden'||theme==='lotus'?0:-6,-22.5,theme==='grove'?.31:0);
+  if(town.galleryPlan) {
+    gallery(s);
+    for(const d of [-1,1])plant(s,d*(theme==='lotus'?10.34:13.42),-18.54,7.92,theme==='garden'?'blossom':'willow',-d*.19);
+  } else if(theme==='grove'||theme==='azalea'){
+    s.frame(-6,-22.5,theme==='grove'?.31:0);
     pavilion(s,false);
-    if(theme==='lotus') {
-      const b=s.frame(10,-16);
-      for(let j=0;j<4;j++)b.box(0,-.72,j*1.24,3,.2,1.24,'866446','boards');
-    }
     for(let d of [-1,1])plant(s,d*6.8,-18.54,6.19,theme==='azalea'?'azalea':'willow',-d*.22);
   }else if(theme==='bridge'){
     s.frame(-1,-24);
@@ -114,7 +116,7 @@ function riverwalk(s){
 
 function waterfront(s){
   const {town,rand}=s,{theme}=town.stop;
-  town.blocks.push([-26,-90,town.shoreX??26,-7]);
+  sealRiver(town,town.shoreX??26);
   shore(s,-7,theme==='dunes'||theme==='tide',theme==='basalt');
   s.flush();
   if(!town.coast){
@@ -143,30 +145,9 @@ function waterfront(s){
         b.turn(0,8.33,0,[[2.12,0],[1.97,.17],[.62,.78],[.08,1.28]],'463f39','roof',8);
       }
     }
-  }else if(theme==='cliff'||theme==='tower'||theme==='bluff'||theme==='lagoon'){
-    const u=theme==='cliff'?-6:5;
-    for(let i=-3;i<=3;i++){
-      const h=theme==='cliff'?8.3:4.1;
-      rock(s,u+i*2.1,-1.23,-19+rand()*2,2.67,h*(1-Math.abs(i)*.08),'peak',9);
-    }
-    s.frame(u,-18.1,.15,theme==='cliff'?6.87:2.72);
-    pavilion(s,false);
-    if(theme!=='cliff')sailboat(s,-6,-19.81,.12,1.23);
-    else skiff(s.frame(6.3,-15.71,.48));
-  }else if(theme==='fortress'||theme==='tide'){
-    s.frame(0,-25);
-    for(let i=-6;i<=6;i++)rock(s,i*3.6,-1.34,0,3.9,2.84-.17*Math.abs(i),'granite');
-    fortress(s,-1,-24);
-    skiff(s.frame(5.2,-13.81,-.13));
-  }else{
-    const fleet=theme==='port'?7:theme==='harbour'?5:theme==='dunes'?1:3;
-    for(let i=0;i<fleet;i++){
-      s.flush();
-      const side=i%2===0?1:-1;
-      sailboat(s,side*(4.8+i*3+rand()*1.16),-16-i*3.46,side*(.18+rand()*.74),.84+rand()*.5);
-    }
-    if(theme!=='dunes')skiff(s.frame(-4.2,-10,.07));
-  }
+  }else if(town.galleryPlan) {
+    gallery(s);
+  }else shoreline(s);
   s.flush();
   if(town.coast&&theme!=='tide')for(let i=0;i<5;i++){
     const x=(i%2?-1:1)*(12+rand()*25);
@@ -174,7 +155,7 @@ function waterfront(s){
   }
   if(theme==='lagoon'||theme==='rapids')for(let j=0;j<5;j++)lotus(s,10+rand()*8,-10-rand()*2.5,19);
   s.flush();
-  const rural=['three','lagoon','bluff','cliff','basalt','dunes'].includes(theme);
+  const rural=['three','lagoon','bluff','cliff','basalt','dunes','tower','harbour','rapids','winter','fortress','tide'].includes(theme);
   if(!rural){
     for(let d of [-1,1]){
       const b=s.frame(d*2.9,-6.49);
@@ -393,15 +374,16 @@ function returnPath(s){
 const origins={
   peaks:[1.43,5.46,-2,-15,.247], stars:[-2.15,5.7,.46,-9,.214],
   citadel:[-3.4,6,0,-10,.19],pagoda:[-3.6,5.77,0,-8,.19],
-  garden:[-3.21,1.9,0,-13,.044],lotus:[5.11,-2,0,-16,.028],
+  garden:[-5.19,-.27,-1.02,-16.23,.081],lotus:[-4.532,-.73,-6.511,-18.61,.051],
   bridge:[-3.68,-2.61,.23,-14,.0],grove:[.24,3.2,-2.6,-14,.055],
   basalt:[-1.23,5.23,1.4,-4.2,.043], three:[-1.67,.39,0,-19,.067],
   fortress:[-2,3,0,-22,.056],cliff:[-1,.6,-5,-17,.18],
   lagoon:[-1,1,4,-16,.054],forest:[.78,4,-2,-13,.163],
-  harbour:[-1.97,-.18,3,-16,.015],port:[-.5,2,4,-15,.016],
+  harbour:[-1.97,1.17,3.18,-19.54,.107],port:[-.5,2,4,-15,.016],
   tower:[-2.47,1,4,-16,.081],bluff:[1.24,1.83,5,-18,.089],
   tea:[-1.1,6.75,2.57,-8,.052],grain:[-.37,4,.15,-12,.025],
-  winter:[1,2.7,-1,-11,.035],dunes:[1.9,.1,-2,-15,.01],
+  winter:[1,2.7,-1,-11,-.021],dunes:[1.9,.1,6,-16,.01],
+  rapids:[.77,1.44,.63,-11.04,-.067],ferry:[-2.1,2.018,2.47,-12,.065],tide:[-1.3,1.01,0,-22,.021],
   paper:[1.27,2.33,0,-7,.012], print:[-2.47,2.46,.08,-7,.021],
   loom:[-.94,2.71,.51,-6,.04], mask:[1.2,2.24,0,-6,.083],
   boards:[1.65,2,0,-10,.073], court:[-2.36,4.61,0,-11,.088],
@@ -411,24 +393,28 @@ const origins={
 export function regionalSurface(town){
   const {landmark}=town.stop;
   town.area=({z})=>z>15?'마을 어귀':z>6?'저잣거리':z<-17?'건너편':landmark;
-  const span=bridges.find(s=>s.kind===town.bridgeKind);
-  if(!span){town.elevation=()=>0;return;}
-  const [l,t,r,b]=town.crossings[0];
-  town.elevation=({x,z})=>x>l-.11&&x<r+.11&&z>t&&z<b?deck(span,z-(b+t)/2):0;
+  const span=town.bridgeKind==='ojak'?moonBridge:bridges.find(s=>s.kind===town.bridgeKind);
+  if(!span)town.elevation=()=>0;
+  else{
+    const [l,t,r,b]=town.crossings[0];
+    town.elevation=({x,z})=>x>l-.11&&x<r+.11&&z>t&&z<b?deck(span,z-(b+t)/2):0;
+  }
+  gallerySurface(town);
 }
 
 export function settlement(painting,stop) {
   const {theme,number,landmark}=stop;
   const broad=wide.includes(theme), wet=stream.includes(theme);
   const mountain=wild.includes(theme);
+  const view=galleryPlan(stop.id);
   const start=lookout(...(origins[theme]??[(number%2===0?1:-1)*1.17,3.09,0,-11,broad?.04:.119]));
   const town={
     stop, blocks:[], trees:[], figures:[], actors:[],start, places:[{name:landmark,x:0,z:-4.2,arrival:start}],
     water:broad?[-78,-7]:wet?[-17,-7]:null,coast:ocean.includes(theme),
-    shoreX:hasDistrict(stop.id)?21.65:undefined,
+    roofShade:[],galleryPlan:view,shoreX:hasDistrict(stop.id)?21.65:undefined,
     crossings:[],elevation:()=>0, snow:theme==='winter'||theme==='forest',
     haze:theme==='peaks'?.988:theme==='forest'?1.15:theme==='three'?.83:1,
-    mapBounds:[-23,broad?-16:-31,23,22],
+    mapBounds:[-23,view?.remote?-35:broad?-16:-31,23,22],
   };
   regionalSurface(town);
   const s=workshop(painting,town);
@@ -453,7 +439,7 @@ export function settlement(painting,stop) {
     }
   }
   returnPath(s);
-  const min=broad?-7:wet?-29.8:towns.includes(theme)?-22.4:-25;
+  const min=view?.remote?-32:broad?-7:wet?-29.8:towns.includes(theme)?-22.4:-25;
   town.south=[-27,21.62,27,27];
   town.blocks.push([-27,min-5,town.shoreX??27,min],town.south,[-26,-35,-21.14,27],[21.14,-35,26,27]);
   district(s);

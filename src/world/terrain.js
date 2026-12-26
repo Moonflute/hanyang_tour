@@ -9,7 +9,7 @@ const limestone=['a89f8e','b8b3a1','99907c','8d8a7a','c2b9a4'];
 // their contour, so the peaks have no seams or cracks when seen from behind.
 export function rock(s,x,y,z,r,h,kind='granite',sides=9) {
   const {b,rand,pick}=s;
-  const c=pick(kind==='black'?basalt:limestone);
+  const c=pick(kind==='black'?basalt:kind==='iron'?['a15438','ad6048','844535','b67459','9c5b45']:limestone);
   const steep=kind==='peak', large=h>3;
   const lean=(rand()-.5)*r*.82;
   const shape=steep?[[1,0],[.95,.25],[.73,.47],[.68,.69],[.44,.91],[.09,1]]:
@@ -117,7 +117,7 @@ export function shore(s,z,sandy=false,black=false) {
     if(s.town.shoreX && b.world(x,z)[0]>s.town.shoreX)continue;
     b.box(x,-.89,z+.16,2,1.78,.33,col,sandy?'paper':'stone');
     if(sandy)b.quad([i,.002,z+.24],[i+2,.002,z+.24],[i+2,-1.14,z-3],[i,-1.14,z-3],col,'earth');
-    if(Math.abs(i)>1&&!sandy){
+    if(Math.abs(i)>1&&!sandy&&!(s.town.galleryPlan?.remote&&Math.abs(x-s.town.galleryPlan.path)<2.19)){
       rock(s,x,-1.16,z-rand()*.65,.45+rand()*.74,.44+rand()*.94,black?'black':'granite',7);
       if(rand()<.55)grass(s,x,z+.37,.4);
     }

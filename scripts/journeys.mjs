@@ -123,6 +123,25 @@ test('every location is walkable and previous geometry is disposed when leaving'
         }
       }
     }
+    if(town.galleryPlan){
+      const p=town.galleryPlan;
+      check(town.area(town.gallery.arrival)===p.name,'gallery title');
+      const t=town.elevation(town.gallery.arrival);
+      check(t>=p.h&&t<p.h+.28,'gallery height');
+      const route=find(town.gallery.arrival);
+      if(route){
+        let height=0;
+        for(let i=1;i<route.waypoints.length;i++){
+          const a=route.waypoints[i-1], b=route.waypoints[i];
+          const n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.1);
+          for(let j=1;j<=n;j++){
+            const y=town.elevation({x:a.x+(b.x-a.x)*j/n,z:a.z+(b.z-a.z)*j/n});
+            check(Math.abs(y-height)<.129,'gallery step');
+            height=y;
+          }
+        }
+      }
+    }
     for(const p of town.places)check(clearView(p),p.name+' sight line');
     const screens=[[320,700],[390,820],[1140,740]];
     for (const [w,h] of screens)check(pick(town,town.start,0,w,h)===town.guide,w+' guide not in view');

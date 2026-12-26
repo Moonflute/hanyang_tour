@@ -19,10 +19,10 @@ export function breeze(camera, town, reduce, state, lamps) {
     azalea:['#dc6385','#d96384','#fc90a3']
   };
   for (const [D, S, M, P, , species] of town.trees)
-    if (P && Math.abs(D) < 22 && Math.abs(S) < 60)
+    if (P && Math.abs(D) < (town.extension?54:22) && Math.abs(S) < 60)
       for (let I = 0; I < 11; I++)
         leaves.push({
-          x: D * (0.83 + rng() * 0.17),
+          x: D+(Math.abs(D)>22?(rng()-.5)*3:D*(rng()-.997)*.17),
           z: S + rng() * 4 - 2,
           h: M * (0.55 + rng() * 0.47),
           cycle: 4.8 + rng() * 4,
@@ -96,7 +96,7 @@ export function breeze(camera, town, reduce, state, lamps) {
     () => [rng(), rng(), 0.66 + 0.73 * rng(), rng() * 0.05]
   );
   const rain = (D, S, M) => {
-    const P = Math.min(1,state.rain+(state.magic?.kind==='shower'?Math.sin(Math.PI*state.magic.elapsed/8.6):0)) * (capital?1-.93*shelter(eye):1);
+    const P = Math.min(1,state.rain+(state.magic?.kind==='shower'?Math.sin(Math.PI*state.magic.elapsed/8.6):0)) * (state.aloft?1:1-.93*shelter(eye,town.roofShade));
     if (P < 0.002) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const I = 0.132 + 0.037 * sin(time * 1.24);

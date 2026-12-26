@@ -20,6 +20,16 @@
 
 각 공간에서 팻말을 보거나 마당을 걷는 사람과 이야기해 보세요. 동쪽 문은 유람을 위해 새로 낸 길입니다. 실제 방위와 거리는 다릅니다.
 
+## 누마루와 나루
+
+[강릉 경포대](https://moonflute.github.io/hanyang_tour/#gangneung/view) · [삼척 죽서루](https://moonflute.github.io/hanyang_tour/#samcheok/view) · [남원 광한루](https://moonflute.github.io/hanyang_tour/#namwon/view) · [해주 부용당](https://moonflute.github.io/hanyang_tour/#haeju/view) · [평양 부벽루](https://moonflute.github.io/hanyang_tour/#pyeongyang/view) · [안주 백상루](https://moonflute.github.io/hanyang_tour/#anju/view)
+
+강가에서 팻말 옆 계단을 따라 올라가세요. 남원과 해주는 다리를 건너서 오릅니다. 누마루 위에서는 강 건너 풍경과 시구를 감상하세요. 처마 밑에 들면 빗소리가 잦아듭니다.
+
+[통영 판옥선](https://moonflute.github.io/hanyang_tour/#tongyeong/shore) · [춘천 뗏목](https://moonflute.github.io/hanyang_tour/#chuncheon/shore) · [충주 짐배](https://moonflute.github.io/hanyang_tour/#chungju/shore) · [공주 공산성](https://moonflute.github.io/hanyang_tour/#gongju/shore) · [장연 몽금포](https://moonflute.github.io/hanyang_tour/#jangyeon/shore) · [회령 두만강](https://moonflute.github.io/hanyang_tour/#hoeryeong/shore)
+
+물가의 배는 경치를 이루는 배입니다. 섬으로 건너가는 나룻배는 팔도 갈림길에서 탈 수 있습니다.
+
 ## 팔도길에서 다음 마을로
 
 [한양 갈림길에서 시작](https://moonflute.github.io/hanyang_tour/#road)하거나 **봇짐 → 팔도길**을 펼치세요. 이정표를 마주 보고 왼쪽은 수원, 오른쪽은 양주, 곧장 가면 춘천입니다. 돌아올 때는 팻말 뒷면을 읽으세요. 좁은 길이 나오는 한양에서는 정자 양옆으로 걸어 나갑니다.
@@ -37,7 +47,7 @@
 
 ## 풍경에 스미는 시
 
-고을에 도착해 잠시 둘러보면 세로 붓글씨가 오른쪽 줄부터 나타납니다. 물가에 서거나, 차를 마시거나, 날씨가 달라져도 가끔 새 구절이 찾아옵니다. 고을마다 쓴 40편과 상황에 따라 쓴 36편은 이 유람을 위한 창작시입니다. **봇짐 → 시첩**에서 지나간 구절을 다시 읽고 **산책 설정 → 풍경에 시구 띄우기**에서 표시를 끌 수 있습니다.
+고을에 도착해 잠시 둘러보면 세로 붓글씨가 오른쪽 줄부터 나타납니다. 물가에 서거나, 차를 마시거나, 날씨가 달라져도 가끔 새 구절이 찾아옵니다. 고을마다 쓴 40편과 상황에 따라 쓴 42편은 이 유람을 위한 창작시입니다. **봇짐 → 시첩**에서 지나간 구절을 다시 읽고 **산책 설정 → 풍경에 시구 띄우기**에서 표시를 끌 수 있습니다.
 
 ## 길에서 만나는 것들
 

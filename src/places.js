@@ -5,10 +5,11 @@ export const river = {
   half: 5,
   level: -1.08
 };
-export const shelter=({x,z})=>{
+const royalShelter=[[0,-19.8,2.1,2.5],[0,-82,10.7,2.9],[0,-97.8,5.43,2.026],
+    [0,-111.5,5.413,2.037],[0,-138,9.58,5.78],[-37.05,-138,9.41,6.617]];
+export const shelter=({x,z},roofs=royalShelter)=>{
   let cover=0;
-  for(const [u,v,w,h] of [[0,-19.8,2.1,2.5],[0,-82,10.7,2.9],[0,-97.8,5.43,2.026],
-    [0,-111.5,5.413,2.037],[0,-138,9.58,5.78],[-37.05,-138,9.41,6.617]]){
+  for(const [u,v,w,h] of roofs){
     cover=Math.max(cover,Math.min(1,w+.23-Math.abs(x-u),h+.19-Math.abs(z-v)));
   }
   return cover;
