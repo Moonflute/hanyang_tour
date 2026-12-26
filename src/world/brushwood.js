@@ -136,12 +136,12 @@ function meadow(c, rng) {
   }
 }
 
-export function dipBrush(ctx, rng) {
+export function dipBrush(ctx, rng, width, extent) {
   const designs = [grove, reeds, pine, sheaf, meadow, grove];
-  const scale = ctx.canvas.width / columns;
+  const scale = width / columns;
   for (const [i, f] of designs.entries()) {
     ctx.save();
-    ctx.translate(i * scale + 5, ctx.canvas.height - height);
+    ctx.translate(i * scale + 5, extent - height);
     ctx.scale((scale - 10) / 200, (height - 8) / 200);
     f(ctx, rng);
     ctx.restore();
@@ -154,5 +154,5 @@ export function dab(h, b, id, p, q, r, s, colour) {
     u = 2 + (id + 0.982) / columns;
   const top = 1 - height / h,
     end = 1 - 4 / h;
-  b.uvs.splice(-8, 8, l, top, u, top, u, end, l, end);
+  b.panelCoords(l,top,u,end);
 }

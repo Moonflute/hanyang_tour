@@ -11,6 +11,7 @@ function asset(ref, base = page) {
   return url;
 }
 const html = readFileSync(page, 'utf8');
+for(const [,path] of html.matchAll(/<link rel="(?:preload|modulepreload)"[^>]*href="([^"]+)"/g))asset(path);
 const js = asset(html.match(/<script[^>]+src="([^"]+)"/)[1]);
 const css = asset(html.match(/<link[^>]+href="([^"]+\.css)"/)[1]);
 const styles = readFileSync(css, 'utf8');
@@ -24,6 +25,8 @@ for (const [path] of codeAssets) {
   assert.ok(code.includes('./' + path), path);
   asset(path);
 }
+const ground=['art/hanji.webp','art/mountains.webp'].reduce((sum,path)=>sum+statSync(asset(path)).size,0);
+assert.ok(ground<1800000,'Check the compression of the landscape images');
 let count = 0,
   total = 0;
 for (const tile of tiles()) {

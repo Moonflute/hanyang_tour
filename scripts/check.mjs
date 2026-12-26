@@ -6,6 +6,7 @@ import { start, places, bridges, river, elevation } from '../src/places.js';
 import { weather } from '../src/weather.js';
 import { Painting } from '../src/renderer.js';
 import { InkTime } from '../src/ink-time.js';
+import { InkBatch } from '../src/geometry.js';
 
 // Use the same meshes as the game, with no browser or GPU required.
 const scene = Object.assign(Object.create(Painting.prototype), {
@@ -18,6 +19,30 @@ const town = createTown(scene);
 scene.prepare();
 const { blocks } = town;
 
+test('mesh attributes survive scratch reuse and index overflow',()=>{
+  const stamp=new InkBatch();
+  stamp.frame(2,3,Math.PI/2,4);
+  stamp.panel(1,2,3,1,1,'d4b99f');
+  stamp.panelCoords(2.125,.375,2.325,.46);
+  const saved=stamp.geometry();
+  const position=Array.from(saved.attributes.position.array);
+  assert.deepEqual(position.slice(0,3),[5,6.5,2.5]);
+  assert.equal(saved.attributes.uv.getX(0),2.125);
+  assert.deepEqual([...saved.attributes.tint.array.slice(0,4)],[212,185,159,255]);
+  assert.ok(saved.index.array instanceof Uint16Array);
+  const large=new InkBatch();
+  for(let i=0;i<16385;i++)large.panel(0,0,i,1,1,'ffffff');
+  const mesh=large.geometry();
+  assert.equal(mesh.attributes.position.count,65540);
+  assert.equal(mesh.index.array.at(-1),65539);
+  assert.ok(mesh.index.array instanceof Uint32Array);
+  assert.deepEqual([...saved.attributes.position.array],position);
+  const copy=structuredClone(mesh.attributes.position.array,{transfer:[mesh.attributes.position.array.buffer]});
+  assert.equal(copy.at(-1),16384);
+  assert.equal(saved.attributes.position.array.length,12);
+  saved.dispose();
+  mesh.dispose();
+});
 test('landmarks are reachable and lamp and mesh coordinates are finite', () => {
   assert.equal(places.length, 11);
   for (const mesh of scene.scene.children) {

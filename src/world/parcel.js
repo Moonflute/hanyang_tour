@@ -20,7 +20,7 @@ export function survey(id) {
     scene,
     lamps,
     add(batch, shadow = false) {
-      if (!batch.positions.length) return;
+      if (!batch.count) return;
       if (batch.lamps) lamps.push(...batch.lamps);
       const geometry = batch.geometry();
       geometry.computeBoundingBox();

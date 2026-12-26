@@ -312,11 +312,11 @@ export function beginDay(town, painting, eye = town.start) {
       }
     }
     if (f.actor.night) continue;
-    f.shadowStart = b.positions.length;
+    f.shadowStart = b.count * 3;
     b.flat(0, 0, 0, 1.47, 0.87, '3f3329', 'shade', 0.46);
     b.flat(0, 0, 0, 0.87, 0.49, '241b15', 'shade', 0.7);
   }
-  if (!b.positions.length) return;
+  if (!b.count) return;
   const shade = painting.add(b, true);
   shade.frustumCulled = false;
   town.footprints = shade;

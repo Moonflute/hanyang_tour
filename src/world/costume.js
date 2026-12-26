@@ -87,8 +87,8 @@ const sides = [-1, 1];
 class Tailor extends InkBatch {
   joint = 0;
   joints = [];
-  vertex(...args) {
-    super.vertex(...args);
+  vertex(point,col,texture,u,v,alpha) {
+    super.vertex(point,col,texture,u,v,alpha);
     this.joints.push(this.joint);
   }
   finish() {
@@ -100,7 +100,7 @@ class Tailor extends InkBatch {
   // Elliptical horizontal sections. Vary depth, centre line, pleat depth,
   // brush value and the hue of a single edge independently.
   cloth(rows, c, n = 12, fold = 0, tex = 'white') {
-    const begin = this.positions.length / 3;
+    const begin = this.count;
     rows.forEach(([y, w, d = w, x = 0, z = 0, value = 1, col = c, pleat = fold], row) => {
       for (let i = 0; i <= n; i++) {
         const a = (i * TAU) / n;
@@ -146,7 +146,7 @@ class Tailor extends InkBatch {
   }
   // A tapered calligraphic stroke across a curved skin or textile surface.
   line(points, c) {
-    let a = this.positions.length / 3;
+    let a = this.count;
     for (let i = 0; i < points.length; i++, a += 2) {
       const [x, y, z, r] = points[i];
       this.vertex([x, y - r, z], c, 'white', 0.5, 0.5);

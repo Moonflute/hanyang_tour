@@ -127,6 +127,7 @@ npm run dev
 - `src/world/`에 고을별 이야기, 건축, 지형과 인물이 있습니다. `src/town.js`와 `src/river.js`에는 한양의 거리와 냇가가 있습니다.
 - `src/encounters.js`, `src/stories.js`와 `src/journal.js`는 대화, 봇짐, 거래와 기록을 관리합니다.
 - `src/verses.js`와 `src/poetry.js`에 시구와 표시 조건이 있습니다.
+- `sources/`에는 압축 전 산수 배경과 질감 원본을 보관합니다. 공개 사이트에는 `public/art/`의 WebP 두 장을 사용합니다. 한양은 처음부터 거리와 경복궁을 백그라운드에서 함께 준비합니다.
 - `src/renderer.js`, `src/ink-time.js`와 `src/lighting.js`는 먹의 농도, 한지, 조명과 물 반사를 그립니다.
 - `src/weather.js`, `src/breeze.js`와 `src/audio.js`는 시간과 날씨에 맞춰 움직임과 소리를 바꿉니다.
 

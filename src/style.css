@@ -828,7 +828,7 @@ body[data-hour='night'] #compass svg > circle:first-child {
 #crossing {
   position:fixed;
   inset:0;
-  background:#f6f0de url(/art/chart.webp) center/cover;
+  background:#f6f0de center/cover;
   display:flex;
   flex-direction:column;
   justify-content:center;
@@ -839,6 +839,7 @@ body[data-hour='night'] #compass svg > circle:first-child {
   z-index:6;
   transition:opacity .53s;
 }
+#crossing[data-paper] { background-image:url(/art/chart.webp); }
 #crossing.open {opacity:1;pointer-events:auto;transition-duration:.26s;}
 #crossing span {font-size:18px;color:var(--red);letter-spacing:.38em;}
 #crossing b {font:clamp(76px,10vw,124px)/.97 Dokdo,serif;}

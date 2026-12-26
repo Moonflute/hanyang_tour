@@ -5,6 +5,51 @@ import { unpack } from './parcel.js';
 import { createStop } from './visits.js';
 import { branch, advance, middle, handoff } from './connections.js';
 
+const canSurvey = () => !!window.Worker && location.protocol !== 'file:' && !window.inkTiles;
+
+// Start the large capital while the two paintings are being fetched.
+// A direct visit to a smaller town is cheap enough to build locally.
+// If the worker is blocked, the normal synchronous path still works.
+export function capitalDraft(id) {
+  if (id !== 'hanyang' || !canSurvey()) return null;
+  return new Promise((resolve) => {
+    let task, timer;
+    const done = (data) => {
+      clearTimeout(timer);
+      task?.terminate();
+      resolve(data);
+    };
+    try {
+      task = new Scenery();
+      task.onmessage = (e) => done(e.data);
+      task.onmessageerror = () => done(null);
+      task.onerror = (e) => {
+        e.preventDefault();
+        done(null);
+      };
+      timer = setTimeout(() => done(null), 8000);
+      task.postMessage(id);
+    } catch {
+      done(null);
+    }
+  });
+}
+
+export function firstVillage(painting, first, data, label) {
+  if (data && data.town?.stop?.id === first.id) {
+    try {
+      const eye = data.town[label]?.arrival ?? data.town.start;
+      const { town, scene, lamps } = unpack(painting, data, eye);
+      painting.scene = scene;
+      painting.lamps = lamps;
+      return town;
+    } catch {
+      // No partial worker buffers are retained in the renderer.
+    }
+  }
+  return createStop(painting, first);
+}
+
 // Keep one neighbour in reserve. On reaching the summit the old village
 // becomes that neighbour, so a U-turn needs neither a rebuild nor a fade.
 export function stream(painting, town, player, arrive) {
@@ -52,7 +97,7 @@ export function stream(painting, town, player, arrive) {
         idle = () => clearTimeout(n);
       }
     };
-    if (disabled || !window.Worker || location.protocol === 'file:') return fallback();
+    if (disabled || !canSurvey()) return fallback();
     try {
       const thread = (worker = new Scenery());
       thread.onmessage = ({ data }) => {

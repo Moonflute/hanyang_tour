@@ -327,7 +327,7 @@ export class Painting {
     this.resize();
   }
   add(batch, shadow = false) {
-    if (!batch.positions.length) return;
+    if (!batch.count) return;
     if (batch.lamps) {
       this.lamps.push(...batch.lamps);
     }

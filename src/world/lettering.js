@@ -15,12 +15,13 @@ const wide=4,high=Math.ceil(names.length/wide);
 const slot=320,depth=99,extent=high*depth+lowerMargin;
 export const leaves=dab.bind(null,extent);
 
-export async function paintedLetters(){
+export async function paintedLetters(scale=1){
   const c=document.createElement('canvas');
-  c.width=wide*slot;c.height=extent;
+  c.width=Math.round(wide*slot*scale); c.height=Math.round(extent*scale);
   const brush=c.getContext('2d');
+  brush.scale(c.width/(wide*slot),c.height/extent);
   let seed=2613;
-  dipBrush(brush,()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  dipBrush(brush,()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296,wide*slot,extent);
   await Promise.allSettled([document.fonts.load('78px Hanja','光化門'),document.fonts.load('78px Batang','팔도길')]);
   brush.textAlign='center';brush.textBaseline='middle';
   for(const [j,name] of names.entries()){
@@ -62,7 +63,7 @@ export function inscription(b,name,x,y,z,w,h,reverse=false){
   const r=2+(left+.992)/wide, g=(top+.979)*depth/extent;
   const width=reverse?-w:w;
   b.panel(x,y,z,width,h,'fffdf9','white');
-  b.uvs.splice(-8,8,u,v,r,v,r,g,u,g);
+  b.panelCoords(u,v,r,g);
 }
 
 export function plaque(b,name,x,y,z,w=2.5,h=.78,reverse=false){

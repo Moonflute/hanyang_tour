@@ -78,7 +78,7 @@ const makeWorld = () =>
     lamps: []
   });
 test('town made on a background thread can be walked, animated and released', () => {
-  for (const id of ['hanyang', 'gaeseong', 'jeju', 'suwon', 'pyeongyang', 'haeju', 'jeonju', 'yangju']) {
+  for (const id of ['hanyang', 'gaeseong', 'jeju', 'suwon', 'pyeongyang', 'haeju', 'jeonju', 'yangju','gyeongju','andong','cheongju']) {
     const world = makeWorld();
     const { body, buffers } = survey(id);
     const copy = structuredClone(body, { transfer: buffers });

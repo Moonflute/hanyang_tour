@@ -1,16 +1,17 @@
 // Batch by street block. Each batch transforms local coordinates into world space.
 import * as THREE from 'three';
-import { uv } from './art.js';
+import { rects } from './art.js';
 
 const rgb = new Map();
 
 function color(col) {
   if (Array.isArray(col)) return col;
-  if (!rgb.has(col)) {
-    const e = parseInt(col.replace('#', ''), 16);
-    rgb.set(col, [e >> 16, (e >> 8) & 255, e & 255]);
-  }
-  return rgb.get(col);
+  const saved = rgb.get(col);
+  if (saved) return saved;
+  const e = parseInt(col.replace('#', ''), 16);
+  const value = [e >> 16, (e >> 8) & 255, e & 255];
+  rgb.set(col, value);
+  return value;
 }
 export const tint = (i, e) => color(i).map((t) => Math.min(t * e, 255));
 export const PI = Math.PI;
@@ -24,13 +25,39 @@ const corners = [
   [0, 1]
 ];
 
+// Two short-lived builders (walls and shadows) alternate on most streets.
+// Reuse their scratch space. Never retain the array buffers owned by a mesh,
+// as they can be transferred out of the worker before the next village.
+const pool = [];
+function page(capacity) {
+  return {
+    positions: new Float32Array(capacity * 3),
+    uvs: new Float32Array(capacity * 2),
+    colors: new Uint8Array(capacity * 4),
+    capacity
+  };
+}
+
 export class InkBatch {
   constructor() {
-    this.positions = [];
-    this.uvs = [];
-    this.colors = [];
+    this.scratch = null;
+    this.count = 0;
     this.indices = [];
     this.frame();
+  }
+  grow() {
+    const prev = this.scratch;
+    const next = prev ? page(prev.capacity * 2) : (pool.pop() ?? page(512));
+    if (prev) {
+      next.positions.set(prev.positions);
+      next.uvs.set(prev.uvs);
+      next.colors.set(prev.colors);
+    }
+    this.scratch = next;
+  }
+  // Use the other texture sheet for a signboard or a spray of leaves.
+  panelCoords(l, t, r, b) {
+    this.scratch.uvs.set([l, t, r, t, r, b, l, b], this.count * 2 - 8);
   }
   frame(x = 0, z = 0, yaw = 0, base = 0) {
     this.x = x;
@@ -43,21 +70,36 @@ export class InkBatch {
     return [this.x + x * this.c + z * this.s, this.z + z * this.c - x * this.s];
   }
   vertex(point, col, texture, u, v, alpha = 1) {
-    const [x, y, z] = point;
-    this.positions.push(this.x + x * this.c + z * this.s, y + this.base, this.z + z * this.c - x * this.s);
-    this.colors.push(...color(col), Math.round(255 * alpha));
-    this.uvs.push(...uv(texture, u, v));
+    const n = this.count++;
+    if (!this.scratch || n === this.scratch.capacity) this.grow();
+    const { positions, colors, uvs } = this.scratch;
+    const x = point[0],
+      z = point[2],
+      i = n * 3,
+      j = n * 4,
+      k = n * 2;
+    positions[i] = this.x + x * this.c + z * this.s;
+    positions[i + 1] = point[1] + this.base;
+    positions[i + 2] = this.z + z * this.c - x * this.s;
+    const c = color(col),
+      r = rects[texture];
+    colors[j] = c[0];
+    colors[j + 1] = c[1];
+    colors[j + 2] = c[2];
+    colors[j + 3] = Math.round(255 * alpha);
+    uvs[k] = r[0] + r[2] * u;
+    uvs[k + 1] = r[1] + r[3] * v;
   }
   quad(a, b, c, d, col, texture = 'white', coords = corners, alpha = 1) {
-    const index = this.positions.length / 3;
-    this.vertex(a, col, texture, ...coords[0], alpha);
-    this.vertex(b, col, texture, ...coords[1], alpha);
-    this.vertex(c, col, texture, ...coords[2], alpha);
-    this.vertex(d, col, texture, ...coords[3], alpha);
+    const index = this.count;
+    this.vertex(a, col, texture, coords[0][0], coords[0][1], alpha);
+    this.vertex(b, col, texture, coords[1][0], coords[1][1], alpha);
+    this.vertex(c, col, texture, coords[2][0], coords[2][1], alpha);
+    this.vertex(d, col, texture, coords[3][0], coords[3][1], alpha);
     this.indices.push(index, index + 1, index + 2, index, index + 2, index + 3);
   }
   tri(a, b, c, col) {
-    const index = this.positions.length / 3;
+    const index = this.count;
     this.vertex(a, col, 'white', 0.5, 0.5);
     this.vertex(b, col, 'white', 0.5, 0.5);
     this.vertex(c, col, 'white', 0.5, 0.5);
@@ -203,12 +245,16 @@ export class InkBatch {
   }
   geometry() {
     const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3));
-    geometry.setAttribute('tint', new THREE.Uint8BufferAttribute(this.colors, 4, true));
-    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(this.uvs, 2));
-    geometry.setIndex(this.indices);
+    const { count, scratch } = this;
+    const { positions, colors, uvs } = scratch ?? page(0);
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions.slice(0, count * 3), 3));
+    geometry.setAttribute('tint', new THREE.BufferAttribute(colors.slice(0, count * 4), 4, true));
+    geometry.setAttribute('uv', new THREE.BufferAttribute(uvs.slice(0, count * 2), 2));
+    const Indices = count > 65535 ? Uint32Array : Uint16Array;
+    geometry.setIndex(new THREE.BufferAttribute(new Indices(this.indices), 1));
     geometry.computeBoundingSphere();
-    this.positions = this.colors = this.uvs = this.indices = null;
+    if (scratch && pool.length < 3 && scratch.capacity <= 65536) pool.push(scratch);
+    this.scratch = this.indices = null;
     return geometry;
   }
 }

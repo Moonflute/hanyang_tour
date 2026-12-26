@@ -2,7 +2,7 @@ import { coverage } from '../src/world/coverage.js';
 import { paintings } from '../src/world/actors.js';
 
 export const codeAssets = [
-  ['art/mountains.png', 'image/png'],
+  ['art/mountains.webp', 'image/webp'],
   ['art/hanji.webp', 'image/webp'],
   ...paintings.map(path=>[path.slice(2),'image/webp']),
   ...['morning','moon','crickets','sea','market','paper','coin','drum','magpie','mallet','tea']

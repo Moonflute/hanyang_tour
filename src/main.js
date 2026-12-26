@@ -8,7 +8,7 @@ import { hasBay } from './world/coast.js';
 import { hasGallery } from './world/galleries.js';
 import { hasDistrict } from './world/district.js';
 import { byTown } from './world/connections.js';
-import { stream } from './world/stream.js';
+import { stream, capitalDraft, firstVillage } from './world/stream.js';
 import { walk } from './town.js';
 import { journal } from './journal.js';
 import { Ambience } from './audio.js';
@@ -19,7 +19,6 @@ import { outingById } from './outings.js';
 import { poetry } from './poetry.js';
 
 async function init() {
-  const scene = new Painting(document.querySelector('#view'), await loadArt());
   let storage;
   try {
     storage = window.localStorage;
@@ -52,11 +51,14 @@ async function init() {
       byId.get(location.hash.slice(1)) ??
       byId.get(startingCourse?.visits[0].id) ??
       record.last);
-  const town = createStop(scene, initial);
+  const destination = districtLink()?.place ?? palaceLink();
+  const draft = capitalDraft(initial.id);
+  const scene = new Painting(document.querySelector('#view'), await loadArt());
+  const town = firstVillage(scene,initial,await draft,destination);
   record.visit(initial);
   scene.prepare(town);
   const player = {
-    ...(town[districtLink()?.place ?? palaceLink()]?.arrival ?? town.start)
+    ...(town[destination]?.arrival ?? town.start)
   };
   const state = {
     journey: 0,
@@ -92,6 +94,7 @@ async function init() {
     veil.querySelector('span').textContent = provinces[stop.province].name;
     veil.querySelector('b').textContent = stop.name;
     veil.querySelector('small').textContent = stop.landmark;
+    veil.dataset.paper = '';
     veil.classList.add('open');
     ui.stop();
     setTimeout(

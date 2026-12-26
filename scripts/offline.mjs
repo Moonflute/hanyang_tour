@@ -1,7 +1,9 @@
 import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import { codeAssets, licenses, tiles } from './assets.mjs';
 
-let html = read('dist/index.html', 'utf8');
+// The textures are embedded in JS below. Do not preload a second copy
+// from the network when opening the single-file edition.
+let html = read('dist/index.html', 'utf8').replace(/<link rel="preload"[^>]*>/g,'');
 const embed = (file, type) => 'data:' + type + ';base64,' + read('dist/' + file).toString('base64');
 const jsTag = html.match(/<script[^>]+src="\.\/([^"]+\.js)"[^>]*><\/script>/);
 const cssTag = html.match(/<link[^>]+href="\.\/([^"]+\.css)"[^>]*>/);
