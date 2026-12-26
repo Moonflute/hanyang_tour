@@ -93,7 +93,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     state.altitude = 0;
     path.go(place, route);
   },guided,state);
-  const open = (C) => {
+  const open = (C, print, detail) => {
     const q = C.open;
     close();
     if (!q) {
@@ -103,7 +103,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
       stop();
 
       hud.classList.remove('hidden');
-      if (C === map) book.present();
+      if (C === map) book.present(print,detail);
       else C.showModal();
     }
   };
@@ -360,7 +360,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
   const needle = $('#needle');
   const location = $('#location');
   return {
-    settings,
+    settings, showMap:(print,detail)=>open(map,print,detail),
     teleport, guided, enter, depart, boat,
     stop,
     get paused() {

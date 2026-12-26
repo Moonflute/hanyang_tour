@@ -52,7 +52,8 @@
 
 - 오른쪽 아래 **팔도 지도**를 누르면 두 손이 지도 여섯 폭을 폅니다. 지면을 끌어 옮기고, 손가락 두 개를 벌리거나 마우스 휠로 확대합니다. **전도**는 전체를, **표식**은 유람지 이름을 켜거나 끕니다. 오른쪽 끝 모서리 모양을 누르면 지도가 넓어집니다.
 - **팔도**는 1861년 김정호의 대동여지도입니다. 도를 고르고 지명 옆 핀을 누르면 그 일대가 확대됩니다. 고을 이름을 누르면 해당 고을에서 산책을 시작합니다.
-- **고지도**에서는 대동여지도의 지도표와 도성도, 수선전도의 골목, 해좌전도의 섬과 물길을 읽을 수 있습니다.
+- [**고지도 → 대동여지도**](https://moonflute.github.io/hanyang_tour/#atlas)에서 옛 지명 334곳을 한글과 한자, 초성으로 찾을 수 있습니다. ‘광주’, ‘경기 광주’, ‘光州’, ‘ㄱㅈ’ 등을 입력해 보세요. 지명을 고르면 원본에 붉은 동그라미가 나타납니다. **독음**으로 한글 덧글을 감출 수 있습니다. 40개 유람지는 **가기**를 눌러야 그곳으로 이동합니다.
+- 세 지도의 스물다섯 해설에서 기호와 지형을 읽어 보세요. [읍성 기호](https://moonflute.github.io/hanyang_tour/#atlas/fort) · [수선전도 경복궁 터](https://moonflute.github.io/hanyang_tour/#seoul/palace) · [해좌전도 제주 세 고을](https://moonflute.github.io/hanyang_tour/#haejwa/jeju) · [백두산 호수](https://moonflute.github.io/hanyang_tour/#atlas/lake)와 [울릉도](https://moonflute.github.io/hanyang_tour/#haejwa/ulleung)의 그림 비교
 - **고을도**는 지금 걸어 다니는 마을을 직접 그린 지도입니다. 푸른 화살표는 내 위치와 방향입니다. 번호나 이름을 골라 길을 보고 **걸어가기** 또는 **바로 가기**를 누르세요. 걷는 중에도 둘러볼 수 있습니다. 직접 발을 옮기거나 걷기 멈춤을 누르면 안내가 끝납니다.
 
 ## 풍경에 스미는 시
@@ -107,6 +108,7 @@ npm test
 npm run dev
 ```
 
+- `src/map-index.js`, `src/finder.js`, `src/reading.js`는 대동여지도 지명 색인과 세 지도의 해설을 담습니다. 새 글자가 필요하면 Python 환경에 `fonttools[woff]`를 설치하고 `python3 scripts/subset-fonts.py --help`의 인자로 원본 글꼴 경로를 지정합니다.
 - `src/atlas.js`, `src/plates.js`, `src/cartography.js`와 `src/routes.js`는 지도, 확대와 도보 경로를 담당합니다.
 - `src/world/`에 고을별 이야기, 건축, 지형과 인물이 있습니다. `src/town.js`와 `src/river.js`에는 한양의 거리와 냇가가 있습니다.
 - `src/encounters.js`, `src/stories.js`와 `src/journal.js`는 대화, 봇짐, 거래와 기록을 관리합니다.

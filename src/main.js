@@ -307,19 +307,22 @@ async function init() {
   ui.update(false);
   draw();
   document.querySelector('#splash').classList.add('ready');
+  const mapLink=()=>/^#(map|atlas|seoul|haejwa)(?:\/([a-z]+))?$/.exec(location.hash);
   const openBook = () => {
     if(districtLink()&&!document.querySelector('dialog[open]')&&!crossing){travel(districtLink().stop,districtLink().place);return;}
     if(palaceLink()&&!document.querySelector('dialog[open]')&&!crossing){travel('hanyang',palaceLink());return;}
-    if (location.hash === '#map' && !document.querySelector('dialog[open]') && !crossing) {
+    const chart=mapLink();
+    if (chart && !document.querySelector('dialog[open]') && !crossing) {
+      const [,print,detail]=chart;
       clearAnchor();
-      document.querySelector('#atlas').click();
+      ui.showMap(print==='map'?null:print==='atlas'?'daedong':print,detail);
     } else {
       const at = byId.get(location.hash.slice(1));
       if (at && !document.querySelector('dialog[open]') && at !== town.stop) travel(at);
     }
   };
   window.addEventListener('hashchange', openBook);
-  if (location.hash === '#map') requestAnimationFrame(() => requestAnimationFrame(openBook));
+  if (mapLink()) requestAnimationFrame(() => requestAnimationFrame(openBook));
   requestAnimationFrame(frame);
 }
 init().catch((i) => {

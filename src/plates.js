@@ -38,6 +38,8 @@ export function viewer(root,{here,go,showProvince}) {
   const atHome=root.querySelector('[data-tool="center"]');
   let x=0,y=0,scale=1,W=0,H=0,w=0,h=0,base=1;
   let local=null,localPins=true,chosen=-1;
+  let study=null,focus=null,readNames=true;
+  const labels=new WeakMap();
   let source,levelCount,background,details,request=0;
   let showMarks=true,raf=0,delayed=0,animation=0,dragged=false;
   const pointers=new Map();
@@ -130,7 +132,56 @@ export function viewer(root,{here,go,showProvince}) {
     }
     markerLayer.querySelector('.leaders').setAttribute('d',leaders.join(''));
   }
+  // In study mode the Korean labels are drawn above the original rings.
+  // Keep only the visible names. They never call the travel handler.
+  function annotations(){
+    if(!study.places||!readNames){markerLayer.hidden=true;return;}
+    markerLayer.hidden=false;
+    const nearby=scale>=.15;
+    const seen=new Set(),placed=[];
+    for(const item of focus?[focus,...study.places]:study.places){
+      const selected=item===focus;
+      if((!nearby&&!selected)||seen.has(item))continue;
+      const px=w/2+(item.x-x)*scale,py=h/2+(item.y-y)*scale;
+      if(px<-15||px>w+15||py<-15||py>h+15)continue;
+      const r=selected?Math.min(192,Math.max(21,scale*54)):Math.max(10,scale*42);
+      const side=py<r+37?1:-1;
+      const a=clamp(px,23,w-23),b=py+(r+15)*side;
+      if(!selected&&(placed.some(([u,v])=>Math.abs(u-a)<55&&Math.abs(v-b)<31)||b>h-52||(a>w-97&&b<h*.27)))continue;
+      placed.push([a,b]);seen.add(item);
+      let el=labels.get(item);
+      if(!el){
+        el=document.createElement('button');
+        el.className='reading-label';
+        el.setAttribute('aria-label',item.area+' '+item.name+' '+item.hanja+' 확대');
+        el.innerHTML='<span>'+item.name+'</span>';
+        el.onclick=e=>{if(study&&(!dragged||e.detail===0))study.pick(item);};
+        labels.set(item,el);
+      }
+      if(!el.parentNode) markerLayer.append(el);
+      const value=`translate(${px}px,${py}px)`;
+      el.style.transform=value;
+      el.style.setProperty('--radius',r+'px');
+      el.firstChild.style.transform=`translate(${a-px}px,${b-py}px)`;
+      el.classList.toggle('chosen',selected);
+    }
+    for(const p of study.shown)if(!seen.has(p)&&!pointers.size)labels.get(p).remove();
+    if(pointers.size)for(const p of study.shown)seen.add(p);
+    study.shown=seen;
+  }
+  function clearMark(){
+    focus=null;
+    if(study)markers();
+  }
+  function examine(a,b,breadth,height,item,animate=true){
+    if(!study)return;
+    focus=item;
+    if(item){readNames=true;pins.setAttribute('aria-pressed',true);}
+    const k=Math.min(w*.92/breadth,h*.78/height);
+    change(a,b+Math.min(h*.044,26)/k,k,animate);
+  }
   function markers(){
+    if(study){annotations();return;}
     if(local){localMarkers();return;}
     if(!showMarks||source!=='daedong'){markerLayer.hidden=true;return;}
     markerLayer.hidden=false;
@@ -216,7 +267,7 @@ export function viewer(root,{here,go,showProvince}) {
   }
   function home(animate=true) {
     if(local)change(...local.position,Math.max(2*base,scale),animate);
-    else if(source==='daedong')centre(here().number,animate);
+    else if(source==='daedong'&&!study)centre(here().number,animate);
     else change(W/2,H/2,base*(source==='seoul'?1.27:1.02),animate);
   }
   function openVillage(chart,locations,choose){
@@ -230,6 +281,8 @@ export function viewer(root,{here,go,showProvince}) {
     minimap.style.backgroundImage='url('+chart.preview+')';
     minimap.style.aspectRatio='1';
     pins.hidden=atHome.hidden=false;
+    pins.textContent='표식';
+    pins.title='고을도 이름 표시';
     pins.setAttribute('aria-pressed',localPins);
     windowEl.setAttribute('aria-label','고을도. 번호를 눌러 길 보기');
     markerLayer.innerHTML=`<svg class="callouts" aria-hidden="true"><path class="leaders"/></svg><div class="traveller" title="내가 선 자리"></div>`;
@@ -272,10 +325,14 @@ export function viewer(root,{here,go,showProvince}) {
       localMarkers();
     };
   }
-  function open(book) {
+  function open(book,reading=null) {
     dispose();
     windowEl.setAttribute('aria-label','고지도. 끌기, 방향키, 휠, 두 손가락으로 이동하고 확대할 수 있습니다');
-    pins.setAttribute('aria-pressed',showMarks);
+    study=reading;
+    if(study) study.shown=new Set();
+    pins.textContent=study?'독음':'표식';
+    pins.title=study?'지명 독음 표시':'여행지 이름 표시';
+    pins.setAttribute('aria-pressed',study?readNames:showMarks);
     source=book;
     levelCount=coverage[source].length-1;
     [W,H]=prints[source];
@@ -285,9 +342,10 @@ export function viewer(root,{here,go,showProvince}) {
     canvas.replaceChildren(background,details);
     minimap.style.backgroundImage='url('+background.src+')';
     minimap.style.aspectRatio=W+'/'+H;
-    pins.hidden=atHome.hidden=book!=='daedong';
+    pins.hidden=book!=='daedong';
+    atHome.hidden=!!study||pins.hidden;
     markerLayer.replaceChildren();
-    if(book==='daedong'){
+    if(book==='daedong'&&!study){
       for(const s of [here(),...stops.filter(it=>it!==here())]){
         const el=document.createElement('button');
         el.dataset.index=s.number;
@@ -315,7 +373,7 @@ export function viewer(root,{here,go,showProvince}) {
     cancelAnimationFrame(raf);
     raf=0;
     request++;
-    source=details=background=local=null;
+    source=details=background=local=study=focus=null;
     minimap.style.backgroundImage='';
     dragged=false;
     pointers.clear();
@@ -342,8 +400,14 @@ export function viewer(root,{here,go,showProvince}) {
       case 'center':home();break;
       case 'pins':
         if(local)localPins=!localPins;
+        else if(study){
+          readNames=!readNames;
+          if(readNames&&scale<.15){
+            if(focus)examine(focus.x,focus.y,242,225,focus);else centre(here().number);
+          }
+        }
         else showMarks=!showMarks;
-        b.setAttribute('aria-pressed',local?localPins:showMarks);
+        b.setAttribute('aria-pressed',local?localPins:study?readNames:showMarks);
         markers();
         break;
       case 'wide':
@@ -383,7 +447,7 @@ export function viewer(root,{here,go,showProvince}) {
   };
   windowEl.onlostpointercapture=windowEl.onpointerup=windowEl.onpointercancel=e=>{
     pointers.delete(e.pointerId);
-    if(!pointers.size&&dragged)draw(true);
+    if(!pointers.size&&dragged&&source)draw(true);
   };
   windowEl.onkeydown=e=>{
     if(e.key==='+'||e.key==='=')zoomIn.click();
@@ -395,5 +459,5 @@ export function viewer(root,{here,go,showProvince}) {
       draw(true);
     }
   };
-  return {open,openVillage,dispose,centre,district,change,resize};
+  return {open,openVillage,dispose,centre,district,change,resize,examine,clearMark};
 }

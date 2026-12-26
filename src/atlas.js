@@ -1,6 +1,7 @@
 import { provinces, stops } from './world/gazetteer.js';
 import { neighbourhood } from './cartography.js';
-import { viewer,prints } from './plates.js';
+import { viewer } from './plates.js';
+import { library } from './finder.js';
 import { routeFinder } from './routes.js';
 const reduced = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 // Six leaves pivot about shared creases. Both wrists track the outer edges.
@@ -114,33 +115,6 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
     }
     choose(province,false);
   }
-  function library(){
-    register.innerHTML=`<h3>옛 지도 읽기</h3>
-      <div class="shelf">${Object.entries(prints).map(([id,[,,name]])=>`<button data-print="${id}">${name}</button>`).join('')}</div>
-      <div class="reading"></div>`;
-    const books={
-      daedong:['김정호 · 1861년','산은 검은 능선으로 이어지고, 하천은 푸른색으로 갈라집니다. 붉은 길에 일정한 간격으로 찍힌 점은 십 리를 뜻합니다.','팔도 여행지의 위치는 옛 지명 부근에 표시했습니다. 표식을 끄고 원래의 지도를 읽어 보세요.'],
-      haejwa:['작자 미상 · 조선 후기','고을을 에워싼 원의 색으로 팔도를 구분했습니다. 바다의 여백까지 빼곡히 써 놓은 지리지와 산줄기, 뱃길을 살펴보세요.','미국 의회도서관 소장본'],
-      seoul:['김정호로 전함 · 1840년 무렵','북악에서 남산까지 성곽을 손가락으로 따라가 보세요. 성 안의 궁궐과 골목길, 개천과 다리, 성 밖의 길을 한 장에 새겼습니다.','한양 산책길은 이 도시의 여러 풍경을 모아 재구성했습니다.']
-    };
-    function read(id){
-      const [credit,story,note]=books[id];
-      title(prints[id][2]);
-      register.querySelector('.reading').innerHTML=`<small>${credit}</small><p>${story}</p><p>${note}</p>
-        ${id==='daedong'?'<button data-inset="key">지도표 확대</button><button data-inset="city">도성도 확대</button>':''}`;
-      for(const b of register.querySelectorAll('[data-print]'))b.setAttribute('aria-pressed',b.dataset.print===id);
-      for(const b of register.querySelectorAll('[data-inset]')){
-        b.onclick=()=>{
-          const key=b.dataset.inset==='key';
-          const h=reader.clientHeight;
-          map.change(key?14580:13370,685,Math.min(h/1380,reader.clientWidth/(key?755:1870)),true);
-        };
-      }
-      map.open(id);
-    }
-    for(const b of register.querySelectorAll('[data-print]'))b.onclick=()=>read(b.dataset.print);
-    read('daedong');
-  }
   function village(){
     title(town.stop.name+' 고을도');
     const locations=town.places.filter(p=>!p.night||document.body.dataset.hour==='night');
@@ -176,7 +150,7 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
       plan.querySelector('.on-foot').onclick=()=>hide(()=>walkTo(dest,path));
     }
   }
-  function display(mode) {
+  function display(mode,print,detail) {
     const local=mode==='local';
     map.dispose();
     book.classList.remove('wide');
@@ -186,7 +160,7 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
     for(const b of book.querySelectorAll('.tabs button'))b.setAttribute('aria-pressed',b.classList.contains(mode));
     register.scrollTop=0;
     if(local)village();
-    else if(mode==='collection')library();
+    else if(mode==='collection')library(register,map,title,(stop,landmark)=>hide(()=>travel(stop,landmark)),print,detail);
     else country();
   }
   function hide(next){
@@ -203,11 +177,11 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
       next?.();
     });
   }
-  function present(){
+  function present(print,detail){
     if(busy)return;
     province=town.stop.province;
     dialog.showModal();
-    display('national');
+    display(print?'collection':'national',print,detail);
     $('.print-window').focus({preventScroll:true});
     audio.effect('paper');
     busy=true;

@@ -394,3 +394,78 @@
 @media(max-width:960px){
   .town-line [data-hike]{min-height:34px;}
 }
+/* Woodcut readings stay at screen size, with their rings anchored to the print. */
+.reading-label {
+  position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;
+  color:#331e0f;transition:none;font-size:1em;
+}
+.reading-label span {
+  position:absolute;white-space:nowrap;line-height:1.8;
+  padding:.02em .58em;pointer-events:auto;cursor:pointer;
+  border:1px solid #6c482f92;border-radius:.24em;
+  background:#fff6dcf2;box-shadow:0 .08em .33em #54280347;
+  font-size:.91em;
+}
+.reading-label.chosen {z-index:1;}
+.reading-label:is(.chosen,:focus-visible,:hover) span {
+  color:#fff7de;background:#9c301d;border-color:#792011;
+}
+.reading-label:is(.chosen,:focus-visible,:hover)::before {
+  content:'';position:absolute;width:calc(2 * var(--radius));aspect-ratio:1;
+  border:2px solid #ae321ad9;border-radius:50% 47% 51% 48%;
+  box-shadow:0 0 0 1px #fff9d8a0,inset 0 0 0 1px #fff9d8a0;
+}
+.folio.library .register {min-width:0;}
+.library .shelf {display:grid;grid-template-columns:1.21fr 1fr 1fr;gap:.22em;}
+.library .shelf button {padding:.25em .1em;letter-spacing:.03em;font-size:.9em;}
+.library .reading {display:flex;flex-direction:column;min-width:0;margin-top:.55em;line-height:1.58;}
+.reading.searching {flex:auto;min-height:8.8em;}
+.reading .find-name {display:flex;align-items:stretch;gap:.15em;border-block:1px solid #7550337a;}
+.reading input {
+  min-width:0;width:0;flex:auto;padding:.25em .28em;
+  background:#fff6dd61;border:none;font:inherit;font-size:max(.92em,16px);cursor:text;
+  -webkit-user-select:text;user-select:text;
+}
+.reading input::placeholder {color:#785636;font-size:.89em;}
+.reading input:focus-visible {outline-offset:-1px;outline:1px solid #a53322;}
+.reading .find-name button {border:0;color:var(--red);padding-inline:.53em;min-height:2.75em;}
+.reading .find-name button.finish {color:#60401c;}
+.reading b {font-weight:600;}
+.reading .excerpt {padding:.48em .12em;}
+.reading .excerpt p {margin:.22em 0;}
+.reading .excerpt p b {color:var(--red);margin-right:.35em;}
+.reading .excerpt button {color:#873824;padding:0 .25em;margin-right:.32em;line-height:1.2;letter-spacing:0;}
+.reading .excerpt button.explore {color:#fff6e0;background:#993421;border-radius:.17em;padding:.34em .55em;margin:0;}
+.reading .topics:not([hidden]) {display:grid;grid-template-columns:1fr 1fr;align-items:stretch;gap:0 .5em;}
+.reading .topics button {
+  min-height:2.69em;border-bottom:1px dashed #784c2d70;
+  letter-spacing:0;padding-inline:.18em;justify-content:flex-start;font-size:.92em;
+}
+.reading .topics button:before {content:'◇';color:var(--red);font-size:.78em;margin-right:.42em;}
+.reading .topics button[aria-pressed=true] {color:var(--red);background:#965a260e;}
+.reading .topics button[aria-pressed=true]:before {content:'◆';}
+.reading :is(.matches,.reading-place) i {font:normal 1.03em/1 Hanja,Gazetteer,serif;letter-spacing:.08em;}
+.reading .reading-place {display:flex;align-items:center;gap:.6em;}
+.reading.searching .excerpt {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.24em;}
+.reading .matches {
+  min-height:3em;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+  scrollbar-width:thin;
+}
+.reading .matches button {
+  display:flex;width:100%;justify-content:flex-start;gap:1em;padding-inline:.45em;
+  min-height:2.79em;border-bottom:1px dashed #69411e52;font-size:.98em;
+}
+.reading .matches button small {margin-left:auto;}
+.reading .matches button:is(:hover,[aria-pressed=true]) {background:#98502314;color:var(--red);}
+.reading .matches button[aria-pressed=true] {box-shadow:inset 2px 0 var(--red);}
+.reading button:focus-visible {outline-offset:-2px;}
+@media(max-width:960px),(max-height:640px){
+  .library .register h3 {display:none;}
+  .library .reading {margin-top:.14em;}
+  .library .shelf {margin:.15em 0 .21em;}
+  .library .excerpt {padding-block:.25em;}
+}
+@media(max-width:360px) {
+  .reading input::placeholder {font-size:.8em;}
+  .reading .topics button {font-size:.97em;}
+}

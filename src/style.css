@@ -3,6 +3,11 @@
   src: url(/fonts/hanja.woff2);
 }
 @font-face {
+  font-family: Gazetteer;
+  src: url(/fonts/gazetteer.woff2);
+  font-display: swap;
+}
+@font-face {
   font-family: Ink;
   src: url(/fonts/ink.woff2);
 }
