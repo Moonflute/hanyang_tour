@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { Painting } from '../src/renderer.js';
 import { costume, distantCostume, pivots } from '../src/world/costume.js';
-import { occupations, residents } from '../src/world/actors.js';
+import { framing } from '../src/conversation.js';
+import { swatch } from '../src/world/attire.js';
+import { occupations, residents, speak, part } from '../src/world/actors.js';
 import { createStop } from '../src/world/visits.js';
 import { byId } from '../src/world/gazetteer.js';
 import { clearAt } from '../src/world/workshop.js';
@@ -154,4 +156,68 @@ test('38 workshops run a complete work cycle and two troupes perform on raised s
     world.clear();
   }
   assert.deepEqual([crafts, live, stories.size], [38, 2, 40]);
+});
+
+test('a local host faces the visitor and leaves the traveller in the same street', () => {
+  const palettes = [...byId.values()].map((stop) => swatch(1 + stop.number).join(' '));
+  assert.equal(new Set(palettes).size, 40);
+  const world = Object.assign(Object.create(Painting.prototype), {
+    scene: new THREE.Scene(),
+    ink: new THREE.ShaderMaterial({ uniforms: { lights: { value: null } } }),
+    shade: new THREE.ShaderMaterial(),
+    lamps: [],
+    settings: { tanHalfFov: {}, opticalShift: { value: new THREE.Vector2() } }
+  });
+  const town = createStop(world, byId.get('hanyang'));
+  world.prepare(town);
+  const f = town.figures.find((f) => f.actor === town.guide);
+  const old = f.mesh.position.clone();
+  const player = { ...town.host.arrival },
+    eye = 1.605 + town.elevation(player);
+  speak(f, player, eye, 0, 0);
+  assert.ok(f.bones[11].equals(f.bones[1]) && f.bones[12].equals(f.bones[1]));
+  const blink = 3.167 + 0.28 * f.phase + 0.51 - f.phase * 1.831;
+  speak(f, player, eye, blink, 0.357);
+  assert.ok(!f.bones[11].equals(f.bones[1]));
+  assert.ok(!f.bones[12].equals(f.bones[1]));
+  assert.ok(f.bones.every((m) => m.elements.every(Number.isFinite)));
+  for (const [width, height] of [
+    [320, 568],
+    [390, 820],
+    [568, 320],
+    [812, 375],
+    [1024, 840],
+    [1440, 900]
+  ]) {
+    const below = width <= height;
+    const left = below ? 22 : width * 0.47,
+      top = below ? height * 0.45 : 25;
+    const view = framing(player, eye, f, { left, top }, width, height);
+    const camera = (world.camera = new THREE.PerspectiveCamera(below ? 70 : 57, width / height, 0.042, 105));
+    camera.position.set(player.x, eye, player.z);
+    camera.rotation.set(view.pitch, -view.yaw, 0, 'YXZ');
+    camera.updateMatrixWorld();
+    world.lensAt(view.zoom, view.shiftX, view.shiftY, width, height);
+    for (const y of [1.272, 1.5, 1.832]) {
+      const point = old
+        .clone()
+        .add(new THREE.Vector3(0, y * f.mesh.scale.y, 0))
+        .project(camera);
+      const x = (width * (point.x + 1)) / 2,
+        v = (height * (1 - point.y)) / 2;
+      assert.ok(
+        x > 0 && x < width && v > 0 && v < height && (below ? v < top : x < left),
+        width + ' at ' + x + ' ' + v
+      );
+    }
+    world.lensAt(1, 0, 0, width, height);
+    assert.equal(camera.zoom, 1);
+    assert.equal(camera.view.enabled, false);
+    assert.equal(world.settings.opticalShift.value.length(), 0);
+  }
+  assert.deepEqual(player, town.host.arrival);
+  part(f);
+  assert.ok(old.equals(f.mesh.position));
+  assert.equal(f.mesh.rotation.y, f.yaw);
+  world.clear();
 });

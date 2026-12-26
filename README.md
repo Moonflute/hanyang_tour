@@ -4,6 +4,14 @@
 
 조선 팔도에서 영감을 얻은 1인칭 수묵화 산책입니다. 고개를 돌리거나 걸음을 옮기면 멀리 있는 풍경부터 먹선과 담채가 서서히 채워집니다. WebGL 2를 지원하는 PC와 모바일 브라우저에서 실행합니다. 이동에 엽전이나 임무가 필요하지 않습니다.
 
+## 길동무에게 좋아하는 곳을 묻기
+
+[한양 선비 윤서](https://moonflute.github.io/hanyang_tour/#hanyang/host) · [삼척 어부 길만](https://moonflute.github.io/hanyang_tour/#samcheok/host) · [원산 어부 만재](https://moonflute.github.io/hanyang_tour/#wonsan/host) · [제주 잠녀 오름](https://moonflute.github.io/hanyang_tour/#jeju/host)
+
+**봇짐 → 길동무 만나기**로 고을 입구의 길동무에게 돌아갑니다. **말 걸기 → 어디를 좋아하세요?**를 눌러 길동무가 아끼는 풍경을 물어보세요. 찾아가면 그곳에서 한 번 더 눈여겨볼 것을 일러 줍니다. 이름과 사연은 지어냈습니다.
+
+거리에서 만나는 사람은 대화할 때 고개를 들어 눈을 맞춥니다. 잠시 다른 사람의 걸음과 시간은 멈춥니다. 두루마리 아래에 **더 읽기**가 보이면 누르거나 종이를 밀어 내려 읽으세요. 두루마리를 닫으면 바라보던 곳으로 시선이 돌아옵니다.
+
 ## 가게 앞에서 물산 구경
 
 [제주 귤밭](https://moonflute.github.io/hanyang_tour/#jeju/market) · [원산 덕장](https://moonflute.github.io/hanyang_tour/#wonsan/market) · [한양 바람집](https://moonflute.github.io/hanyang_tour/#hanyang/market) · [평양 버들부채](https://moonflute.github.io/hanyang_tour/#pyeongyang/market) · [안동 웃는나무](https://moonflute.github.io/hanyang_tour/#andong/market) · [통영 자개함](https://moonflute.github.io/hanyang_tour/#tongyeong/market)

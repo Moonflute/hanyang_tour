@@ -49,9 +49,9 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     clearTimeout(wordsTimer);
     words.hidden = true;
   };
-  const farewell = (line) => {
+  const farewell = (line,name=town.bearer.name) => {
     clearWords();
-    words.querySelector('b').textContent = town.bearer.name;
+    words.querySelector('b').textContent = name;
     words.querySelector('span').textContent = line;
     words.hidden = false;
     wordsTimer = setTimeout(clearWords, 9600);
@@ -135,6 +135,13 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     stop,
     release,
     guided,
+    walkThere({name,place,parting}){
+      clearWords();
+      outing.end();
+      const trip=itinerary(town,player,town.stop.id,place);
+      if(trip)path.go(place,trip.route,()=>farewell(parting,name));
+      else farewell('여기서는 길이 좁군요. 고을도에서 다시 찾아보시겠어요?',name);
+    },
     startFollow() {
       clearWords();
       outing.end();
@@ -476,6 +483,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     boat,
     outing,
     stop,
+    get speaker(){return !paused&&story.speaker;},
     get paused() {
       return paused || reach.open || menu.open || map.open || story.open;
     },

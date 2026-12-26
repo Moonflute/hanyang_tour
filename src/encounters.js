@@ -1,3 +1,4 @@
+import { favourite } from './world/hosts.js';
 import { greeting } from './world/shops.js';
 import { sampleLine, whereTo } from './world/bundles.js';
 import { lanternWalk } from './world/lamplighter.js';
@@ -114,12 +115,24 @@ export function greet(town,actor,player,seconds){
   f.greetYaw=Math.atan2(player.x-actor.x,player.z-actor.z);
 }
 
-export function encounters({ town, player, record, state, audio, stop, release, refresh, teleport, travel, guided, startFollow, nextOuting, openOutings, bookmark, forget, resume }) {
+export function encounters({ town, player, record, state, audio, stop, release, refresh, teleport, travel, guided, startFollow, walkThere, nextOuting, openOutings, bookmark, forget, resume }) {
   const dialog = $('#scrollDialog'),
     body = dialog.querySelector('.scroll-body');
   const suggestion = $('#action'),
     lantern = $('#handLamp'),
     down = $('#descend');
+  let meeting=null;
+  const more=dialog.querySelector('.scroll-more');
+  function hint(){
+    more.hidden=!dialog.open||body.scrollHeight-body.scrollTop-body.clientHeight<4;
+  }
+  more.onclick=()=>{
+    body.focus({preventScroll:true});
+    body.scrollBy({top:body.clientHeight*.81,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  };
+  body.addEventListener('scroll',hint,{passive:true});
+  new ResizeObserver(hint).observe(body);
+  document.fonts.addEventListener('loadingdone',hint);
   let actor = null,
     nearby = null,
     reading = '',
@@ -131,6 +144,13 @@ export function encounters({ town, player, record, state, audio, stop, release, 
   const locationNote = (stop) => paragraph(stop.landmark, stop.story);
   const about = (key) => paragraph(...explanations[key]);
   function draw(section, title, content, art = null, keep = false) {
+    dialog.classList.toggle('meeting',!!meeting);
+    if(meeting){
+      meeting.turn++;
+      meeting.changed=performance.now();
+      meeting.talking=content.includes('<blockquote>');
+      art=null;
+    }
     const scroll = keep ? body.scrollTop : 0;
     const active = keep && document.activeElement?.dataset.do;
     body.innerHTML = `<div class="topic"><span>${section}</span></div>
@@ -144,6 +164,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
     }
     if (active) body.querySelector(`[data-do="${active}"]`)?.focus({ preventScroll: true });
     body.scrollTop = scroll;
+    hint();
   }
   function inventory(shop) {
     const list = record.inventory;
@@ -391,6 +412,11 @@ export function encounters({ town, player, record, state, audio, stop, release, 
   }
   function talk(target, more = false) {
     if (!target) return;
+    if(!dialog.open && target.art!=null){
+      const figure=town.figures.find(f=>f.actor===target);
+      const range=Math.hypot(target.x-player.x,target.z-player.z);
+      if(figure&&range>.39&&range<7.7)meeting={figure,dialog,turn:0};
+    }
     actor = target;
     const { art, name, kind, code } = actor;
     const s = town.stop;
@@ -411,6 +437,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
         quotation(s.voice) +
           locationNote(s) +
           group(
+            action('favourite','어디를 좋아하세요?','vermilion'),
             action('work', '하시는 일은요?'),
             action('walk.workplace', town.workplace.name),
             action('walk.stall', '장터 가는 길'),
@@ -530,6 +557,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
     if (hour) $(`[data-hour="${hour}"]`)?.click();
   }
   function close() {
+    meeting=null;
     if (dialog.open) dialog.close();
     refresh();
   }
@@ -609,6 +637,19 @@ export function encounters({ town, player, record, state, audio, stop, release, 
           )
       );
     }
+    if(choice==='favourite' && actor===town.guide){
+      const {place,name,words}=favourite(town);
+      draw(s.name+' · 좋아하는 곳',name,
+        quotation(words)+group(
+          action('goThere',icon('walk')+place.name+'까지 걷기','vermilion'),
+          action('reply','다시 인사하기'),
+          action('leave','여기 머물기')));
+    }
+    if(choice==='goThere' && actor===town.guide){
+      const suggestion=favourite(town);
+      close();
+      walkThere(suggestion);
+    }
     if (choice === 'reply') talk(actor, true);
     if (choice === 'again') artisan(id,false,true);
     if (choice === 'browse'&&(actor===town.worker||actor===town.runner))market();
@@ -664,6 +705,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
   };
   dialog.querySelector('.close').onclick = close;
   dialog.addEventListener('close', () => {
+    if(!dialog.open)meeting=null;
     if (!$('dialog[open]')) $('#view').focus({ preventScroll: true });
     refresh();
   });
@@ -696,6 +738,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
     land,
     close,
     bag,
+    get speaker(){return dialog.open?meeting:null;},
     get open() {
       return dialog.open;
     },

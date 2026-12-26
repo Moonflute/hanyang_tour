@@ -1,3 +1,4 @@
+import { favourites } from './hosts.js';
 import { shopkeeper,shopNotes } from './shops.js';
 import { carrier } from './bundles.js';
 import { dailyLife } from './daily.js';
@@ -72,6 +73,14 @@ function add(s,kind,x,z,art,name,more={}) {
   const {town}=s;
   if(art!=null&&!more.job&&!more.platform)[x,z]=nearby(town,x,z);
   const actor={kind,x,z,art,name:name??occupations[art],...more};
+  if(kind==='guide')actor.name=favourites[town.stop.id][0];
+  if(art!=null && art<16){
+    // Stable across a scenery worker transfer and a direct visit.
+    const n=town.stop.number;
+    actor.features=kind==='guide'?n+1:41+town.actors.length+64*n;
+    if(actor.scale==null&&!actor.job&&!actor.platform)
+      actor.scale=.955+((actor.features*7)%11)*.009;
+  }
   if(art!=null){
     s.frame();
     drawActor(s,actor);
@@ -199,6 +208,7 @@ export function createStop(painting,stop=capital) {
     town.places.push({x,z,night,name,arrival:approach(town,actor,yaw,range)});
   };
   point(town.guide,'길동무',0);
+  town.host=town.places.at(-1);
   point(town.stall,'장터 상인',town.stall.x<0?PI/2:-PI/2);
   town.market=town.places.at(-1);
   point(town.guard,'장승 한 쌍',PI);

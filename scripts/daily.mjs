@@ -36,6 +36,7 @@ test('The market, tea and lamplight rounds all run after a worker transfer', () 
       if (!ok) faults.push(id + ' ' + why);
     };
     const city = id === 'hanyang';
+    check(town.host.name === '길동무' && town.host.x === town.guide.x, 'host after transfer');
     check(town.market.x === town.stall.x && town.market.z === town.stall.z, 'wrong shop');
     check(town.stall !== town.runner, 'shopkeeper and carrier');
     for (const [w, h] of [
@@ -44,7 +45,8 @@ test('The market, tea and lamplight rounds all run after a worker transfer', () 
     ])
       for (const night of [0, 1])
         check(
-          pick(town, town.market.arrival, night, w, h) === town.stall,
+          pick(town, town.host.arrival, night, w, h) === town.guide &&
+            pick(town, town.market.arrival, night, w, h) === town.stall,
           'market at ' + w + ' night=' + night
         );
     check(visiting.length === (city ? 14 : 5), 'schedules');

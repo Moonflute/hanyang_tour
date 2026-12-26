@@ -10,7 +10,7 @@ const inkVertex = `
   attribute vec4 tint;
   #ifdef FIGURE
     attribute float joint;
-    uniform mat4 bones[11];
+    uniform mat4 bones[13];
   #endif
   varying vec2 st;
   varying vec4 pigment;
@@ -89,6 +89,7 @@ const finish = `
   uniform float strength;
   uniform vec2 resolution;
   uniform mat3 viewBasis;
+  uniform vec2 opticalShift;
   uniform float tanHalfFov, aspect, journey, motion, turn, intro;
   const vec3 sheet = vec3(.978,.962,.908);
   const vec3 soot = vec3(.070,.074,.073);
@@ -97,7 +98,7 @@ const finish = `
   ${atmosphere}
   void main() {
     vec2 px=1./resolution;
-    vec2 pos=(st*2.-1.)*tanHalfFov*vec2(aspect,1.);
+    vec2 pos=(st*2.-1.+opticalShift)*tanHalfFov*vec2(aspect,1.);
     vec3 ray=normalize(viewBasis * vec3(pos,-1.));
     float angle=atan(ray.x,-ray.z);
     vec2 page=st*resolution/1024.;
@@ -293,6 +294,7 @@ export class Painting {
       mountains: {
         value: panorama
       },
+      opticalShift:{value:new THREE.Vector2()},
       viewBasis: {
         value: new THREE.Matrix3()
       },
@@ -348,13 +350,22 @@ export class Painting {
     const height = Math.round(screenHeight * scale);
     this.camera.aspect = aspect;
     this.camera.fov = aspect < 1 ? 70 : 57;
-    this.camera.updateProjectionMatrix();
+    this.lensAt(1,0,0);
     this.renderer.setSize(width, height, false);
     this.target.setSize(width, height);
     this.mirror.setSize(Math.max(2, Math.round(width * 0.44)), Math.max(2, Math.round(height * 0.44)));
-    this.settings.tanHalfFov.value = Math.tan((this.camera.fov * Math.PI) / 360);
+
     this.settings.aspect.value = aspect;
     this.settings.resolution.value.set(width, height);
+  }
+  lensAt(zoom, x, y, width=innerWidth, height=innerHeight) {
+    const lens=this.camera;
+    lens.zoom=zoom;
+    if(x||y) lens.setViewOffset(width,height,x,y,width,height);
+    else lens.clearViewOffset();
+    const matrix=lens.projectionMatrix.elements;
+    this.settings.tanHalfFov.value=1/matrix[5];
+    this.settings.opticalShift.value.set(matrix[8],matrix[9]);
   }
   release(scene) {
     for(const mesh of scene.children){
@@ -452,6 +463,11 @@ export class Painting {
       if (this.showRiver) {
         const o = this.reflected;
         o.copy(r);
+        // Vertical offsets flip with the waterline.
+        if(o.view?.enabled) {
+          o.view.offsetY=-o.view.offsetY;
+          o.updateProjectionMatrix();
+        }
         o.position.y = 2 * river.level - s.y;
         o.rotation.x = -r.rotation.x;
         this.ink.uniforms.clipLevel.value = river.level + 0.001;

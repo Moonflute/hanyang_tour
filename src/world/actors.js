@@ -69,7 +69,7 @@ function dance(turn, t, role, partner, glance) {
   turn(10);
 }
 
-function workingPose(turn, f, t, speed, look, pitch) {
+function workingPose(turn, f, t, speed, look, pitch, conversation) {
   const { actor } = f,
     { job } = actor;
   const dx = actor.x - f.home.x,
@@ -79,7 +79,7 @@ function workingPose(turn, f, t, speed, look, pitch) {
   const bend = 1 - speed;
   const stationed = atEnd || Math.hypot(dx, dz) < 0.09;
   const active = stationed ? bend * Math.max(0, cos(duty - f.yaw)) ** 5 : 0;
-  const w = active * (atEnd ? 0.47 : 1);
+  const w = active * (conversation ? 0.13 : atEnd ? 0.47 : 1);
   const beat = sin(t * 2.93),
     wave = sin(t * 1.44),
     slow = sin(t * 0.785);
@@ -124,7 +124,29 @@ function workingPose(turn, f, t, speed, look, pitch) {
   turn(8);
 }
 
-function pose(f, gait, time, speed, look, pitch, near) {
+// A short closure folds the ink line over the pupil. Two tiny joints
+// inherit the neck, so the brush strokes stay on the face in profile.
+function expression(f, time, talking = 0, still = false) {
+  const m = f.bones,
+    phase = f.phase;
+  const period = 3.167 + 0.28 * phase;
+  const blink = still ? 0 : Math.max(0, 1 - Math.abs(((time + phase * 0.831) % period) - 0.51) * 8.271);
+  const speech = talking > 0 ? Math.max(0, Math.min(1, talking * 5, (3.719 - talking) * 3)) : 0;
+  const syllable =
+    speech *
+    Math.max(0, sin(talking * 19.8 + 0.68 * sin(7.438 * talking)) + 0.33) *
+    (0.78 + 0.22 * cos(13 * talking));
+  // Scale about the lower lid and the upper lip, rather than the neck.
+  const fold = (k, r, z) => {
+    m[k].makeScale(1, r, 1);
+    m[k].setPosition(0, pivots[k][1] * (1 - r), z);
+    m[k].premultiply(m[1]);
+  };
+  fold(11, 1 - blink * 0.891, blink * 0.0007);
+  fold(12, 1 + 0.849 * syllable, 0.00157 * syllable);
+}
+
+function pose(f, gait, time, speed, look, pitch, near, conversation = false) {
   const { bones, actor } = f,
     i = actor.art;
   function turn(k, x = 0, y = 0, z = 0, parent = 0) {
@@ -148,7 +170,7 @@ function pose(f, gait, time, speed, look, pitch, near) {
     turn(2, walk * -0.087 + 0.036 * lift, -0.032 * gesture, -0.016 * walk);
     turn(3, walk * 0.28 + 0.061 * gesture, 0.011 * breath, 0.041 * lift);
     turn(8);
-  } else if (actor.job) workingPose(turn, f, time, speed, look, pitch);
+  } else if (actor.job) workingPose(turn, f, time, speed, look, pitch, conversation);
   else {
     const bends = i === 7 || i === 15 || i === 11;
     const handling = actor.reached
@@ -235,7 +257,7 @@ export function drawActor(s, actor) {
   const index = town.figures.length;
   // Only the distant outfit is made eagerly. The detailed one is fitted on approach.
   const mesh = new THREE.Mesh(
-    distantCostume(art, actor.variant, actor.job, actor.parcel),
+    distantCostume(art, actor.variant, actor.job, actor.parcel, actor.features),
     painting.figment?.[+night] ?? painting.ink
   );
   mesh.position.set(x, town.elevation({ x, z }) + (actor.platform ?? 0) + 0.007, z);
@@ -274,6 +296,7 @@ export function drawActor(s, actor) {
   mesh.userData.baseMesh = f.far;
   mesh.rotation.y = yaw;
   pose(f, 0, phase, 0, 0, 0, false);
+  expression(f, phase, 0, true);
   painting.scene.add(mesh);
   s.figures.push(f);
 }
@@ -443,7 +466,7 @@ export function residents(town, player, state, dt, force = false) {
     const distance = Math.hypot(dx, dz);
     const close = distance < (mesh.geometry === f.far ? 7.75 : 9.35);
     if (close && mesh.geometry === f.far) {
-      f.detail = costume(a.art, a.variant, a.job, a.parcel);
+      f.detail = costume(a.art, a.variant, a.job, a.parcel, a.features);
       f.detail.computeBoundingBox();
       mesh.geometry = f.detail;
     } else if (!close && f.detail) {
@@ -500,6 +523,7 @@ export function residents(town, player, state, dt, force = false) {
       near ? clamp((1.68 * mesh.scale.y - 1.535) / (distance + 0.18), 0.19) : 0.01,
       near
     );
+    expression(f, t, 0, dt === 0 && force);
     if (a.patrol) {
       const loc = lampCenter
         .set(-0.345, 0.947, 0.346)
@@ -519,4 +543,33 @@ export function residents(town, player, state, dt, force = false) {
   }
   if (feet) town.footprints.geometry.attributes.position.needsUpdate = true;
   return changed;
+}
+
+// Only the speaker moves while a scroll is open. Never advance their
+// route, goods, trading state or home position in the background.
+export function speak(f, player, eye, elapsed, speech) {
+  const { mesh, actor } = f;
+  const dx = player.x - actor.x,
+    dz = player.z - actor.z;
+  const height = mesh.position.y + 1.51 * mesh.scale.y;
+  const desired = Math.atan2(dx, dz);
+  const facing = diff(desired - f.yaw);
+  const waiting = elapsed === 0 || elapsed > 0.982;
+  const nod = waiting ? 0 : 0.114 * sin((PI * elapsed) / 0.982) ** 2;
+  const reply = speech > 0 ? Math.max(0, 1 - speech * 0.247) : 0;
+  const now = elapsed + f.phase;
+  const glance = clamp(facing, 0.363);
+  const head =
+    clamp(Math.atan2(height - eye, Math.hypot(dx, dz)), 0.38) + nod + 0.029 * reply * sin(speech * 7);
+  const turn = desired - glance * 0.76;
+  const still = elapsed === 0;
+  const sweep = still ? 1 : Math.min(1, 0.423 + elapsed * 1.36);
+  mesh.rotation.y = f.yaw + diff(turn - f.yaw) * (sweep * (2 - sweep));
+  // Let a craftsperson look up, keeping both tools at their normal pivots.
+  pose(f, f.gait, now, 0, glance, head, true, true);
+  expression(f, now, speech, still);
+}
+export function part(f) {
+  f.mesh.rotation.y = f.yaw;
+  f.lastPose = -1;
 }

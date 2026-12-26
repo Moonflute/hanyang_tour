@@ -3,6 +3,7 @@ import { Painting } from './renderer.js';
 import { loadArt } from './art.js';
 import { hasTrail, hammerFalls } from './world/trails.js';
 import { greet } from './encounters.js';
+import { conversations } from './conversation.js';
 import { residents } from './world/actors.js';
 import { createStop } from './world/visits.js';
 import { byId, provinces } from './world/gazetteer.js';
@@ -38,6 +39,7 @@ async function init() {
       : null;
   const districtLink = () => {
     const [id, here] = location.hash.slice(1).split('/');
+    if(here==='host'&&byId.has(id))return {stop:byId.get(id),place:'host'};
     if(here==='market'&&byId.has(id))return {stop:byId.get(id),place:'market'};
     if(here==='goods'&&byId.has(id))return {stop:byId.get(id),place:'goods'};
     if(here==='trail'&&hasTrail(id))return {stop:byId.get(id),place:'trail'};
@@ -170,6 +172,7 @@ async function init() {
   if (soft) {
     scene.ink.uniforms.atlas.value.anisotropy = 1;
   }
+  const conversation=conversations(scene,town,player,state,now=>wind(now,true),soft);
   const resolution = (factor) => {
     quality = factor;
     scene.resize(quality);
@@ -190,6 +193,13 @@ async function init() {
     const dt = Math.min(0.225, elapsed);
     previous = now;
     requestAnimationFrame(frame);
+    if (!crossing&&ui.speaker) {
+      poems.hide();
+      if(quality<1)resolution(1);
+      conversation.frame(ui.speaker,now,activity.checked);
+      return;
+    }
+    if(conversation.release())dirty=true;
     if (ui.paused || crossing) {
       poems.hide();
       return;

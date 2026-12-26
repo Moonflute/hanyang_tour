@@ -135,7 +135,8 @@
 <dialog id="scrollDialog" aria-labelledby="scrollTitle">
   <div class="parchment">
     <button class="close" aria-label="두루마리 닫기" autofocus><svg><use href="#close"/></svg></button>
-    <div class="scroll-body"></div>
+    <div class="scroll-body" id="scrollText" tabindex="0" role="region" aria-labelledby="scrollTitle"></div>
+    <button class="scroll-more" aria-controls="scrollText" aria-label="두루마리 아래 더 읽기" hidden>더 읽기<svg viewBox="0 0 16 11" aria-hidden="true"><path d="M2 2.6 8 8l6-5.4"/></svg></button>
   </div>
   <i class="rod leading" aria-hidden="true"></i><i class="rod trailing" aria-hidden="true"></i>
 </dialog>

@@ -5,9 +5,15 @@ import { byTown, advance, branch, connections, middle } from '../src/world/conne
 import { itinerary, onPath } from '../src/world/traveller.js';
 import { stroll } from '../src/routes.js';
 import { walk } from '../src/town.js';
+import { favourite, favourites } from '../src/world/hosts.js';
+import { swatch } from '../src/world/attire.js';
 
 export function courses() {
   const stops = new Set();
+  assert.deepEqual(Object.keys(favourites).sort(), [...byId.keys()].sort());
+  for (const index of [0, 2, 3])
+    assert.equal(new Set(Object.values(favourites).map((row) => row[index])).size, 40);
+  assert.equal(new Set([...byId.values()].map((s) => swatch(s.number + 1).join(','))).size, 40);
   assert.equal(outings.length, outingById.size);
   for (const course of outings) {
     assert.ok(/^[a-z]+$/.test(course.id));
@@ -49,6 +55,12 @@ function travel(town, start, goal, visit) {
 
 export function checkVisits(town, failures) {
   const id = town.stop.id;
+  const { name, words, parting, place } = favourite(town);
+  assert.equal(town.guide.name, name);
+  assert.equal(town.guide.features, town.stop.number + 1);
+  assert.ok(place?.arrival && !place.night && words.length > 28 && parting.length > 11, id + ' locals');
+  for (const start of [town.start, town.host.arrival])
+    if (!travel(town, start, id, place)) failures.push(id + ' local host to ' + place.name);
   let count = 0;
   for (const { id: course, visits } of outings) {
     for (const [j, v] of visits.entries()) {
