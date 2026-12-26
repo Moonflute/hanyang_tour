@@ -3,7 +3,7 @@
   --book: min(87vw,129dvh,1200px);
   --height: min(87dvh,63vw,880px);
   --hand: min(25vw,36dvh,380px);
-  --overlap: .18;
+  --grip: min(calc(var(--book) * .045),calc(var(--hand) * .183));
   --type: clamp(14px, min(1.52vw,2.38dvh),21px);
   padding:0;
   inset:0;
@@ -27,6 +27,7 @@
 }
 .folio {
   position:absolute;
+  z-index:1;
   inset:0;
   background:#f7ebd8 url(/art/chart.webp) center/100% 100% no-repeat;
   border-radius:.24% .5% .23% .4%;
@@ -37,20 +38,45 @@
   color:#39281e;
 }
 .folding .sheet,.leaves,.hand { pointer-events:none; }
-.leaves { position:absolute;inset:0;perspective:2000px;transform-style:preserve-3d; }
+.leaves { position:absolute;z-index:1;inset:0;perspective:2000px;transform-style:preserve-3d; }
 .leaf { overflow:hidden;position:absolute;left:0;top:0;height:100%;transform-origin:0 50%;will-change:transform; }
 .leaf:after {content:'';position:absolute;inset:0;background:#301905;opacity:var(--shade);}
 .hand {
   position:absolute;
   width:var(--hand);
   aspect-ratio:420/887;
-  bottom:-2px;
-  background:url(/art/hands.webp) left bottom/422.38% 100% no-repeat;
-  filter:drop-shadow(0 3px 3px #3d281c42);
-  transform-origin:50% 98%;
+  bottom:calc((var(--height) - 100dvh) * .5 - 10px);
+  z-index:0;
+  transform-origin:calc(100% - var(--grip)) 52%;
 }
-.hand.left {left:calc((100vw - var(--book)) * .5 - var(--hand) * (1 - var(--overlap)))}
-.hand.right {right:calc((100vw - var(--book)) * .5 - var(--hand) * (1 - var(--overlap)));background-position:right bottom;}
+.hand::before {
+  content:'';
+  position:absolute;
+  inset:0;
+  background:url(/art/hands.webp) left bottom/422.38% 100% no-repeat;
+}
+.hand.left { left:calc(var(--grip) - var(--hand)); }
+.hand.right {
+  right:calc(var(--grip) - var(--hand));
+  transform-origin:var(--grip) 52%;
+}
+.hand.right::before {background-position:right bottom;}
+/* Trace only the thumb and thenar eminence in the 420 x 887 crops.
+   The remaining fingers wrap behind the physical edge of each outer leaf. */
+.hand.thumb {
+  z-index:2;
+  filter:drop-shadow(0 1.7px 1.1px #482c1b6b);
+}
+.thumb.left::before {
+  clip-path:polygon(79.5% 41.4%,86% 33%,100% 33%,100% 47%,89% 47.5%,86.1% 49.1%,
+    83.8% 51.2%,82.1% 53.2%,81.3% 56.6%,79.5% 60.4%,77.5% 62.7%,75.4% 64.4%,
+    71% 67%,60% 56%,65% 49.5%,70.6% 47.7%,74% 46.2%,76.8% 44%);
+}
+.thumb.right::before {
+  clip-path:polygon(20.5% 41.4%,14% 33%,0 33%,0 47%,11% 47.5%,13.9% 49.1%,
+    16.2% 51.2%,17.9% 53.2%,18.7% 56.6%,20.5% 60.4%,22.5% 62.7%,24.6% 64.4%,
+    29% 67%,40% 56%,35% 49.5%,29.4% 47.7%,26% 46.2%,23.2% 44%);
+}
 .map-head {
   display:flex;align-items:center;gap:1em;flex:none;
   border-bottom:1px solid #67482277;
@@ -133,7 +159,7 @@
     --height:min(91dvh,175vw);
     --type:clamp(13px,min(3.64vw,1.88dvh),18px);
     --hand:min(39vw,22dvh);
-    --overlap:.235;
+    --grip:calc(var(--hand) * .228);
   }
   .folio {padding:6% 5.3% 7%;}
   .map-head {gap:.4em;}

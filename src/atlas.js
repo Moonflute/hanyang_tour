@@ -16,7 +16,10 @@ function accordion(dialog, opening, done) {
   }
   const book = dialog.querySelector('.folio');
   const wings = dialog.querySelector('.leaves');
-  const hands = dialog.querySelectorAll('.hand');
+  // The front and back of a grip share a pivot at the crease of the thumb.
+  const hands = [...dialog.querySelectorAll('.hand')].map((hand) => [
+    hand, hand.classList.contains('left') ? 1 : -1
+  ]);
   const split = 6;
   const width = book.offsetWidth,
     leaf = width / split;
@@ -61,14 +64,14 @@ function accordion(dialog, opening, done) {
       f.style.transform = `translate3d(${x}px,${y}px,${z}px) rotateY(${i % 2 ? -angle : angle}rad)`;
       f.style.setProperty('--shade', sin * (i % 2 ? 0.23 : 0.05));
     }
-    for (const [i, hand] of hands.entries()) {
-      const x = (i ? -1 : 1) * width * (1 - cos) * 0.5;
-      hand.style.transform = `translate3d(${x}px,${y}px,0) rotate(${(i ? -1 : 1) * sin * 7}deg)`;
+    for (const [hand, side] of hands) {
+      const x = side * width * (1 - cos) * 0.5;
+      hand.style.transform = `translate3d(${x}px,${y}px,0) rotate(${side * sin * 5}deg)`;
     }
     if (t < 1 && dialog.open) requestAnimationFrame(fold);
     else {
       wings.replaceChildren();
-      hands.forEach((hand) => (hand.style.transform = ''));
+      hands.forEach(([hand]) => (hand.style.transform = ''));
       book.style.opacity = '';
       dialog.classList.remove('folding');
       done();
