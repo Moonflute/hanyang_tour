@@ -91,12 +91,29 @@
   <div class="sheet">
     <div class="folio">
       <div class="map-head">
-        <h2>팔도여도<span class="seal" aria-hidden="true">輿圖</span></h2>
-        <div class="tabs"><button class="national">팔도 전도</button><button class="local">고을도</button></div>
+        <h2>대동여지도<span class="seal" aria-hidden="true">輿圖</span></h2>
+        <div class="tabs"><button class="national">팔도</button><button class="collection">고지도</button><button class="local">고을도</button></div>
         <button class="close" aria-label="지도 접기"><svg><use href="#close"/></svg></button>
       </div>
       <div class="map-content">
-        <div class="cartography"><div class="land"></div></div>
+        <div class="cartography">
+          <div class="reader">
+            <div class="print-window" tabindex="0" role="region" aria-label="고지도. 끌기, 방향키, 휠, 두 손가락으로 이동하고 확대할 수 있습니다">
+              <div class="print-world"></div><div class="map-pins"></div>
+            </div>
+            <button class="index-map" aria-label="지도에서 살펴볼 부분 선택"><span></span></button>
+            <div class="map-tools">
+              <button data-tool="minus" aria-label="축소">−</button>
+              <button data-tool="plus" aria-label="확대">＋</button>
+              <button data-tool="full" title="전체 지도 보기">전도</button>
+              <button data-tool="center" aria-label="현재 위치" title="현재 위치"><svg><use href="#pin"/></svg></button>
+              <button data-tool="pins" aria-pressed="true" title="여행지 이름 표시">표식</button>
+              <button data-tool="wide" aria-label="지도만 펼치기" aria-pressed="false"><svg><use href="#expand"/></svg></button>
+            </div>
+            <span class="magnification"></span>
+          </div>
+          <div class="land" hidden></div>
+        </div>
         <section class="register" aria-live="polite"></section>
       </div>
     </div>

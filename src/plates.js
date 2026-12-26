@@ -1,0 +1,297 @@
+// Coordinates were read from the town rings, ridges and port signs on the
+// actual woodcut. They mark approximate destinations on a historical map.
+import { coverage } from './world/coverage.js';
+import { stops, provinces } from './world/gazetteer.js';
+export const prints = {
+  daedong:[17837,30000,'대동여지도'],
+  seoul:[1888,2616,'수선전도'],
+  haejwa:[7133,13548,'해좌전도']
+};
+export const marks = [
+  [1874,4241],[1874,4425],[1616,3955],[1565,4107],[1899,4097],
+  [2654,3519],[3109,4268],[2897,4204],[3226,4514],[2351,4048],
+  [1895,5070],[2591,4727],[2370,4682],[1678,5323],[2106,4949],
+  [1910,5548],[1832,5960],[2056,5841],[1518,7228],[1846,6383],
+  [3229,5650],[2852,4998],[2742,6433],[3280,6089],[2565,5611],
+  [1111,3843],[1293,3435],[1286,3326],[802,3647],[1045,3558],
+  [1285,3077],[343,2324],[1547,2371],[1188,2620],[1235,2465],
+  [2390,2287],[3737,460],[3720,1065],[2781,1249],[2361,2999]
+].map(([x,y])=>[x*4,y*4]);
+const centres = [
+  [1813,4180,1010],[2780,4100,1360],[2111,4940,1220],[1910,5960,1350],
+  [2960,5668,1540],[1110,3560,885],[1194,2710,1540],[3120,1650,2340]
+];
+const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
+const dist=([x,y],[u,v])=>Math.hypot(x-u,y-v);
+// A 768 px tile is ~2.25 MiB decoded. Browsers keep the compressed files in
+// their HTTP cache. The live DOM retains only visible cells at two scales.
+export function viewer(root,{here,go,showProvince}) {
+  const windowEl=root.querySelector('.print-window');
+  const canvas=root.querySelector('.print-world');
+  const minimap=root.querySelector('.index-map');
+  const minimapFrame=minimap.querySelector('span');
+  const markerLayer=root.querySelector('.map-pins');
+  const scaleText=root.querySelector('.magnification');
+  const zoomOut=root.querySelector('[data-tool="minus"]');
+  const zoomIn=root.querySelector('[data-tool="plus"]');
+  const pins=root.querySelector('[data-tool="pins"]');
+  const atHome=root.querySelector('[data-tool="center"]');
+  let x=0,y=0,scale=1,W=0,H=0,w=0,h=0,base=1;
+  let source,levelCount,background,details,request=0;
+  let showMarks=true,raf=0,delayed=0,animation=0,dragged=false;
+  const pointers=new Map();
+  const pixels=()=>Math.min(devicePixelRatio,1.72);
+  function measure(){
+    w=windowEl.offsetWidth;h=windowEl.offsetHeight;
+    base=Math.min(w/W,(h-Math.min(h*.16,56))/H);
+  }
+  function tileURL(level,col,row){
+    const file=source+'/'+level+'/'+col+'_'+row+'.webp';
+    return window.inkTiles?.[file]??'./plates/'+file;
+  }
+  function drawTiles(){
+    if(!source||!w||!h)return;
+    const max=window.inkTiles?Math.min(3,levelCount):levelCount;
+    const level=clamp(levelCount+Math.ceil(Math.log2(scale*pixels()*.83)),0,max);
+    const token=++request,decoding=[];
+    if(!level){
+      details.replaceChildren();
+      return;
+    }
+    const block=768*2**(levelCount-level);
+    const visible=new Set();
+    const cells=coverage[source][level];
+    const bounds=[x-w/(2*scale),y-h/(2*scale),x+w/(2*scale),y+h/(2*scale)];
+    for(let j=Math.max(0,Math.floor(bounds[1]/block));j<=Math.min(cells.length-1,Math.floor(bounds[3]/block));j++){
+      for(let i=Math.max(0,Math.floor(bounds[0]/block));i<=Math.min(Math.ceil(W/block)-1,Math.floor(bounds[2]/block));i++){
+        if(!(cells[j]&(1<<i)))continue;
+        const id=level+'-'+i+'-'+j;
+        visible.add(id);
+        const prior=details.querySelector('[data-cell="'+id+'"]');
+        if(prior){if(!prior.complete)decoding.push(prior.decode());continue;}
+        const tile=new Image();
+        tile.decoding='async';
+        tile.draggable=false;
+        tile.alt='';
+        tile.dataset.cell=id;
+        tile.src=tileURL(level,i,j);
+        // Round shared edges as a pair to prevent pale seams at fractional zoom.
+        tile.style.cssText=`left:${i*block}px;top:${j*block}px;width:${Math.min(block,W-i*block)+.45/scale}px;height:${Math.min(block,H-j*block)+.45/scale}px`;
+        tile.onerror=()=>tile.remove();
+        details.append(tile);
+        decoding.push(tile.decode());
+      }
+    }
+    // A slow connection must not flash a magnified thumbnail between two
+    // sharp scales. Retain the last decoded tiles until the new set is ready.
+    const stale=[...details.children].filter(tile=>!visible.has(tile.dataset.cell));
+    for(const tile of stale.slice(0,-12))tile.remove();
+    Promise.allSettled(decoding).then(()=>{
+      if(token===request)for(const tile of stale)tile.remove();
+    });
+  }
+  function markers(){
+    if(!showMarks||source!=='daedong'){markerLayer.hidden=true;return;}
+    markerLayer.hidden=false;
+    const large=scale<Math.max(base*1.62,.029);
+    const reserved=[];
+    for (const button of markerLayer.children){
+      const {index,province}=button.dataset;
+      const region=province!==undefined;
+      if(region!==large){button.hidden=true;continue;}
+      const [a,b]=region?centres[+province].map(v=>v*4):marks[+index];
+      const px=w/2+(a-x)*scale, py=h/2+(b-y)*scale;
+      // All rings stay at the correct position. Thin out secondary text as
+      // the map is reduced until the eight regional names take over.
+      button.hidden=px<-30||py<-20||px>w+30||py>h+30;
+      if(button.hidden)continue;
+      button.style.transform=`translate(${px}px,${py}px)`;
+      const tagX=clamp(px,20,w-20),tagY=py<26?py+19:py-18;
+      const crowded=reserved.some(([u,v])=>Math.abs(u-tagX)<(region?47:42)&&Math.abs(v-tagY)<25);
+      button.classList.toggle('bare',crowded);
+      button.classList.toggle('below',py<26);
+      if(!crowded)reserved.push([tagX,tagY]);
+    }
+  }
+  function draw(immediate=false){
+    if(!source||!w||!h)return;
+    const spanX=Math.min(W/2,w*.31/scale);
+    const inset=scale<=base*1.2?Math.min(h*.16,56)*.5:0;
+    const spanY=Math.min(H/2,h*.31/scale);
+    x=clamp(x,spanX,W-spanX);
+    y=clamp(y,spanY,H-spanY);
+    if(inset)y=H*.5+inset/scale;
+    canvas.style.transform=`translate(${w/2-x*scale}px,${h/2-y*scale}px) scale(${scale})`;
+    // Reserve the inset only while zoomed. It doubles as a second navigator.
+    minimap.hidden=scale<base*1.2;
+    minimapFrame.style.cssText=`width:${w/scale/W*100}%;height:${h/scale/H*100}%;left:${x/W*100}%;top:${y/H*100}%`;
+    scaleText.textContent='×'+Number((scale/base).toFixed(1));
+    zoomOut.disabled=scale<=base*1.001;
+    zoomIn.disabled=scale>=2.79;
+    markers();
+    clearTimeout(delayed);
+    if(immediate)drawTiles();else delayed=setTimeout(drawTiles,70);
+  }
+  function change(a,b,k,animate=false){
+    cancelAnimationFrame(animation);
+    k=clamp(k,base,2.8);
+    if(!animate||matchMedia('(prefers-reduced-motion:reduce)').matches){
+      x=a;y=b;scale=k;
+      draw(true);return;
+    }
+    const from=[x,y,scale],start=performance.now();
+    const curve=now=>{
+      const t=clamp((now-start)/285,0,1),q=.5-.5*Math.cos(t*Math.PI);
+      scale=from[2]*(k/from[2])**q;
+      x=from[0]+(a-from[0])*q;
+      y=from[1]+(b-from[1])*q;
+      draw(t===1);
+      if(t<1)animation=requestAnimationFrame(curve);
+    };
+    animation=requestAnimationFrame(curve);
+  }
+  function zoom(multiplier,px=w/2,py=h/2) {
+    cancelAnimationFrame(animation);
+    const next=clamp(scale*multiplier,base,2.8);
+    x+=(px-w/2)*(1/scale-1/next);
+    y+=(py-h/2)*(1/scale-1/next);
+    scale=next;
+    schedule();
+  }
+  function schedule(){
+    if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();});
+  }
+  function eventPos(e){
+    const r=windowEl.getBoundingClientRect();
+    return [(e.clientX-r.left)*w/r.width,(e.clientY-r.top)*h/r.height];
+  }
+  function centre(index,animate=true){
+    change(...marks[index],Math.max(.152,Math.min(.38,Math.min(w,h)/1840)),animate);
+  }
+  function district(id){
+    const [a,b,span]=centres[id];
+    change(a*4,b*4,Math.min(w,h)/(span*4),true);
+  }
+  function home(animate=true) {
+    if(source==='daedong')centre(here().number,animate);
+    else change(W/2,H/2,base*(source==='seoul'?1.27:1.02),animate);
+  }
+  function open(book) {
+    source=book;
+    levelCount=coverage[source].length-1;
+    [W,H]=prints[source];
+    canvas.style.width=W+'px';canvas.style.height=H+'px';
+    background=new Image();background.src=tileURL(0,0,0);background.alt='';
+    details=document.createElement('div');
+    canvas.replaceChildren(background,details);
+    minimap.style.backgroundImage='url('+background.src+')';
+    minimap.style.aspectRatio=W+'/'+H;
+    pins.hidden=atHome.hidden=book!=='daedong';
+    markerLayer.replaceChildren();
+    if(book==='daedong'){
+      for(const s of [here(),...stops.filter(it=>it!==here())]){
+        const el=document.createElement('button');
+        el.dataset.index=s.number;
+        el.className='town-ring'+(s===here()?' here':'');
+        el.setAttribute('aria-label',s.name+'으로 이동');
+        el.innerHTML='<span>'+s.name+'</span>';
+        el.onclick=()=>{if(!dragged)go(s);};
+        markerLayer.append(el);
+      }
+      for(const p of provinces){
+        const el=document.createElement('button');
+        el.dataset.province=p.id;
+        el.className='town-ring regional';
+        el.innerHTML='<span>'+p.name+'</span>';
+        el.onclick=()=>{if(!dragged)showProvince(p.id);};
+        markerLayer.append(el);
+      }
+    }
+    measure();
+    home(false);
+  }
+  function dispose() {
+    clearTimeout(delayed);
+    cancelAnimationFrame(animation);
+    cancelAnimationFrame(raf);
+    raf=0;
+    request++;
+    source=details=background=null;
+    pointers.clear();
+    canvas.replaceChildren();
+    markerLayer.replaceChildren();
+  }
+  function resize(){
+    if(!source||!windowEl.offsetWidth)return;
+    const k=base?scale/base:1;
+    measure();
+    scale=clamp(k*base,base,2.8);
+    draw(true);
+  }
+  new ResizeObserver(resize).observe(windowEl);
+  minimap.onclick=e=>{
+    const r=minimap.getBoundingClientRect();
+    change((e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H,scale,true);
+  };
+  for(const b of root.querySelectorAll('[data-tool]'))b.onclick=()=>{
+    switch(b.dataset.tool){
+      case 'plus':change(x,y,scale*1.73,true);break;
+      case 'minus':change(x,y,scale/1.73,true);break;
+      case 'full':change(W/2,H/2,base,true);break;
+      case 'center':home();break;
+      case 'pins':
+        showMarks=!showMarks;
+        b.setAttribute('aria-pressed',showMarks);
+        markers();
+        break;
+      case 'wide':
+        b.setAttribute('aria-pressed',root.closest('.folio').classList.toggle('wide'));
+        break;
+    }
+  };
+  windowEl.onwheel=e=>{
+    e.preventDefault();
+    zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-240,240)*.0024),...eventPos(e));
+  };
+  windowEl.ondblclick=e=>{if(!e.target.closest('button'))zoom(1.85,...eventPos(e));};
+  windowEl.onpointerdown=e=>{
+    if(e.button!==0)return;
+    cancelAnimationFrame(animation);
+    if(!pointers.size)dragged=false;
+    const a=eventPos(e);
+    pointers.set(e.pointerId,{point:a,initial:a});
+    e.target.setPointerCapture(e.pointerId);
+  };
+  windowEl.onpointermove=e=>{
+    const p=pointers.get(e.pointerId);
+    if(!p)return;
+    const point=eventPos(e);
+    if(!dragged&&pointers.size===1&&dist(p.initial,point)<4)return;
+    dragged=true;
+    if(pointers.size===1){
+      x-=(point[0]-p.point[0])/scale;
+      y-=(point[1]-p.point[1])/scale;
+    }else{
+      const q=[...pointers.values()].find(o=>o!==p).point;
+      const a=dist(q,p.point),b=dist(q,point);
+      if(a>6&&b>6)zoom(b/a,...q);
+    }
+    p.point=point;
+    schedule();
+  };
+  windowEl.onlostpointercapture=windowEl.onpointerup=windowEl.onpointercancel=e=>{
+    pointers.delete(e.pointerId);
+    if(!pointers.size&&dragged){draw(true);setTimeout(()=>{dragged=false;},0);}
+  };
+  windowEl.onkeydown=e=>{
+    if(e.key==='+'||e.key==='=')zoomIn.click();
+    if(e.key==='-')zoomOut.click();
+    if(e.key.startsWith('Arrow')){
+      e.preventDefault();
+      x+=((e.key==='ArrowRight')-(e.key==='ArrowLeft'))*w/4/scale;
+      y+=((e.key==='ArrowDown')-(e.key==='ArrowUp'))*h/4/scale;
+      draw(true);
+    }
+  };
+  return {open,dispose,centre,district,change,resize};
+}

@@ -1,10 +1,9 @@
 import { provinces, stops } from './world/gazetteer.js';
-import { national, neighbourhood, project } from './cartography.js';
+import { neighbourhood } from './cartography.js';
+import { viewer,prints } from './plates.js';
 
 const reduced = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 const position = ([x, y]) => `left:${x}%;top:${y}%`;
-const point = ({lon,lat}) => position(project([lon,lat]));
-
 // Six leaves pivot about shared creases. Both wrists track the outer edges.
 // Temporary folded leaves are inert and removed once the sheet is flat.
 function accordion(dialog, opening, done) {
@@ -65,45 +64,75 @@ export function atlas(dialog, town, player, audio, record, travel, jump) {
   const $ = s => dialog.querySelector('.folio '+s);
   const book=dialog.querySelector('.folio');
   const land=$('.land'), register=$('.register');
-  let province=0, local=false, busy=false, pending=null;
-  function mark(i){
-    const focus=land.querySelector('.focus');
-    if(!focus)return;
-    focus.style.cssText = point(stops[i]);
-    focus.hidden=false;
-    land.querySelector('.spot-name').textContent=stops[i].name;
-  }
-  function showProvince(id){
+  let province=0, busy=false, pending=null;
+  const reader=$('.reader');
+  const map=viewer(reader,{
+    here:()=>town.stop,
+    go:s=>hide(()=>travel(s)),
+    showProvince:id=>choose(id,true)
+  });
+  const title=name=>{$('h2').firstChild.nodeValue=name;};
+  function choose(id,move) {
     province=id;
-    const p=provinces[province];
-    for(const elem of land.querySelectorAll('[data-province]')) {
-      elem.setAttribute('aria-pressed',+elem.dataset.province===id);
-    }
-    const locations=stops.filter(x=>x.province===id);
-    register.innerHTML=`
+    const p=provinces[id];
+    for(const b of register.querySelectorAll('[data-province]'))b.setAttribute('aria-pressed',+b.dataset.province===id);
+    const journey=register.querySelector('.itinerary');
+    const destinations=stops.filter(s=>s.province===id);
+    journey.innerHTML=`
       <div class="district"><h3>${p.name}</h3><i>${p.hanja}</i></div>
       <p class="verse">${p.verse}</p>
-      <div class="entries">${locations.map(s=>`
-        <button data-stop="${s.id}"><b>${s.name}</b><span>${s.landmark}</span>${town.stop===s?'<i class="now">현 위치</i>':record.has(s.id)?'<i class="visited">遊</i>':'<i> › </i>'}</button>`).join('')}</div>
-      <p class="atlas-hint">지명을 누르면 그곳으로 떠납니다</p>`;
-    for (const [i,button] of [...register.querySelectorAll('[data-stop]')].entries()) {
-      const s=locations[i];
-      button.onpointerenter=button.onfocus=()=>mark(s.number);
-      button.onclick=()=>hide(()=>travel(s));
+      <div class="entries">${destinations.map(s=>`
+        <div class="town-line">
+          <button class="inspect" title="${s.name} 위치 보기" aria-label="${s.name} 위치 보기"><svg><use href="#pin"/></svg></button>
+          <button data-stop="${s.id}"><b>${s.name}</b><span>${s.landmark}</span>${town.stop===s?'<i class="now">여기</i>':record.has(s.id)?'<i class="visited">遊</i>':'<i>›</i>'}</button>
+        </div>`).join('')}</div>
+      <p class="atlas-hint">핀은 위치 보기 · 지명은 떠나기</p>`;
+    for(const [i,row] of [...journey.querySelectorAll('.town-line')].entries()){
+      const s=destinations[i];
+      row.querySelector('.inspect').onclick=()=>map.centre(s.number);
+      row.querySelector('[data-stop]').onclick=()=>hide(()=>travel(s));
     }
-    mark(province===town.stop.province?town.stop.number:locations[0].number);
+    if(move)map.district(id);
   }
   function country(){
-    land.style.backgroundImage='url('+national()+')';
-    land.innerHTML=`<span class="north">北</span><span class="sea-name">東 海</span>
-      <span class="focus"><span class="spot-name"></span></span>
-      ${provinces.map(p=>`<button style="${position(p.label)}" data-province="${p.id}">${p.name}</button>`).join('')}`;
-    for(const b of land.querySelectorAll('[data-province]')){
-      b.onclick=()=>{audio.effect('paper',.34);showProvince(+b.dataset.province);};
+    title('대동여지도');
+    map.open('daedong');
+    register.innerHTML=`<div class="regions">${provinces.map(p=>`<button data-province="${p.id}" aria-label="${p.name}">${p.name.slice(0,2)}</button>`).join('')}</div>
+      <div class="itinerary"></div>`;
+    for(const b of register.querySelectorAll('[data-province]')){
+      b.onclick=()=>{audio.effect('paper',.34);choose(+b.dataset.province,true);};
     }
-    showProvince(province);
+    choose(province,false);
+  }
+  function library(){
+    register.innerHTML=`<h3>옛 지도 읽기</h3>
+      <div class="shelf">${Object.entries(prints).map(([id,[,,name]])=>`<button data-print="${id}">${name}</button>`).join('')}</div>
+      <div class="reading"></div>`;
+    const books={
+      daedong:['김정호 · 1861년','산은 검은 능선으로 이어지고, 하천은 푸른색으로 갈라집니다. 붉은 길에 일정한 간격으로 찍힌 점은 십 리를 뜻합니다.','팔도 여행지의 위치는 옛 지명 부근에 표시했습니다. 표식을 끄고 원래의 지도를 읽어 보세요.'],
+      haejwa:['작자 미상 · 조선 후기','고을을 에워싼 원의 색으로 팔도를 구분했습니다. 바다의 여백까지 빼곡히 써 놓은 지리지와 산줄기, 뱃길을 살펴보세요.','미국 의회도서관 소장본'],
+      seoul:['김정호로 전함 · 1840년 무렵','북악에서 남산까지 성곽을 손가락으로 따라가 보세요. 성 안의 궁궐과 골목길, 개천과 다리, 성 밖의 길을 한 장에 새겼습니다.','한양 산책길은 이 도시의 여러 풍경을 모아 재구성했습니다.']
+    };
+    function read(id){
+      const [credit,story,note]=books[id];
+      title(prints[id][2]);
+      register.querySelector('.reading').innerHTML=`<small>${credit}</small><p>${story}</p><p>${note}</p>
+        ${id==='daedong'?'<button data-inset="key">지도표 확대</button><button data-inset="city">도성도 확대</button>':''}`;
+      for(const b of register.querySelectorAll('[data-print]'))b.setAttribute('aria-pressed',b.dataset.print===id);
+      for(const b of register.querySelectorAll('[data-inset]')){
+        b.onclick=()=>{
+          const key=b.dataset.inset==='key';
+          const h=reader.clientHeight;
+          map.change(key?14580:13370,685,Math.min(h/1380,reader.clientWidth/(key?755:1870)),true);
+        };
+      }
+      map.open(id);
+    }
+    for(const b of register.querySelectorAll('[data-print]'))b.onclick=()=>read(b.dataset.print);
+    read('daedong');
   }
   function village(){
+    title(town.stop.name+' 고을도');
     const locations=town.places.filter(p=>!p.night||document.body.dataset.hour==='night');
     const {image,coord}=neighbourhood(town,player,locations);
     land.style.backgroundImage='url('+image+')';
@@ -123,13 +152,19 @@ export function atlas(dialog, town, player, audio, record, travel, jump) {
       b.onclick=()=>hide(()=>jump(locations[i].arrival));
     }
   }
-  function display(detail) {
-    local=detail;
+  function display(mode) {
+    const local=mode==='local';
+    map.dispose();
+    book.classList.remove('wide');
+    $('[data-tool="wide"]').setAttribute('aria-pressed',false);
     book.classList.toggle('detail',local);
-    $('.national').setAttribute('aria-pressed',!local);
-    $('.local').setAttribute('aria-pressed',local);
-    $('.local').textContent=town.stop.name+' 고을도';
-    if(local)village();else country();
+    book.classList.toggle('library',mode==='collection');
+    for(const b of book.querySelectorAll('.tabs button'))b.setAttribute('aria-pressed',b.classList.contains(mode));
+    land.hidden=!local;
+    reader.hidden=local;
+    if(local)village();
+    else if(mode==='collection')library();
+    else country();
   }
   function hide(next){
     if(!dialog.open)return;
@@ -138,6 +173,7 @@ export function atlas(dialog, town, player, audio, record, travel, jump) {
     audio.effect('paper',.7);
     accordion(dialog,false,()=>{
       dialog.close();
+      map.dispose();
       busy=false;
       pending=null;
       next?.();
@@ -146,8 +182,8 @@ export function atlas(dialog, town, player, audio, record, travel, jump) {
   function present(){
     if(busy)return;
     province=town.stop.province;
-    display(false);
     dialog.showModal();
+    display('national');
     audio.effect('paper');
     busy=true;
     accordion(dialog,true,()=>{
@@ -156,8 +192,7 @@ export function atlas(dialog, town, player, audio, record, travel, jump) {
       pending=null;
     });
   }
-  $('.national').onclick=()=>display(false);
-  $('.local').onclick=()=>display(true);
+  for(const b of book.querySelectorAll('.tabs button'))b.onclick=()=>display(b.className);
   $('.close').onclick=()=>hide();
   dialog.onclick=e=>{if(e.target===dialog)hide();};
   dialog.oncancel=e=>{e.preventDefault();hide();};

@@ -220,3 +220,138 @@
 }
 
 @media (hover:hover){ .land [data-province]:hover {outline:1px solid var(--red);} }
+
+/* Actual woodblock prints. The world is transformed as a whole, while the
+   names and ruler stay at a constant size across zoom levels. */
+.reader {position:absolute;inset:1.1em 0 0;overflow:hidden;isolation:isolate;background:#fff8e8;outline:1px solid #5a3e2287;}
+.print-window {
+  position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;
+  background:white;mix-blend-mode:multiply;isolation:isolate;
+}
+.print-window:active {cursor:grabbing;}
+.print-world {position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;}
+.print-world > img {position:absolute;inset:0;width:100%;height:100%;display:block;}
+.print-world div img {position:absolute;display:block;}
+.reader:before {
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:1;
+  box-shadow:inset 2px 5px 21px #522d0838,inset 0 0 1px 3px #43321320;
+  background:repeating-linear-gradient(90deg,transparent 0 24%,#6b472709 24.5%,#66493118 25%,#fff9e932 25.75%,transparent 26%);
+  mix-blend-mode:multiply;
+}
+.index-map {
+  position:absolute;right:2%;top:2.6%;width:clamp(52px,13%,98px);max-height:33%;
+  border:1px solid #604929;box-shadow:1px 2px 6px #281f1242;
+  overflow:hidden;background:#fffaee center/100% 100% no-repeat;
+}
+.index-map span {position:absolute;translate:-50% -50%;border:1.8px solid #b53519;background:#ba301c15;box-shadow:0 0 0 35em #49281130;}
+.magnification {position:absolute;left:.8em;top:.72em;line-height:1;background:#fff8e3dc;color:#704a30;padding:.25em .34em;font-size:.82em;pointer-events:none;}
+.map-tools {
+  position:absolute;bottom:.75em;left:50%;translate:-50%;
+  display:flex;align-items:stretch;box-shadow:0 2px 6px #38261544, inset 0 0 0 1px #745b3a6b;
+  background:#fff7e5f5;border-radius:3px;padding:.19em .32em;
+}
+.map-tools button {line-height:1;white-space:nowrap;min-width:2.8em;min-height:2.75em;padding:.1em .55em;font-size:.91em;}
+.map-tools button svg {width:1.31em;height:1.31em;}
+.map-tools [data-tool=minus],.map-tools [data-tool=plus] {font-size:1.3em;min-width:1.9em;padding:0;min-height:1.93em;}
+.map-tools button[aria-pressed=true] {color:#982b1d;font-weight:bold;box-shadow:inset 0 -2px #9b3424;}
+.map-tools button:hover:not(:disabled) {background:#e8dcc6;}
+.map-tools button:disabled {opacity:.42;cursor:default;}
+.map-pins {position:absolute;inset:0;pointer-events:none;}
+.town-ring {
+  position:absolute;left:0;top:0;pointer-events:auto;
+  width:2.4em;height:2.4em;margin:-1.2em;transition:none;
+}
+.town-ring:after {
+  content:'';position:absolute;width:.65em;height:.65em;box-sizing:border-box;
+  background:#fbdfaf;border:2px solid #9a3018;border-radius:50%;
+  box-shadow:0 0 0 1px #fff7e5,0 1px 3px #56270d;
+}
+.town-ring.here:after {background:#c13217;border:1px solid #fff4d4;outline:2px solid #a82913;}
+.town-ring span {
+  position:absolute;bottom:calc(50% + .62em);
+  white-space:nowrap;background:#fff5dded;color:#301b0b;
+  padding:.08em .42em;font-weight:bold;font-size:.88em;border-radius:.18em;
+  box-shadow:0 1px 3px #34170d54,inset 0 0 0 1px #754f2c88;
+}
+.town-ring.regional span {font-size:.97em;}
+.town-ring.bare:not(:hover,:focus-visible) span {display:none;}
+.town-ring.below span {bottom:auto;top:calc(50% + .62em);}
+.town-ring:is(.here,:focus-visible,:hover) {z-index:1;}
+.town-ring:is(.here,:focus-visible,:hover) span {color:#fff7e5;background:#a53420;}
+.folio:not(.detail) .map-content {grid-template-columns:66fr 34fr;}
+.folio.wide .map-content {grid-template-columns:1fr;}
+.wide .register {display:none!important;}
+.folio:not(.detail) .register {
+  padding:0 0 0 7.5%;border:none;margin:1.08em 0 .25em;
+}
+.regions {display:grid;grid-template-columns:repeat(4,1fr);gap:.12em;border-bottom:1px solid #654a2e62;padding-bottom:.58em;}
+.regions button,.shelf button,.reading button {font-size:.97em;min-height:2.29em;letter-spacing:.07em;white-space:nowrap;}
+.regions button:hover,.shelf button:hover,.reading button:hover {color:#a33424;}
+.regions button[aria-pressed=true],.shelf button[aria-pressed=true] {
+  color:#fff4dc;background:#a63724;box-shadow:inset 0 0 0 1px #a23b29,inset 0 0 0 2px #ffe4ca99;
+  border-radius:3px 2px 4px 2px;
+}
+.itinerary {display:flex;flex-direction:column;flex:auto;min-height:0;padding:.95em 0 0;}
+.itinerary .district h3 {font-size:2.34em;}
+.itinerary .verse {margin:.35em 0 .9em;}
+.town-line {display:flex;border-bottom:1px dashed #77563678;min-width:0;}
+.town-line button {border:none;padding:0;letter-spacing:0;gap:.23em;}
+.town-line b {min-width:2.65em;font-size:1em;}
+.town-line .inspect {width:1.9em;flex:none;justify-content:center;color:#825e41;}
+.inspect svg {width:1.04em;height:1.04em;}
+.town-line [data-stop] {flex:1;}
+.town-line [data-stop] span {font-size:.82em;}
+.library .register {overflow-y:auto;touch-action:pan-y;scrollbar-width:thin;}
+.library .register h3 {font-weight:400;font-size:1.44em;margin:.22em 0 .66em;}
+.shelf {display:flex;flex-wrap:wrap;gap:.28em;}
+.shelf button {font-size:.87em;padding:.3em .5em;border:1px solid #69432355;}
+.reading {margin-top:1em;line-height:1.77;word-break:keep-all;}
+.reading small {color:var(--red);}
+.reading p {font-size:.92em;margin:.45em 0;}
+.reading button {font-size:.87em;border-bottom:1px solid #6d4b2b;padding-inline:.5em;}
+@media (max-height:579px) and (min-aspect-ratio:1/1) {
+  .itinerary .verse,.itinerary .district,.itinerary .atlas-hint {display:none;}
+  .itinerary {padding:.27em 0 0;}
+  .regions {padding-bottom:.21em;}
+  .town-line button {min-height:2.33em;}
+  .map-tools button {min-height:2.6em;}
+  .folio:not(.detail) .register {margin:.64em 0 0;padding-left:6%;}
+  .reader {top:.64em;}
+  .index-map {width:44px;}
+}
+@media (max-aspect-ratio:1/1),(max-width:650px) and (min-height:520px) {
+  #mapDialog {--book:min(92vw,74dvh);--height:min(92dvh,201vw);--type:clamp(12px,min(3.64vw,1.96dvh),19px);}
+  .folio {padding:5% 5.2% 7%;}
+  .folio:not(.detail) .map-content {grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) min(43%,21.8em);}
+  .folio.wide .map-content {grid-template-rows:1fr;}
+  .folio:not(.detail) .register {margin:0;padding:.45em 5.8% 0;display:flex;}
+  .reader {top:.64em;}
+  .regions {padding:0;border:none;font-size:1em;}
+  .regions button {min-height:2.23em;}
+  .itinerary {padding-top:.35em;}
+  .itinerary .verse,.itinerary .district,.itinerary .atlas-hint {display:none;}
+  .town-line button {min-height:2.27em;}
+  .town-line .inspect {width:2.52em;justify-content:center;}
+  .town-line [data-stop] span {font-size:.92em;}
+  .town-line b {min-width:3em;}
+  .map-head h2 {font-size:2.25em;}
+  .tabs button {padding:.3em .48em;font-size:.98em;}
+  .map-head .close {width:2.2em;}
+  .map-tools {bottom:.58em;}
+  .map-tools button {min-height:2.82em;}
+  .town-ring span {font-size:.94em;}
+  .library .register h3 {display:none;}
+  .shelf {justify-content:center;margin:.35em 0;}
+  .reading {margin-top:.25em;font-size:.98em;}
+  .index-map {width:51px;}
+}
+@media (max-width:355px) {
+  .map-head h2 {font-size:1.96em;}
+  .tabs button {font-size:.96em;padding-inline:.38em;}
+  .regions button {min-height:2em;}
+}
+
+@media (max-height:610px) and (max-aspect-ratio:1/1) {
+  .folio:not(.detail,.wide) .map-content {grid-template-rows:minmax(0,1fr) 46%;}
+  .town-line button {min-height:2.2em;}
+}
