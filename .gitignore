@@ -1,0 +1,7 @@
+node_modules/
+dist/
+Hanyang.html
+*.zip
+.env
+.env.*
+.DS_Store

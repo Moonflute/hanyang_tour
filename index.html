@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f1e5">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect x='4' y='4' width='56' height='56' fill='%23ac3924' rx='5'/%3E%3Ctext x='32' y='46' font-size='42' font-family='serif' text-anchor='middle' fill='white'%3E漢%3C/text%3E%3C/svg%3E">
+<title>한양유람 · 수묵화 속을 걷다</title>
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.25"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.25 4.25l2.1 2.1m11.3 11.3 2.1 2.1M19.75 4.25l-2.1 2.1m-11.3 11.3-2.1 2.1"/></symbol>
+    <symbol id="sunset" viewBox="0 0 24 24"><path d="M2 16h20M5 19h14M9 22h6M6 16a6 6 0 1 1 12 0M12 3v3M3.5 7l2.2 2.2M20.5 7l-2.2 2.2M2 12l1.7.5m18.3-.5-1.7.5"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M21 14A9.3 9.3 0 1 1 10 3a7.87 7.87 0 0 0 11 11ZM17 2v6m-3-3h6"/></symbol>
+    <symbol id="rain" viewBox="0 0 24 24"><path d="M5 14.5a4 4 0 0 1 .4-7.9A6.2 6.2 0 0 1 17.5 8a3.6 3.6 0 0 1 1.3 7M9 13l-2 5m6.5-4.7-3 8.1m7-8.1-2 5.1"/></symbol>
+    <symbol id="fog" viewBox="0 0 24 24"><path d="M4 10a3.2 3.2 0 0 1 3.4-3.8 5.1 5.1 0 0 1 9.8 1.3A3.6 3.6 0 0 1 21 10M2 13h16M6 17h16M2 21h15"/></symbol>
+    <symbol id="clear" viewBox="0 0 24 24"><path d="M2 12h11a4 4 0 1 0-4-4M4 16h14a3 3 0 1 1-3 3M2 8h3"/></symbol>
+    <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8.6a5 5 0 0 1 0 6.8M19 5.5a9.1 9.1 0 0 1 0 13"/></symbol>
+    <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9.6l5 5m0-5-5 5"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/></symbol>
+    <symbol id="bars" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5.2-8 12-8 12S4 15.2 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.65"/></symbol>
+    <symbol id="map" viewBox="0 0 24 24"><path d="M2 5.2 8.5 3l7 2.2L22 3v15.65L15.5 21l-7-2.35L2 21ZM8.5 3v15.65m7-13.45V21"/></symbol>
+    <symbol id="mouse" viewBox="0 0 24 24"><rect x="5" y="1.6" width="14" height="20.8" rx="7"/><path d="M12 6v4"/></symbol>
+    <symbol id="walk" viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="m5 13 1.5-4L12 7l3.5 5 4.5 1m-8-6-1 7 4 3 1 5M10.5 14l-1 4-4 4"/></symbol>
+    <symbol id="home" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 6M3.5 4v6h6"/></symbol>
+  </defs>
+</svg>
+<main id="simulation">
+  <canvas id="view" aria-label="조선 한양의 거리를 걷는 일인칭 수묵화" tabindex="0"></canvas>
+  <canvas id="breeze" aria-hidden="true"></canvas>
+  <div id="hud" class="hud">
+    <header>
+      <h1>한양유람<span class="seal" aria-hidden="true">漢陽</span></h1>
+      <div class="where"><svg><use href="#pin"/></svg><span id="location">버들냇가</span></div>
+    </header>
+    <nav aria-label="화면 설정">
+      <button class="round" id="skyButton" aria-label="시간과 날씨" title="시간과 날씨 (T)" aria-haspopup="dialog"><svg><use href="#sunset"/></svg><span>풍경</span></button>
+      <button class="round" id="sound" aria-label="소리 켜기" aria-pressed="false" title="소리 켜기"><svg><use href="#mute"/></svg></button>
+      <button class="round" id="full" aria-label="전체 화면" title="전체 화면 (F)"><svg><use href="#expand"/></svg></button>
+      <button class="round" id="menu" aria-label="메뉴" title="메뉴 (Esc)" aria-haspopup="dialog"><svg><use href="#bars"/></svg></button>
+    </nav>
+    <div id="compass" aria-hidden="true">
+      <svg viewBox="-55 -55 110 110">
+        <circle r="36" fill="#faf7eb" fill-opacity=".54" stroke="none"/>
+        <path d="M-36 4A36 36 0 1 1-5 36 A36 36 0 0 1-36 2" stroke-width=".9"/>
+        <path d="M-35 17Q-48-18-14-35Q-45-18-35 17 M34 16Q17 44-14 35Q17 46 34 16" fill="currentColor" stroke="none"/>
+        <circle r="31" stroke-width="3.8" stroke-dasharray=".5 5.59" opacity=".68"/>
+        <path d="M0-35v6 M35 0h-6 M0 35v-6 M-35 0h6" stroke-width="1.7"/>
+        <g id="needle" stroke="none">
+          <text x="0" y="-40" fill="#982d1f">북</text><text x="45" y="4.5">동</text>
+          <text x="0" y="49">남</text><text x="-45" y="4.5">서</text>
+          <path d="m0-26 6 26h-12Z" fill="#b13725"/><path d="M0 26 6 0h-12Z" fill="#292821"/>
+          <path d="M0-26 0 26-6 0Z" fill="#fff" opacity=".22"/>
+          <circle r="3.6" fill="#f8f2de" stroke="#373026" stroke-width="1.25"/>
+        </g>
+      </svg>
+    </div>
+    <div id="guide">
+      <span><i class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></i>이동</span>
+      <span><svg><use href="#mouse"/></svg>드래그로 시점 이동</span>
+      <span><kbd>Shift</kbd>달리기</span>
+    </div>
+    <div id="touchGuide">화면을 드래그해 둘러보세요</div>
+    <button id="atlas" aria-label="지도 열기" title="지도 (M)" aria-haspopup="dialog"><svg><use href="#map"/></svg><span>지도</span><kbd>M</kbd></button>
+    <div id="joystick" aria-label="이동 조이스틱"><span><svg><use href="#walk"/></svg></span></div>
+  </div>
+  <div id="splash" role="status"><div class="splashTitle">한양유람<span class="seal">漢陽</span></div><div class="loadBar"></div><p>풍경을 그리는 중</p></div>
+</main>
+<dialog id="skyDialog" aria-labelledby="skyTitle">
+  <button class="close" aria-label="풍경 설정 닫기"><svg><use href="#close"/></svg></button>
+  <h2 id="skyTitle">시간과 날씨</h2>
+  <section aria-label="시간대" class="scenes">
+    <button data-hour="day"><svg><use href="#sun"/></svg>한낮</button>
+    <button data-hour="dusk"><svg><use href="#sunset"/></svg>노을</button>
+    <button data-hour="night"><svg><use href="#moon"/></svg>달밤</button>
+  </section>
+  <section aria-label="날씨" class="scenes">
+    <button data-sky="clear"><svg><use href="#clear"/></svg>맑음</button>
+    <button data-sky="rain"><svg><use href="#rain"/></svg>비</button>
+    <button data-sky="fog"><svg><use href="#fog"/></svg>안개</button>
+  </section>
+  <label class="autoTime"><input type="checkbox" id="autoTime">시간이 흐르도록<span>한 바퀴 4분</span></label>
+</dialog>
+<dialog id="mapDialog" aria-labelledby="mapTitle">
+  <button class="close" aria-label="지도 닫기"><svg><use href="#close"/></svg></button>
+  <h2 id="mapTitle">한양 지도</h2>
+  <div class="mapPlane">
+    <svg class="mapDrawing" viewBox="0 0 140 187" aria-hidden="true">
+      <path fill="#a8c1c0" stroke="#8a9b96" d="M8 49Q40 50 67 49T132 49V71Q97 70 74 71T8 71Z"/>
+      <path d="M10 55h10m-7 3h8m21 7h17m-13-3h10m24-5h12m-8-3h7m21 7h15m-13 3h7" stroke="#f6f2e7" stroke-width=".64"/>
+      <g id="mapBuildings"></g><g id="mapBridges"></g><g id="mapTrees"></g>
+      <g id="you"><circle r="2.55" stroke="#fff9ec" stroke-width=".68" fill="#ae3722"/><path d="M0-6.1 1.9-3.4Q0-4.2-1.9-3.4Z" fill="#ae3722" stroke="none"/></g>
+    </svg>
+    <div id="destinations"></div>
+  </div>
+  <p class="caption">지명을 선택하면 그곳으로 이동합니다.</p>
+</dialog>
+<dialog id="menuDialog" aria-labelledby="menuTitle">
+  <button class="close" aria-label="메뉴 닫기"><svg><use href="#close"/></svg></button>
+  <h2 id="menuTitle">산책 설정</h2>
+  <div class="sliders">
+    <label>시점 감도<input id="sensitivity" type="range" min=".4" max="2" step=".1" value="1"></label>
+    <label>먹 번짐<input id="wash" type="range" min="0" max="1.2" step=".1" value="1"></label>
+    <label>걸음 흔들림<input id="bob" type="checkbox" checked></label>
+  </div>
+  <div class="desktopHelp">
+    <p><b>걷기</b><span>W A S D · 방향키</span></p>
+    <p><b>둘러보기</b><span>마우스 드래그 · Q E</span></p>
+    <p><b>마우스 고정 / 해제</b><span>더블 클릭 / Esc</span></p>
+    <p><b>지도 · 풍경 · 화면 표시</b><span>M · T · H</span></p>
+  </div>
+  <div class="touchHelp">왼쪽 원을 밀어 걷고 화면을 드래그해 둘러보세요. 원 밖까지 밀면 달릴 수 있습니다.</div>
+  <button class="restart" id="reset"><svg><use href="#home"/></svg>출발점으로 돌아가기</button>
+</dialog>
+<script type="module" src="./src/main.js"></script>
+</body></html>

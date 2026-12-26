@@ -1,0 +1,346 @@
+// Render pigment and depth, then set down outlines, washes and the dry paper grain.
+import * as THREE from 'three';
+import { surfaceLighting, atmosphere, lightField } from './lighting.js';
+import { river } from './places.js';
+import { InkTime } from './ink-time.js';
+
+const inkVertex = `
+  attribute vec4 tint;
+  varying vec2 st;
+  varying vec4 pigment;
+  varying vec3 world;
+  void main() {
+    st = uv;
+    pigment = tint;
+    vec4 p = modelMatrix * vec4(position,1.);
+    world = p.xyz;
+    gl_Position = projectionMatrix * viewMatrix * p;
+  }
+`;
+const inkFragment = `
+  ${surfaceLighting}
+  uniform sampler2D atlas;
+  uniform sampler2D paper;
+  varying vec2 st;
+  varying vec4 pigment;
+  varying vec3 world;
+  void main() {
+    if(world.y<clipLevel)discard;
+    if(pigment.a<.001){
+      if(clipLevel>-2.)discard;
+      // Use a dark teal key so bilinear samples across the bank read as ink.
+      gl_FragColor=vec4(0.,.196,.2,clamp(1.-length(cameraPosition-world)/100.,.01,1.));
+      return;
+    }
+    vec2 coords=st;
+    if(gl_FrontFacing && st.x>.5 && st.y>.5 && st.y<.75){
+      coords.x=(floor(st.x*16.)+1.-fract(st.x*16.))/16.;
+    }
+    vec4 paint = texture2D(atlas, coords);
+    #ifdef SHADOW
+      if(abs(world.z+36.)<5.)discard;
+      gl_FragColor=vec4(mix(pigment.rgb,vec3(.07,.095,.13),mood.y),paint.a*pigment.a);
+    #else
+      if(paint.a < .44) discard;
+      float d = length(cameraPosition-world);
+      vec3 color = paint.rgb * pigment.rgb;
+      // The differing scales of wet and dry pigment stay registered to the object.
+      vec2 uv = world.xz + world.y*vec2(.381,1.03);
+      vec4 pool = texture2D(paper,uv*.24);
+      vec4 dry = texture2D(paper,uv*1.1);
+      float density = (pool.x-.5)*.40+(dry.x-.5)*.21+(pool.y-.5)*.20+(dry.a-.5)*.11;
+      color += density*(.34+1.1*color*(1.-color));
+      color += (1.-smoothstep(.39,.54,paint.a))*.14;
+      gl_FragColor = vec4(illuminate(color,world,st),clamp(1.-d/100.,.01,1.));
+    #endif
+  }
+`;
+const finish = `
+  varying vec2 st;
+  uniform sampler2D scene, paper, mountains, inkTime;
+  uniform float strength;
+  uniform vec2 resolution;
+  uniform mat3 viewBasis;
+  uniform float tanHalfFov, aspect, journey, motion, turn, intro;
+  const vec3 sheet = vec3(.978,.962,.908);
+  const vec3 soot = vec3(.070,.074,.073);
+  const float PI = 3.14159265;
+  float grey(vec3 c){return dot(c,vec3(.296,.587,.117));}
+  ${atmosphere}
+  void main() {
+    vec2 px=1./resolution;
+    vec2 pos=(st*2.-1.)*tanHalfFov*vec2(aspect,1.);
+    vec3 ray=normalize(viewBasis * vec3(pos,-1.));
+    float angle=atan(ray.x,-ray.z);
+    vec2 page=st*resolution/1024.;
+    vec4 pulp=texture2D(paper,page);
+    vec4 fibers=texture2D(paper,page*2.37+vec2(.3,.6));
+    vec2 ragged = vec2(pulp.g+fibers.r,pulp.a+fibers.g)-1.;
+    vec2 p=st+ragged*px*2.3;
+    vec4 sample0=texture2D(scene,p);
+    float d=(1.-sample0.a)*100.;
+    vec3 color;
+    float edge=0.;
+    bool air=sample0.a<.004;
+    bool stream=sample0.r<.011 && abs(sample0.g-.196)<.016 && abs(sample0.b-.2)<.016;
+    if(stream){
+      color=water(ray,p,pulp,d);
+    }else if(air){
+      color=sky(ray,angle,pulp);
+    }else{
+      vec2 spread=px*(.93+pulp.r*.6);
+      vec3 l=texture2D(scene,p-vec2(spread.x,0.)).rgb;
+      vec3 r=texture2D(scene,p+vec2(spread.x,0.)).rgb;
+      vec3 b=texture2D(scene,p-vec2(0.,spread.y)).rgb;
+      vec3 t=texture2D(scene,p+vec2(0.,spread.y)).rgb;
+      vec3 avg=(l+r+b+t)*.25;
+      float line=grey(avg)-grey(sample0.rgb);
+      edge=smoothstep(.029,.23,line+.09*abs(grey(l-r))+.09*abs(grey(t-b)));
+      color=mix(sample0.rgb,avg,.13);
+      color=mix(color,soot,edge*(.54+pulp.g*.44));
+      float tone=grey(color);
+      float red=smoothstep(.16,.37,color.r-color.g);
+      float shift=max(mood.x,mood.y);
+      color=mix(vec3(tone),color,mix(.41+red*.54,1.,shift))+vec3(.014,.008,-.002)*(1.-shift);
+      color=mix((color-.55)*1.13+.51,color,mood.y*.92+mood.x*.38);
+      if(mood.z>.01 && ray.y<-.011){
+        float groundDist=-eye.y/ray.y;
+        float road=1.-smoothstep(.19,.44,abs(d-groundDist));
+        if(road>.01){
+          vec2 floorPos=eye.xz+groundDist*ray.xz;
+          vec4 wet=texture2D(paper,floorPos*.117);
+          float pool=smoothstep(.36,.568,wet.r+.113*wet.g);
+          vec3 sheen=mix(mistColor(),vec3(1.,.692,.325),smoothstep(.13,.42,color.r-color.b));
+          color=mix(color*.748,sheen,.23*pool*(.58+wet.g));
+          color+=vec3(.26)*mood.z*pool*rings(floorPos*1.34)*road;
+          color=mix(sample0.rgb,color,road*mood.z);
+        }
+      }
+      color=clamp(color,soot*(1.-mood.y*.66),sheet);
+      color=mix(color,mistColor(),fogFactor(d,.5-pulp.x));
+    }
+    // Brush marks span the horizon in world directions, never covering the
+    // foreground. Further strokes catch up with the walker after a turn or stop.
+    float farField=smoothstep(8.,air?42.:27.,d);
+    vec2 projected=ray.xz*(.27+ray.y*.45);
+    vec4 wash=texture2D(paper,projected*2.33+ray.y*vec2(.23,.95));
+    vec4 bands=texture2D(paper,vec2(ray.x-ray.z*.5,ray.y*2.3)+wash.r*.058);
+    float wave=sin(dot(ray.xz,vec2(6.3,3.5))-journey*.68+d*.062+wash.r*1.7);
+    float unevenness=(wash.r-.5)*1.14+(bands.a-.5)*.83+(pulp.g-.5)*.14;
+    float fresh=1.-texture2D(inkTime,vec2(angle/(2.*PI)+.5,.5)).r;
+    float sweep=motion*(.53+.273*wave)+turn*.28;
+    sweep=max(sweep, strength*1.29*fresh);
+    float wet=.982-abs(sweep)+unevenness-intro*(1.37+.23*ray.x);
+    float fill=smoothstep(.02,.58,wet);
+    float outline=smoothstep(-.33,.05,wet);
+    float bleed=smoothstep(-.06,.09,wet)*(1.-smoothstep(.09,.21,wet));
+    vec3 drawn=mix(mistColor(),color,.11+.13*outline+fill*.76);
+    drawn-=outline*(1.-fill)*edge*.12+bleed*(mistColor()-color)*.27;
+    color=mix(color,drawn,farField);
+    // Cold black ink and warm, slightly mottled hanji.
+    float v=grey(color);
+    color+=vec3(.009,.004,-.013)*(1.-v);
+    color+=(pulp.z-.5)*.047+(pulp.g-.5)*.042+(fibers.a-.5)*.023+(pulp.r-.5)*.065;
+    color*=1.-.053*pow(length(st-.5)*1.43,2.);
+    gl_FragColor=vec4(color,1.);
+  }
+`;
+
+export class Painting {
+  constructor(canvas, art) {
+    const renderer = (this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      alpha: false,
+      antialias: false,
+      powerPreference: 'high-performance'
+    }));
+    const { atlas, panorama, paper } = art;
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(57, 1, 0.042, 105);
+    this.camera.rotation.order = 'YXZ';
+    this.lamps = [];
+    const mood = {
+      value: new THREE.Vector4()
+    };
+    const options = {
+      uniforms: {
+        atlas: {
+          value: atlas
+        },
+        paper: {
+          value: paper
+        },
+        mood,
+        lights: {
+          value: null
+        },
+        clipLevel: {
+          value: -5
+        }
+      },
+      vertexShader: inkVertex,
+      fragmentShader: inkFragment,
+      side: THREE.DoubleSide
+    };
+    this.ink = new THREE.ShaderMaterial(options);
+    this.shade = new THREE.ShaderMaterial({
+      ...options,
+      defines: {
+        SHADOW: 1
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.SrcAlphaFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.ZeroFactor,
+      blendDstAlpha: THREE.OneFactor
+    });
+    this.shade.forceSinglePass = true;
+    const target = (this.target = new THREE.WebGLRenderTarget(4, 4));
+    this.mirror = new THREE.WebGLRenderTarget(4, 4);
+    this.reflected = this.camera.clone();
+    this.frustum = new THREE.Frustum();
+    this.viewProjection = new THREE.Matrix4();
+    this.waterBounds = new THREE.Box3(
+      new THREE.Vector3(-80, river.level, river.z - river.half - 0.04),
+      new THREE.Vector3(80, river.level, river.z + river.half + 0.04)
+    );
+    this.pass = new THREE.Scene();
+    this.lens = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 2);
+    this.inkTime = new InkTime();
+    this.settings = {
+      eye: {
+        value: this.camera.position
+      },
+      mood,
+      clockTime: {
+        value: 0
+      },
+      reflection: {
+        value: this.mirror.texture
+      },
+      inkTime: {
+        value: this.inkTime.texture
+      },
+      strength: {
+        value: 1
+      },
+      scene: {
+        value: target.texture
+      },
+      paper: {
+        value: paper
+      },
+      mountains: {
+        value: panorama
+      },
+      viewBasis: {
+        value: new THREE.Matrix3()
+      },
+      resolution: {
+        value: new THREE.Vector2()
+      },
+      tanHalfFov: {
+        value: 1
+      },
+      aspect: {
+        value: 1
+      },
+      journey: {
+        value: 0
+      },
+      motion: {
+        value: 0
+      },
+      turn: {
+        value: 0
+      },
+      intro: {
+        value: 1
+      }
+    };
+    const material = new THREE.ShaderMaterial({
+      uniforms: this.settings,
+      depthTest: false,
+      depthWrite: false,
+      vertexShader: 'varying vec2 st; void main(){ st=uv; gl_Position=vec4(position.xy,0.,1.); }',
+      fragmentShader: finish
+    });
+    this.pass.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+    renderer.setClearColor(16777215, 0);
+    this.resize();
+  }
+  add(batch, shadow = false) {
+    if (!batch.positions.length) return;
+    if (batch.lamps) {
+      this.lamps.push(...batch.lamps);
+    }
+    const mesh = new THREE.Mesh(batch.geometry(), shadow ? this.shade : this.ink);
+    this.scene.add(mesh);
+    return mesh;
+  }
+  resize(quality = 1) {
+    const screenWidth = innerWidth;
+    const screenHeight = innerHeight;
+    const aspect = screenWidth / screenHeight;
+    const scale =
+      quality * Math.min(devicePixelRatio, 1.65, Math.sqrt(2400000 / (screenWidth * screenHeight)));
+    const width = Math.round(screenWidth * scale);
+    const height = Math.round(screenHeight * scale);
+    this.camera.aspect = aspect;
+    this.camera.fov = aspect < 1 ? 70 : 57;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(width, height, false);
+    this.target.setSize(width, height);
+    this.mirror.setSize(Math.max(2, Math.round(width * 0.44)), Math.max(2, Math.round(height * 0.44)));
+    this.settings.tanHalfFov.value = Math.tan((this.camera.fov * Math.PI) / 360);
+    this.settings.aspect.value = aspect;
+    this.settings.resolution.value.set(width, height);
+  }
+  prepare() {
+    this.ink.uniforms.lights.value = lightField(this.lamps);
+    for (const e of this.scene.children) {
+      const t = e.geometry;
+      if (!t.boundingBox) {
+        t.computeBoundingBox();
+      }
+    }
+  }
+  render(state, onlyRipples = false) {
+    const uniforms = this.settings;
+    this.camera.updateMatrixWorld();
+    uniforms.viewBasis.value.setFromMatrix4(this.camera.matrixWorld);
+    for (const r of ['motion', 'turn', 'journey', 'intro', 'strength']) uniforms[r].value = state[r];
+    uniforms.clockTime.value = state.time;
+    if (!onlyRipples) {
+      const r = this.camera;
+      const s = r.position;
+      uniforms.mood.value.set(state.dusk, state.night, state.rain, state.fog);
+      const a = state.fog > 0.8 ? 39 : 62;
+      for (const o of this.scene.children) {
+        const l = o.geometry.boundingBox;
+        const c = o.position.y < 0 ? o.position.distanceTo(s) : l.distanceToPoint(s);
+        o.visible = c < a;
+      }
+      this.frustum.setFromProjectionMatrix(
+        this.viewProjection.multiplyMatrices(r.projectionMatrix, r.matrixWorldInverse)
+      );
+      this.showRiver = Math.abs(s.z - river.z) < 19.4 && this.frustum.intersectsBox(this.waterBounds);
+      if (this.showRiver) {
+        const o = this.reflected;
+        o.copy(r);
+        o.position.y = 2 * river.level - s.y;
+        o.rotation.x = -r.rotation.x;
+        this.ink.uniforms.clipLevel.value = river.level + 0.001;
+        this.renderer.setRenderTarget(this.mirror);
+        this.renderer.render(this.scene, o);
+        this.ink.uniforms.clipLevel.value = -5;
+      }
+      this.renderer.setRenderTarget(this.target);
+      this.renderer.render(this.scene, r);
+    }
+    this.renderer.setRenderTarget(null);
+    this.renderer.render(this.pass, this.lens);
+  }
+}

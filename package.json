@@ -1,0 +1,20 @@
+{
+  "name": "hanyang-ink-walk",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test scripts/check.mjs",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "offline": "npm run build && node scripts/offline.mjs"
+  },
+  "engines": { "node": "^20.19.0 || >=22.12.0" },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "vite": "7.2.2"
+  }
+}

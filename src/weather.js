@@ -1,0 +1,112 @@
+// The automatic day lasts four minutes. Weather and time can also be set independently.
+
+const durations = {
+  day: 89,
+  dusk: 58,
+  night: 93
+};
+const following = {
+  day: 'dusk',
+  dusk: 'night',
+  night: 'day'
+};
+const storageKey = 'hanyang-sky-1';
+const icons = {
+  day: 'sun',
+  dusk: 'sunset',
+  night: 'moon',
+  rain: 'rain',
+  fog: 'fog'
+};
+const labels = {
+  day: '한낮',
+  dusk: '노을',
+  night: '달밤',
+  clear: '맑음',
+  rain: '비',
+  fog: '안개'
+};
+const smooth = (i) => i * i * (3 - 2 * i);
+
+export function weather(state, refresh, reduce) {
+  let hour = 'dusk';
+  let sky = 'clear';
+  let flow = false;
+  let elapsed = 0;
+  try {
+    const E = JSON.parse(localStorage.getItem(storageKey));
+    if (E && Object.hasOwn(durations, E.hour) && ['clear', 'rain', 'fog'].includes(E.sky)) {
+      hour = E.hour;
+      sky = E.sky;
+      flow = !!E.flow;
+    }
+  } catch {}
+  const buttons = [...document.querySelectorAll('.scenes button')];
+  const toggle = document.querySelector('#autoTime');
+  const control = document.querySelector('#skyButton');
+  const target = () => [+(hour === 'dusk'), +(hour === 'night'), +(sky === 'rain'), +(sky === 'fog')];
+  const names = ['dusk', 'night', 'rain', 'fog'];
+  let from = target();
+  let to = target();
+  let change = 1;
+  let duration = 1;
+  function display() {
+    for (const E of buttons) E.setAttribute('aria-pressed', E.dataset.hour === hour || E.dataset.sky === sky);
+    toggle.checked = flow;
+    control.querySelector('use').setAttribute('href', '#' + icons[sky === 'clear' ? hour : sky]);
+    control.title = labels[hour] + ' \xB7 ' + labels[sky] + ' (T)';
+    control.setAttribute('aria-label', '시간과 날씨, ' + labels[hour] + ', ' + labels[sky]);
+    document.body.dataset.hour = hour;
+    document.body.dataset.sky = sky;
+  }
+  function adjust(auto = false) {
+    from = names.map((y) => state[y]);
+    to = target();
+    change = 0;
+    duration = reduce ? 0.01 : auto ? 11 : 1.25;
+    display();
+    refresh();
+    try {
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          hour,
+          sky,
+          flow
+        })
+      );
+    } catch {}
+  }
+  for (const E of buttons)
+    E.onclick = () => {
+      if (E.dataset.hour) {
+        hour = E.dataset.hour;
+        flow = false;
+        elapsed = 0;
+      } else {
+        sky = E.dataset.sky;
+      }
+      adjust();
+    };
+  toggle.onchange = () => {
+    flow = toggle.checked;
+    elapsed = 0;
+    adjust();
+  };
+  display();
+  names.forEach((E, y) => (state[E] = to[y]));
+  return {
+    update(dt) {
+      if (flow && (elapsed += dt) >= durations[hour]) {
+        elapsed -= durations[hour];
+        hour = following[hour];
+        adjust(true);
+      }
+      if (change >= 1) return false;
+      change = Math.min(1, change + dt / duration);
+      const ratio = smooth(change);
+      names.forEach((v, b) => (state[v] = from[b] + (to[b] - from[b]) * ratio));
+      return true;
+    }
+  };
+}

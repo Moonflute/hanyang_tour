@@ -1,0 +1,178 @@
+// Initialize the scene and advance movement, ink and weather in the animation loop.
+import { Painting } from './renderer.js';
+import { loadArt } from './art.js';
+import { createTown, walk } from './town.js';
+import { start, elevation } from './places.js';
+import { Ambience } from './audio.js';
+import { controls } from './ui.js';
+import { weather } from './weather.js';
+import { breeze } from './breeze.js';
+
+async function init() {
+  const scene = new Painting(document.querySelector('#view'), await loadArt());
+  const town = createTown(scene);
+  scene.prepare();
+  const player = {
+    ...start
+  };
+  const state = {
+    journey: 0,
+    motion: 0,
+    turn: 0,
+    intro: 0.86,
+    strength: 1,
+    time: 0
+  };
+  const ambience = new Ambience(state, player);
+  let dirty = true;
+  let restart = false;
+  const refresh = (reset) => {
+    dirty = true;
+    restart = restart || !!reset;
+  };
+  const ui = controls(town, player, ambience, refresh);
+  const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if (reduce) {
+    state.intro = 0;
+  }
+  const sky = weather(state, refresh, reduce);
+  const wind = breeze(scene.camera, town, reduce, state, scene.lamps);
+  let previous = performance.now();
+  let steps = 0;
+  let stride = 0;
+  let move = 0;
+  let spin = 0;
+  let quality = 1;
+  let still = 0;
+  let lastRipple = 0;
+  let slowFrames = 0;
+  const gl = scene.renderer.getContext();
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const soft = info && /SwiftShader|llvmpipe|software/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+  if (soft) {
+    scene.ink.uniforms.atlas.value.anisotropy = 1;
+  }
+  const resolution = (factor) => {
+    quality = factor;
+    scene.resize(quality);
+  };
+  window.addEventListener('resize', () => {
+    resolution(quality);
+    refresh();
+  });
+  function draw() {
+    const bob = ui.settings.bob ? Math.sin(steps * 2) * stride * 0.021 : 0;
+    scene.camera.position.set(player.x, 1.605 + bob + elevation(player), player.z);
+    scene.camera.rotation.set(player.pitch, -player.yaw, 0);
+    for (const figure of town.figures)
+      figure.rotation.y = Math.atan2(player.x - figure.position.x, player.z - figure.position.z);
+    scene.render(state);
+    wind(performance.now(), true);
+  }
+  function frame(now) {
+    const elapsed = Math.max(0.001, (now - previous) * 0.001);
+    const dt = Math.min(0.225, elapsed);
+    previous = now;
+    requestAnimationFrame(frame);
+    if (ui.paused) return;
+    if (!reduce) {
+      state.time += Math.min(elapsed, 0.35);
+    }
+    const shifting = sky.update(Math.min(elapsed, 0.4));
+    if (
+      !dirty &&
+      !shifting &&
+      !ui.active &&
+      !scene.inkTime.drying &&
+      !state.intro &&
+      !move &&
+      !spin &&
+      !stride &&
+      quality === 1
+    ) {
+      if (!soft && !reduce && (scene.showRiver || state.rain > 0.01) && now - lastRipple > 48) {
+        scene.render(state, true);
+        lastRipple = now;
+      }
+      wind(now);
+      return;
+    }
+    const { dx, dz, turn } = ui.read(dt);
+    const x = player.x;
+    const z = player.z;
+    walk(player, dx, dz, town.blocks);
+    ambience.update();
+    const distance = Math.hypot(player.x - x, player.z - z);
+    const walking = distance > 0.0003;
+    const acting = walking || Math.abs(turn) > 0.000001;
+    if (restart) {
+      state.intro = reduce ? 0 : 0.93;
+      move = spin = stride = 0;
+      restart = false;
+    }
+    if (acting || dirty || shifting) {
+      still = 0;
+    } else {
+      still += elapsed;
+    }
+    if (soft) {
+      if ((acting || shifting || state.intro > 0.12) && quality === 1) {
+        resolution(Math.min(0.67, Math.sqrt(208000 / (innerHeight * innerWidth))));
+      } else {
+        if (still > 1.65 && quality < 1) {
+          resolution(1);
+        }
+      }
+    } else {
+      if (acting && quality === 1) {
+        slowFrames = elapsed > 0.035 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
+        if (slowFrames >= 6) {
+          resolution(0.7);
+        }
+      }
+      if (still > 0.77) {
+        slowFrames = 0;
+        if (quality < 1) {
+          resolution(1);
+        }
+      }
+    }
+    const approach = (value, target, rate) => {
+      const next = target + (value - target) * Math.exp(-rate * Math.min(elapsed, 0.22));
+      return Math.abs(next - target) < 0.009 ? target : next;
+    };
+    const intensity = ui.settings.wash;
+    move = approach(move, Math.min(1, (distance / dt) * 0.475), walking ? 2.63 : 1.52);
+    spin = approach(spin, Math.min(1, Math.abs(turn / dt) * 0.74), turn ? 4.61 : 1.66);
+    stride = approach(stride, walking ? 1 : 0, 9);
+    steps += distance * 3.41;
+    if (steps > Math.PI) {
+      steps -= Math.PI;
+      ambience.step();
+    }
+    scene.inkTime.update(scene.camera, player, Math.min(0.36, elapsed));
+    state.strength = intensity;
+    state.journey += distance + Math.abs(turn) * 1.32;
+    state.motion = move * intensity;
+    state.turn = spin * intensity * (1 - move * 0.68);
+    state.intro = Math.max(0, state.intro - Math.min(elapsed, 0.22) * 0.48);
+    ui.update(acting || move > 0.186);
+    draw();
+    dirty = false;
+  }
+  if (import.meta.env.DEV) window.debug = { scene, town, player, draw, state, refresh, ui, soft };
+  if (soft) {
+    state.intro = 0;
+  }
+  scene.inkTime.update(scene.camera, player, 0);
+  ui.update(false);
+  draw();
+  document.querySelector('#splash').classList.add('ready');
+  requestAnimationFrame(frame);
+}
+init().catch((i) => {
+  console.error(i);
+  document.querySelector('.loadBar').hidden = true;
+  document.querySelector('#splash p').textContent =
+    '풍경을 불러오지 못했습니다. WebGL 2를 지원하는 브라우저에서 다시 열어 주세요.';
+});
