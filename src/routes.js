@@ -1,8 +1,8 @@
 // Find a quiet walking route on demand. Coordinates and the 29.4 cm
 // clearance come from walk(), so a path never crosses a wall or the river.
 const cell = 0.25;
-const margin = 0.308;
-function clearSegment(a, b, blocks) {
+const clearance = 0.308;
+export function clearSegment(a, b, blocks, margin = clearance) {
   const dx = b.x - a.x || 1e-8,
     dz = b.z - a.z || 1e-8;
   for (const [l, t, r, u] of blocks) {
@@ -16,6 +16,7 @@ function clearSegment(a, b, blocks) {
   return true;
 }
 export function routeFinder(town, start) {
+  const margin = clearance;
   const [left, top, right, bottom] = town.mapBounds;
   const w = Math.ceil((right - left) / cell) + 1,
     h = Math.ceil((bottom - top) / cell) + 1;

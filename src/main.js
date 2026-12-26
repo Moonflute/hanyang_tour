@@ -2,6 +2,7 @@
 import { Painting } from './renderer.js';
 import { loadArt } from './art.js';
 import { hasTrail, hammerFalls } from './world/trails.js';
+import { greet } from './encounters.js';
 import { residents } from './world/actors.js';
 import { createStop } from './world/visits.js';
 import { byId, provinces } from './world/gazetteer.js';
@@ -37,6 +38,7 @@ async function init() {
       : null;
   const districtLink = () => {
     const [id, here] = location.hash.slice(1).split('/');
+    if(here==='goods'&&byId.has(id))return {stop:byId.get(id),place:'goods'};
     if(here==='trail'&&hasTrail(id))return {stop:byId.get(id),place:'trail'};
     if (here === 'lamp' && byId.has(id)) return { stop: byId.get(id), place: 'lantern' };
     if (here === 'pass' && byId.has(id))
@@ -89,7 +91,8 @@ async function init() {
     if (!stop || crossing) return;
     state.magic = null;
     if (stop === town.stop) {
-      ui.teleport(town[landmark]?.arrival ?? town.start);
+      if(landmark==='goods')ui.meetRunner();
+      else ui.teleport(town[landmark]?.arrival ?? town.start);
       onArrival?.();
       return;
     }
@@ -113,6 +116,7 @@ async function init() {
         record.visit(stop);
         if (location.hash) clearAnchor();
         ui.teleport(town[landmark]?.arrival ?? town.start);
+        if(landmark==='goods')greet(town,town.runner,player,6.42);
         ambience.update(true);
         crossing = false;
         onArrival?.();
@@ -340,6 +344,7 @@ async function init() {
   if (soft) {
     state.intro = 0;
   }
+  if(destination==='goods')greet(town,town.runner,player,6.42);
   residents(town, player, state, 0, true);
   scene.inkTime.update(scene.camera, player, 0);
   ui.update(false);

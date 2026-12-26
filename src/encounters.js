@@ -1,3 +1,4 @@
+import { sampleLine, whereTo } from './world/bundles.js';
 import { lanternWalk } from './world/lamplighter.js';
 import { handwork } from './world/handwork.js';
 import { wayStory } from './world/waysides.js';
@@ -104,6 +105,13 @@ export function pick(town, player, night, width, height, tap = null) {
   return result;
 }
 
+export function greet(town,actor,player,seconds){
+  const f=town.figures.find(f=>f.actor===actor);
+  if(!f||!actor.visits)return;
+  f.greeting=seconds;
+  f.greetYaw=Math.atan2(player.x-actor.x,player.z-actor.z);
+}
+
 export function encounters({ town, player, record, state, audio, stop, release, refresh, teleport, travel, guided, startFollow, nextOuting, openOutings, bookmark, forget, resume }) {
   const dialog = $('#scrollDialog'),
     body = dialog.querySelector('.scroll-body');
@@ -155,11 +163,11 @@ export function encounters({ town, player, record, state, audio, stop, release, 
     const s = town.stop;
     reading = 'shop';
     draw(
-      s.name + ' 장터',
+      s.name + (actor.parcel?' · 길 위의 장꾼':' 장터'),
       actor.name,
       (message
         ? ''
-        : quotation('어서 오세요. 이 고을 물산인 ' + s.item + ', 품에 담아 가시겠소?')) +
+        : quotation(actor.parcel?sampleLine(s.id):'어서 오세요. 이 고을 물산인 ' + s.item + ', 품에 담아 가시겠소?')) +
         money() +
         `<div aria-live="polite" class="receipt">${message}</div>` +
         `<div class="trade-row"><div>${s.item}${meta('봇짐에 ' + record.quantity(s.id) + '개')}</div>
@@ -171,7 +179,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
           '산 곳에서는 같은 값에, 같은 도의 다른 고을에서는 한 냥, 다른 도에서는 세 냥을 더 쳐 줍니다. 물산과 값은 유람을 위해 정했습니다.'
         ) +
         group(action('note.money', '엽전 이야기'), action('note.stall', '시전과 장시')),
-      actor.job?null:actor.art,
+      actor.job||actor.parcel?null:actor.art,
       !!message
     );
   }
@@ -200,7 +208,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
         bookmarkLine() +
         '<h3>가지고 온 물건</h3>' +
         inventory(false) +
-        group(action('walk.bearer', icon('walk')+'등롱 길동무 찾기','vermilion')) +
+        group(action('walk.bearer', icon('walk')+'등롱 길동무 찾기','vermilion'),action('walk.runner','장꾼 만나기')) +
         group(action('walk.stall', '장터 상인 찾기', 'vermilion'), action('note.money', '엽전 이야기')) +
         `<h3>${local()}</h3>` +
         (town.palace?group(action('walk.palace','경복궁 · 광화문','vermilion'),action('walk.throne','근정전'),action('walk.pond','경회루'),action('walk.fragrance','향원정')):'')+
@@ -414,7 +422,16 @@ export function encounters({ town, player, record, state, audio, stop, release, 
         paragraph(more?to.landmark:title,more?to.story:detail)+
         group(more?action('hike.'+to.id,to.name+'까지 걷기','vermilion'):action('reply',to.name+' 소식 묻기'),
           action('leave','인사하고 가기')),art);
+    } else if(actor===town.runner) {
+      const route=whereTo(actor,town);
+      greet(town,actor,player,1.74);
+      draw(s.name+' · '+route.label,actor.name,
+        quotation(more?sampleLine(s.id):route.words)+
+        paragraph(s.item,more?'산 물건은 봇짐에 담깁니다. 고을을 옮겨 다른 장꾼에게 팔 수도 있습니다.':'두 손에 받쳐 든 물건을 가까이에서 살펴보세요. 이 고을 장터와 같은 값에 거래합니다.')+
+        group(...(!more?[action('reply','물건 이야기 듣기')]:[]),action('browse','장 보기','vermilion'),action('leave','인사하고 가기')));
     } else if (kind === 'neighbour') {
+      if(actor.visits)greet(town,actor,player,1.74);
+      const route=actor.visits?whereTo(actor,town):null;
       const court={
         8:['수문장의 하루','홍예 아래에 서면 안팎의 발소리가 다르게 울립니다.','궁문을 맡은 군사들은 때를 맞춰 교대하고 안팎으로 드나드는 사람을 살폈다. 궁궐의 군사와 이들을 지휘하는 수문장의 일은 임금과 조정을 지키는 일이었다.','근정전이 궁금하다면 세 문 너머의 돌다리를 건너시오.'],
         12:['내의원과 약재','손을 높이 들어 보게. 소맷자락에 약초 향이 밴 듯하네.','왕실에서 쓰는 약을 짓는 관청은 내의원이었다. 약재를 살피고 법에 따라 손질한 뒤 분량을 맞추어 약을 달였다.','물과 불도 약의 한 가지라네. 불을 지켜야 하니 잠시 실례하겠네.'],
@@ -423,9 +440,9 @@ export function encounters({ town, player, record, state, audio, stop, release, 
       };
       const [title, voice, detail, reply] = actor.lines ?? (actor.court?court[art]:null)??craft[art];
       draw(
-        actor.venue??(actor.court?'경복궁의 사람들':s.name + ' 사람들'),
+        actor.venue??(actor.court?'경복궁의 사람들':route?s.name+' · '+route.label:s.name + ' 사람들'),
         name,
-        quotation(more ? reply : voice) +
+        quotation(more ? reply : route?.words??voice) +
           paragraph(title, detail) +
           group(
             more ? action('region', '이 고을 이야기') : action('reply', '한마디 더 듣기'),
@@ -483,7 +500,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
   }
   function visit(where) {
     const place = town[where];
-    if(where==='bearer'){
+    if(where==='bearer'||where==='runner'){
       const f=town.figures.find(f=>f.actor===place);
       // The bearer may be halfway around a bend when the bag is opened.
       const face=f.yaw;
@@ -492,8 +509,10 @@ export function encounters({ town, player, record, state, audio, stop, release, 
         point=approach(town,place,face+offset,range);
         if(pick(town,point,state.night,innerWidth,innerHeight)===place){
           teleport(point);
-          place.patrol.wait=10.2;
-          place.patrol.facing=Math.PI-point.yaw;
+          if(where==='bearer'){
+            place.patrol.wait=10.2;
+            place.patrol.facing=Math.PI-point.yaw;
+          }else greet(town,place,point,6.4);
           return;
         }
       }
@@ -588,7 +607,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
     }
     if (choice === 'reply') talk(actor, true);
     if (choice === 'again') artisan(id,false,true);
-    if (choice === 'browse'&&actor===town.worker)market();
+    if (choice === 'browse'&&(actor===town.worker||actor===town.runner))market();
     if (choice === 'rhythm'&&actor===town.worker){
       close();
       audio.requestDrum();
@@ -661,6 +680,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
   }
   return {
     update,
+    meetRunner:()=>visit('runner'),
     exhibit(title,visit,text,next){
       reading='exhibit';
       draw(title+' · '+byId.get(visit.id).name,visit.label,

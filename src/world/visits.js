@@ -1,3 +1,5 @@
+import { carrier } from './bundles.js';
+import { dailyLife } from './daily.js';
 import { trailNotes, fellow } from './trails.js';
 import { livelihood } from './livelihoods.js';
 import { coastNotes } from './coast.js';
@@ -123,7 +125,8 @@ function capitalWalk(s){
   for(const [j,{x,z,index,scale}] of town.residents.entries()){
     if(!clearAt(town,x,z,.39)||town.actors.some(c=>Math.hypot(x-c.x,z-c.z)<1.1))continue;
     const art=attire[(j*5+index)%attire.length];
-    add(s,'neighbour',x,z,art,['과일 장수','길 가는 선비','보부상','부채 든 아씨','어부','서당 훈장','포목상','대장장이','순라군','해금잡이','행각승','농부','약방 주인','잠녀','화원','옹기장'][art],{variant:1+j%6,scale});
+    const carrierHere=art===0 && z>14;
+    add(s,'neighbour',x,z,art,['과일 장수','길 가는 선비','보부상','부채 든 아씨','어부','서당 훈장','포목상','대장장이','순라군','해금잡이','행각승','농부','약방 주인','잠녀','화원','옹기장'][art],{variant:1+j%6,scale,...(carrierHere?carrier(town.stop):{})});
   }
 }
 
@@ -150,7 +153,10 @@ function regionalWalk(s) {
   ];
   if(town.bridgeKind)crowd.push([-1.37,-19.55,number%2?5:9]);
   if(town.coast)crowd.push([5.37,-4.91,theme==='basalt'?13:4]);
-  for(const [x,z,i] of crowd)add(s,'neighbour',x,z,i===guide?(i+5)%16:i);
+  for(const [j,[x,z,i]] of crowd.entries()){
+    const outfit=j===0||i!==guide?i:(i+5)%16;
+    add(s,'neighbour',x,z,outfit,null,{variant:1+(number+j*3)%6,...(j===0?carrier(stop):{})});
+  }
   const art=folklore[theme]??(number%3===1?16:number%3===2?20:23);
   town.fable=add(s,'myth',start.x+sin(start.yaw)*4.1-1.48,Math.max(-6.17,start.z-cos(start.yaw)*4.1),art,null,{night:true});
   town.sage=add(s,'myth',.62,14.52,18,null,{night:true});
@@ -216,6 +222,7 @@ export function createStop(painting,stop=capital) {
   livelihood(s,add);
   roadside(s);
   lanternKeeper(s,add);
+  dailyLife(town);
   if(!painting.survey)beginDay(town,painting,painting.eye);
   return town;
 }

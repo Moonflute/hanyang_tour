@@ -445,6 +445,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     settings,
     showMap: (print, detail) => open(map, print, detail),
     teleport,
+    meetRunner:story.meetRunner,
     guided,
     enter,
     depart,
