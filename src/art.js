@@ -1,5 +1,6 @@
 // Texture atlas and the repeatable grain of the paper.
 import * as THREE from 'three';
+import { paintings } from './world/actors.js';
 import areas from './layout.json' with { type: 'json' };
 
 export function random(seed) {
@@ -19,7 +20,10 @@ export async function loadArt() {
     await image.decode();
     return image;
   };
-  const [mountains, pattern] = await Promise.all([load('./art/mountains.png'), load('./art/hanji.webp')]);
+  const [mountains, pattern, ...actors] = await Promise.all([load('./art/mountains.png'), load('./art/hanji.webp'),...paintings.map(load)]);
+  const figures=actors.map(img=>{
+    const t=new THREE.Texture(img);t.flipY=false;t.needsUpdate=true;return t;
+  });
   const panorama = new THREE.Texture(mountains);
   panorama.needsUpdate = true;
   panorama.wrapS = THREE.MirroredRepeatWrapping;
@@ -28,7 +32,7 @@ export async function loadArt() {
   atlas.anisotropy = 2;
   atlas.needsUpdate = true;
   return {
-    panorama,
+    panorama,figures,
     paper: noiseSheet(),
     atlas
   };

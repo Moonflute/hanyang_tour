@@ -1,10 +1,10 @@
 {
   "name": "hanyang-ink-walk",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test scripts/check.mjs",
+    "test": "node --test scripts/check.mjs scripts/journeys.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",

@@ -272,7 +272,7 @@ export function controls(town, player, audio, refresh, record, travel) {
   const needle = $('#needle');
   const location = $('#location');
   return {
-    settings, teleport,
+    settings, teleport, stop,
     get paused() {
       return paused || menu.open || map.open;
     },

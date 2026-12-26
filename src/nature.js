@@ -1,10 +1,10 @@
 // Vegetation and ink-painted figures cut from the texture atlas.
 import { TAU, sin, cos, PI, tint, mix, InkBatch } from './geometry.js';
 
-export function tree(scene, x, z, height, maple = false, lean = 0.12) {
+export function tree(scene, x, z, height, maple = false, lean = 0.12, palette = null) {
   const { b: batch, rand, pick } = scene;
   const wood = pick(['403a32', '504336', '363431']);
-  const foliage = pick(maple ? ['d45633', 'c64a2b', 'd05a35'] : ['525849', '3e4a44', '596256', '444c43']);
+  const foliage = pick(palette ?? (maple ? ['d45633', 'c64a2b', 'd05a35'] : ['525849', '3e4a44', '596256', '444c43']));
   const branch = (m, f, E, y) => {
     batch.stick(m, f, E, wood, y, 6, 'timber');
     if (E < 0.06) return;

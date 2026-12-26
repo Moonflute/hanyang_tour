@@ -31,7 +31,7 @@ const smooth = (i) => i * i * (3 - 2 * i);
 export function weather(state, refresh, reduce) {
   let hour = 'dusk';
   let sky = 'clear';
-  let flow = false;
+  let flow = !reduce;
   let elapsed = 0;
   try {
     const E = JSON.parse(localStorage.getItem(storageKey));

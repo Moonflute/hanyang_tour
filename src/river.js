@@ -546,3 +546,5 @@ export function riverside(scene, region, frame, trees) {
     person(scene, ...u);
   region();
 }
+
+export { bridge,skiff,lampPost,willow,bamboo,well,garland,tower };

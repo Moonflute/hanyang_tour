@@ -20,6 +20,7 @@ const inkVertex = `
 const inkFragment = `
   ${surfaceLighting}
   uniform sampler2D atlas;
+  uniform float spirit;
   uniform sampler2D paper;
   varying vec2 st;
   varying vec4 pigment;
@@ -33,12 +34,14 @@ const inkFragment = `
       return;
     }
     vec2 coords=st;
+    #ifndef FIGURE
     if(gl_FrontFacing && st.x>.5 && st.y>.5 && st.y<.75){
       coords.x=(floor(st.x*16.)+1.-fract(st.x*16.))/16.;
     }
+    #endif
     vec4 paint = texture2D(atlas, coords);
     #ifdef SHADOW
-      if(abs(world.z+36.)<5.)discard;
+      if(world.z>waterBand.x && world.z<waterBand.y)discard;
       gl_FragColor=vec4(mix(pigment.rgb,vec3(.07,.095,.13),mood.y),paint.a*pigment.a);
     #else
       if(paint.a < .44) discard;
@@ -51,7 +54,17 @@ const inkFragment = `
       float density = (pool.x-.5)*.40+(dry.x-.5)*.21+(pool.y-.5)*.20+(dry.a-.5)*.11;
       color += density*(.34+1.1*color*(1.-color));
       color += (1.-smoothstep(.39,.54,paint.a))*.14;
-      gl_FragColor = vec4(illuminate(color,world,st),clamp(1.-d/100.,.01,1.));
+      #ifdef FIGURE
+        vec3 ink=illuminate(color,world,vec2(.4,.4));
+        if(spirit>.5){
+          float reveal=smoothstep(.29,.65,mood.y);
+          if(pool.b>reveal)discard;
+          ink=mix(ink,color*vec3(.93,.83,.73),.53);
+        }
+        gl_FragColor=vec4(ink,clamp(1.-d/100.,.01,1.));
+      #else
+        gl_FragColor = vec4(illuminate(color,world,st),clamp(1.-d/100.,.01,1.));
+      #endif
     #endif
   }
 `;
@@ -162,6 +175,8 @@ export class Painting {
     const mood = {
       value: new THREE.Vector4()
     };
+    const waterBand = { value:new THREE.Vector2(-41,-31) };
+    const climate = { value:new THREE.Vector4() };
     const options = {
       uniforms: {
         atlas: {
@@ -170,7 +185,8 @@ export class Painting {
         paper: {
           value: paper
         },
-        mood,
+        mood, waterBand, climate,
+        handLight:{value:new THREE.Vector4()},
         lights: {
           value: null
         },
@@ -183,6 +199,11 @@ export class Painting {
       side: THREE.DoubleSide
     };
     this.ink = new THREE.ShaderMaterial(options);
+    this.figment=art.figures.map((img,i)=>new THREE.ShaderMaterial({
+      ...options,
+      defines:{FIGURE:1},
+      uniforms:{...options.uniforms, atlas:{value:img},spirit:{value:i===2?1:0}}
+    }));
     this.shade = new THREE.ShaderMaterial({
       ...options,
       defines: {
@@ -213,7 +234,8 @@ export class Painting {
       eye: {
         value: this.camera.position
       },
-      mood,
+      mood, waterBand, climate,
+      reflectedWater:{value:0},
       clockTime: {
         value: 0
       },
@@ -298,7 +320,23 @@ export class Painting {
     this.settings.aspect.value = aspect;
     this.settings.resolution.value.set(width, height);
   }
-  prepare() {
+  clear() {
+    for(const mesh of this.scene.children)mesh.geometry.dispose();
+    this.scene.clear();
+    this.lamps.length=0;
+    this.ink.uniforms.lights.value?.dispose();
+    this.ink.uniforms.lights.value=null;
+    if(this.inkTime)this.inkTime.initial=true;
+  }
+  prepare(town) {
+    if(town&&this.waterBounds) {
+      const [lo,hi]=town.water??[0,0];
+      this.waterBounds.min.z=lo-.05;
+      this.waterBounds.max.z=hi+.05;
+      this.settings.waterBand.value.set(lo,hi);
+      this.settings.climate.value.set(+!!town.snow,+!!town.coast, town.stop.number*1.583, town.haze??1);
+      this.hasWater=!!town.water;
+    }
     this.ink.uniforms.lights.value = lightField(this.lamps);
     for (const e of this.scene.children) {
       const t = e.geometry;
@@ -317,16 +355,19 @@ export class Painting {
       const r = this.camera;
       const s = r.position;
       uniforms.mood.value.set(state.dusk, state.night, state.rain, state.fog);
+      this.ink.uniforms.handLight.value.set(s.x,s.y-.4,s.z,state.lamp?1:0);
       const a = state.fog > 0.8 ? 39 : 62;
       for (const o of this.scene.children) {
         const l = o.geometry.boundingBox;
-        const c = o.position.y < 0 ? o.position.distanceTo(s) : l.distanceToPoint(s);
-        o.visible = c < a;
+        const c = o.userData.actor!=null||o.position.y<0?o.position.distanceTo(s):l.distanceToPoint(s);
+        o.visible=c<a&&(!o.userData.night||state.night>.29);
       }
       this.frustum.setFromProjectionMatrix(
         this.viewProjection.multiplyMatrices(r.projectionMatrix, r.matrixWorldInverse)
       );
-      this.showRiver = Math.abs(s.z - river.z) < 19.4 && this.frustum.intersectsBox(this.waterBounds);
+      this.showRiver = this.hasWater && this.waterBounds.distanceToPoint(s)<19 &&
+        this.frustum.intersectsBox(this.waterBounds);
+      uniforms.reflectedWater.value=Number(this.showRiver);
       if (this.showRiver) {
         const o = this.reflected;
         o.copy(r);

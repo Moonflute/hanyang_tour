@@ -1,7 +1,9 @@
 // Initialize the scene and advance movement, ink and weather in the animation loop.
 import { Painting } from './renderer.js';
 import { loadArt } from './art.js';
-import { createTown, walk } from './town.js';
+import { createStop } from './world/visits.js';
+import { byId,provinces } from './world/gazetteer.js';
+import { walk } from './town.js';
 import { journal } from './journal.js';
 import { Ambience } from './audio.js';
 import { controls } from './ui.js';
@@ -13,8 +15,10 @@ async function init() {
   let storage;
   try {storage=window.localStorage;} catch {}
   const record=journal(storage);
-  const town = createTown(scene);
-  scene.prepare();
+  const initial=byId.get(location.hash.slice(1))??record.last;
+  const town = createStop(scene,initial);
+  record.visit(initial);
+  scene.prepare(town);
   const player = {
     ...town.start
   };
@@ -24,6 +28,7 @@ async function init() {
     turn: 0,
     intro: 0.86,
     strength: 1,
+    lamp:record.lamp,
     time: 0
   };
   const ambience = new Ambience(state, player, town);
@@ -33,14 +38,40 @@ async function init() {
     dirty = true;
     restart = restart || !!reset;
   };
-  const travel=s=>{ui.teleport(town.start);};
+  let crossing=false;
+  const veil=document.querySelector('#crossing');
+  function travel(destination) {
+    const stop=typeof destination==='string'?byId.get(destination):destination;
+    if(!stop||crossing)return;
+    if(stop===town.stop){ ui.teleport(town.start);return; }
+    crossing=true;
+    veil.querySelector('span').textContent=provinces[stop.province].name;
+    veil.querySelector('b').textContent=stop.name;
+    veil.querySelector('small').textContent=stop.landmark;
+    veil.classList.add('open');
+    ui.stop();
+    setTimeout(()=>{
+      scene.clear();
+      const next=createStop(scene,stop);
+      for(const k of Object.keys(town))delete town[k];
+      Object.assign(town,next);
+      scene.prepare(town);
+      wind=breeze(scene.camera,town,reduce,state,scene.lamps);
+      record.visit(stop);
+      if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+      ui.teleport(town.start);
+      ambience.update(true);
+      crossing=false;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>veil.classList.remove('open')));
+    },reduce?20:390);
+  }
   const ui = controls(town, player, ambience, refresh, record, travel);
   const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
   if (reduce) {
     state.intro = 0;
   }
   const sky = weather(state, refresh, reduce);
-  const wind = breeze(scene.camera, town, reduce, state, scene.lamps);
+  let wind = breeze(scene.camera, town, reduce, state, scene.lamps);
   let previous = performance.now();
   let steps = 0;
   let stride = 0;
@@ -78,7 +109,7 @@ async function init() {
     const dt = Math.min(0.225, elapsed);
     previous = now;
     requestAnimationFrame(frame);
-    if (ui.paused) return;
+    if (ui.paused || crossing) return;
     if (!reduce) {
       state.time += Math.min(elapsed, 0.35);
     }
@@ -164,7 +195,7 @@ async function init() {
     draw();
     dirty = false;
   }
-  if (import.meta.env.DEV) window.debug = { scene, town, player, draw, state, refresh, ui, soft, record, travel };
+  if (import.meta.env.DEV) window.debug = { scene, town, player, draw, state, refresh, ui, soft, record, travel,ambience,sky,get crossing(){return crossing;} };
   if (soft) {
     state.intro = 0;
   }

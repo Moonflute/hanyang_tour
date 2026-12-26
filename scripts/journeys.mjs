@@ -1,0 +1,137 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { Painting } from '../src/renderer.js';
+import { createStop } from '../src/world/visits.js';
+import { clearAt } from '../src/world/workshop.js';
+import { byId,provinces,stops } from '../src/world/gazetteer.js';
+import { journal,offer } from '../src/journal.js';
+import { marks,prints } from '../src/plates.js';
+import { coverage } from '../src/world/coverage.js';
+import { statSync } from 'node:fs';
+
+test('eight provinces, forty travel records and their full-size historical sheets', () => {
+  assert.equal(byId.size,40);
+  assert.equal(provinces.length,8);
+  for(const p of provinces)assert.equal(stops.filter(s=>s.province===p.id).length,5);
+  for(const stop of stops){
+    assert.ok(stop.guide<16&&stop.guide>=0);
+    assert.ok(stop.story.length>40&&stop.voice.length>18);
+    assert.ok(stop.price>0);
+    const [x,y]=marks[stop.number];
+    assert.ok(x>=0&&x<prints.daedong[0]&&y>=0&&y<prints.daedong[1]);
+    assert.ok(coverage.daedong[6][Math.floor(y/768)]&(1<<Math.floor(x/768)),stop.name);
+  }
+  for(const [name,levels] of Object.entries(coverage)){
+    levels.forEach((rows,l)=>rows.forEach((cols,y)=>{
+      for(let i=0;1<<i<=cols;i++){
+        if(cols&(1<<i))assert.ok(statSync('public/plates/'+name+'/'+l+'/'+i+'_'+y+'.webp').size>0);
+      }
+    }));
+  }
+});
+
+// Rasterise the same block list used by walk(). Inflate it by 30 cm before
+// walking on a quarter-metre grid, then search all four directions. The
+// rectangular margin makes this conservative even at rounded corners.
+function reachable(town){
+  const width=250,height=408;
+  const cells=new Uint8Array(width*height),todo=new Int32Array(cells.length);
+  const u=x=>(x+31)*4,v=z=>(z+70)*4;
+  for(const [l,t,r,b] of town.blocks){
+    for(let k=Math.max(0,Math.ceil(v(t-.3)));k<=Math.min(height-1,Math.floor(v(b+.3)));k++)
+      cells.fill(1,k*width+Math.max(0,Math.ceil(u(l-.3))),k*width+Math.min(width,1+Math.floor(u(r+.3))));
+  }
+  let length=0;
+  const start=Math.round(v(town.start.z))*width+Math.round(u(town.start.x));
+  cells[start]=2;
+  todo[length++]=start;
+  for(let j=0;j<length;j++){
+    for(const i of [todo[j]-1,todo[j]+1,todo[j]+width,todo[j]-width]){
+      if(cells[i]!==0)continue;
+      cells[i]=2;
+      todo[length++]=i;
+    }
+  }
+  return (x,z,r=.5)=>{
+    for(let a=Math.floor(u(x-r));a<=Math.ceil(u(x+r));a++)
+      for(let b=Math.floor(v(z-r));b<=Math.ceil(v(z+r));b++)
+        if(cells[b*width+a]===2&&Math.hypot(a-u(x),b-v(z))<=r*4)return true;
+    return false;
+  };
+}
+test('every location is walkable and previous geometry is disposed when leaving',()=>{
+  const world=Object.assign(Object.create(Painting.prototype),{
+    scene:new THREE.Scene(),
+    ink:new THREE.ShaderMaterial({uniforms:{lights:{value:null}}}),
+    shade:new THREE.ShaderMaterial(),lamps:[]
+  });
+  let total=0,events=0;
+  const faults=[];
+  for(const stop of stops){
+    const town=createStop(world,stop);
+    world.prepare(town);
+    const path=reachable(town);
+    const check=(ok,d)=>{if(!ok)faults.push(stop.id+' / '+d);};
+    for(const {name,arrival:a} of town.places){
+      check(clearAt(town,a.x,a.z,.294),name+' obstructed');
+      check(path(a.x,a.z),name+' disconnected');
+      total++;
+    }
+    for(const actor of town.actors){
+      check(path(actor.x,actor.z,2.45),actor.name+' unreachable');
+      events++;
+    }
+    check(town.stall.kind==='shop'&&town.fable.night&&town.sage.night,'missing interaction');
+    const n=world.scene.children.length;
+    let disposed=0,triangles=0;
+    for(const mesh of world.scene.children){
+      const box=mesh.geometry.boundingBox;
+      check([...box.min.toArray(),...box.max.toArray()].every(Number.isFinite),'mesh');
+      triangles+=mesh.geometry.index.count/3;
+      mesh.geometry.addEventListener('dispose',()=>disposed++);
+    }
+    check(triangles<(stop.number===0?370000:155000),'too many triangles');
+    check(world.lamps.length>=3&&world.lamps.flat().every(Number.isFinite),'lamps');
+    world.clear();
+    assert.equal(disposed,n);
+    assert.equal(world.scene.children.length,0);
+    assert.equal(world.ink.uniforms.lights.value,null);
+  }
+  console.log(total+' map destinations, '+events+' interactions checked');
+  assert.deepEqual(faults,[]);
+});
+
+test('local and provincial trade, persistence, invalid actions and disabled storage',()=>{
+  let json;
+  const store={getItem:()=>json,setItem:(key,value)=>{json=value;}};
+  const j=journal(store);
+  assert.equal(j.coins,30);
+  assert.ok(!j.sell('jeju','hanyang')&&!j.buy('nothing'));
+  assert.equal(j.coins,30);
+  assert.ok(j.buy('hanyang'));
+  assert.equal(j.coins,25);
+  j.visit(byId.get('jeju'));
+  assert.equal(offer(byId.get('hanyang'),j.last),8);
+  assert.equal(offer(byId.get('hanyang'),byId.get('suwon')),6);
+  assert.ok(j.sell('hanyang','jeju'));
+  assert.equal(j.coins,33);
+  assert.ok(!j.sell('hanyang','jeju'));
+  for(let i=0;i<6;i++)assert.ok(j.buy('jeju'));
+  assert.equal(j.coins,3);
+  assert.ok(!j.buy('jeju'));
+  assert.equal(j.quantity('jeju'),6);
+  j.remember('jeju');
+  j.light();
+  const k=journal(store);
+  assert.ok(k.lamp&&k.has('jeju')&&k.last.id==='jeju');
+  assert.deepEqual(k.entries,['jeju']);
+  assert.equal(k.coins,3);
+  assert.equal(k.inventory[0].n,6);
+  for(const faulty of [undefined,{getItem(){throw new Error();}},{getItem:()=>'{'}]){
+    const r=journal(faulty);
+    assert.ok(r.buy('hanyang')&&r.sell('hanyang','hanyang'));
+    assert.ok(!r.saved);
+    assert.equal(r.coins,30);
+  }
+});

@@ -673,7 +673,7 @@ function hall(batch, base, width, depth, height, upper) {
   }
 }
 
-export function pavilion(scene) {
+export function pavilion(scene,plaque=true) {
   const { b: batch, block, shadow } = scene;
   batch.box(0, 0.23, 0, 6.2, 0.46, 4.88, 'd3cdbd', 'stone', false);
   batch.box(0, 0.507, 0, 6.3, 0.14, 4.95, warm, 'boards', false);
@@ -701,7 +701,7 @@ export function pavilion(scene) {
     batch.box(2.77 * r, 1.17, 0, 0.084, 0.12, 4.13, '8a4335', 'timber');
     for (let s = 0; s < 14; s++) batch.box(r * 2.77, 0.89, -1.9 + s * 0.29, 0.069, 0.58, 0.089, '784438');
   }
-  batch.panel(0, 3.08, 2.23, 1.37, 0.49, 'ffffff', '明月亭');
+  if(plaque)batch.panel(0, 3.08, 2.23, 1.37, 0.49, 'ffffff', '明月亭');
   roof(batch, 8.44, 6.44, 3.64, 2.21, true);
   shadow(0, 0, 11, 9, 0.62);
   block(0, 0, 6.32, 4.93);

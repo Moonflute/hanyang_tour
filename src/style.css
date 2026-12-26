@@ -815,3 +815,21 @@ body[data-hour='night'] #compass svg > circle:first-child {
     flex-direction: row;
   }
 }
+#crossing {
+  position:fixed;
+  inset:0;
+  background:#f6f0de url(/art/chart.webp) center/cover;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  gap:14px;
+  opacity:0;
+  pointer-events:none;
+  z-index:6;
+  transition:opacity .53s;
+}
+#crossing.open {opacity:1;pointer-events:auto;transition-duration:.26s;}
+#crossing span {font-size:18px;color:var(--red);letter-spacing:.38em;}
+#crossing b {font:clamp(76px,10vw,124px)/.97 Dokdo,serif;}
+#crossing small {font-size:18px;letter-spacing:.16em;}
