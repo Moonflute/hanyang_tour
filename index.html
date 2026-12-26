@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="./src/style.css">
 <link rel="stylesheet" href="./src/atlas.css">
 <link rel="stylesheet" href="./src/scroll.css">
+<link rel="stylesheet" href="./src/poetry.css">
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -51,6 +52,7 @@
       <button class="round" id="full" aria-label="전체 화면" title="전체 화면 (F)"><svg><use href="#expand"/></svg></button>
       <button class="round" id="menu" aria-label="메뉴" title="메뉴 (Esc)" aria-haspopup="dialog"><svg><use href="#bars"/></svg></button>
     </nav>
+    <div id="verse" hidden aria-live="polite" aria-atomic="true"></div>
     <div id="compass" aria-hidden="true">
       <svg viewBox="-55 -55 110 110">
         <circle r="36" fill="#faf7eb" fill-opacity=".54" stroke="none"/>
@@ -164,10 +166,11 @@
   <button class="close" aria-label="메뉴 닫기"><svg><use href="#close"/></svg></button>
   <h2 id="menuTitle">산책 설정</h2>
   <div class="sliders">
-    <label>시점 감도<input id="sensitivity" type="range" min=".4" max="2" step=".1" value="1"></label>
+    <label>시점 감도<input id="sensitivity" type="range" min=".25" max="2" step=".05" value=".75"></label>
     <label>먹 번짐<input id="wash" type="range" min="0" max="1.2" step=".1" value="1"></label>
     <label>국악풍 연주<input id="music" type="range" min="0" max="100" value="46"></label>
     <label>자연과 효과음<input id="nature" type="range" min="0" max="100" value="85"></label>
+    <label>풍경에 시구 띄우기<input id="verses" type="checkbox" checked></label>
     <label>걸음 흔들림<input id="bob" type="checkbox" checked></label>
   </div>
   <div class="desktopHelp">

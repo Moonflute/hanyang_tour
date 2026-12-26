@@ -3,311 +3,548 @@ import { byId, provinces, stops } from './world/gazetteer.js';
 import { occupations, portrait } from './world/actors.js';
 import { craft, moonTales } from './stories.js';
 import { offer } from './journal.js';
+import { poemById, poemPlace, localVerses } from './verses.js';
 
-const $ = s=>document.querySelector(s);
-const icon = id=>`<svg aria-hidden="true"><use href="#${id}"/></svg>`;
-const action = (act,label,style='',disabled=false)=>`<button class="${style}" data-do="${act}"${disabled?' disabled':''}>${label}</button>`;
-const quotation = text=>`<blockquote>“${text}”</blockquote>`;
-const paragraph = (heading,text)=>`<h3>${heading}</h3><p>${text}</p>`;
-const group = (...children)=>`<div class="choices">${children.join('')}</div>`;
-const meta = text=>`<small>${text}</small>`;
-const labels = {shop:'장 보기',guide:'말 걸기',neighbour:'말 걸기',note:'살펴보기',guardian:'살펴보기',seat:'쉬기',myth:'말 걸기',route:'떠나기'};
-const symbols = {note:'scroll',shop:'bundle',seat:'sunset',route:'map',guardian:'scroll'};
+const $ = (s) => document.querySelector(s);
+const icon = (id) => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
+const action = (act, label, style = '', disabled = false) =>
+  `<button class="${style}" data-do="${act}"${disabled ? ' disabled' : ''}>${label}</button>`;
+const quotation = (text) => `<blockquote>“${text}”</blockquote>`;
+const paragraph = (heading, text) => `<h3>${heading}</h3><p>${text}</p>`;
+const group = (...children) => `<div class="choices">${children.join('')}</div>`;
+const meta = (text) => `<small>${text}</small>`;
+const labels = {
+  shop: '장 보기',
+  guide: '말 걸기',
+  neighbour: '말 걸기',
+  note: '살펴보기',
+  guardian: '살펴보기',
+  seat: '쉬기',
+  myth: '말 걸기',
+  route: '떠나기'
+};
+const symbols = { note: 'scroll', shop: 'bundle', seat: 'sunset', route: 'map', guardian: 'scroll' };
 
 // Project onto the same perspective and eye height used by the renderer.
 // Using the projected extent, instead of a fixed aim radius, helps tapping a
 // portrait with a thumb and looking at a short sign from a bridge.
-export function pick(town,player,night,width,height,tap=null) {
-  const focal=height*.5/Math.tan((width<height?35:28.5)*Math.PI/180);
-  const {x,z,yaw,pitch}=player;
-  const sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
-  const eye=1.605+town.elevation(player);
-  let result=null,score=Infinity;
-  for(const a of town.actors) {
-    if(a.night&&night<.48)continue;
-    const dx=a.x-x,dz=a.z-z;
-    const distance=Math.hypot(dx,dz);
-    const range=a.art!=null?5.54:a.kind==='guardian'?4.48:3.91;
-    if(distance>range+(tap?3.5:0))continue;
-    const ahead=dx*sy-dz*cy;
-    if(ahead<.05)continue;
-    const up=town.elevation(a)+(a.kind==='seat'?.62:a.kind==='guardian'?1.41:a.kind==='note'?1.22:1.06)-eye;
-    const depth=ahead*cp+up*sp;
-    if(depth<.16)continue;
-    const scale=focal/depth;
-    const u=(dx*cy+dz*sy)*scale,v=(ahead*sp-up*cp)*scale;
-    const rx=Math.max(25,scale*(a.art==null?.61:.52)),ry=Math.max(32,scale*(a.kind==='seat'?.46:.99));
-    if(Math.abs(u)>width*.5+rx*.28||Math.abs(v)>height*.5+ry*.63)continue;
-    const aim=tap?Math.hypot((u+width*.5-tap.x)/rx,(v+height*.5-tap.y)/ry):
-      Math.hypot(u/width,Math.min(.33,Math.abs(v)/height)*.28);
-    if(tap&&aim>1.16)continue;
-    const cost=tap?aim+.049*distance:aim*3.9+distance*.32+(a.kind==='guide'||a.night?-.21:0);
-    if(cost>=score)continue;
+export function pick(town, player, night, width, height, tap = null) {
+  const focal = (height * 0.5) / Math.tan(((width < height ? 35 : 28.5) * Math.PI) / 180);
+  const { x, z, yaw, pitch } = player;
+  const sy = Math.sin(yaw),
+    cy = Math.cos(yaw),
+    sp = Math.sin(pitch),
+    cp = Math.cos(pitch);
+  const eye = 1.605 + town.elevation(player);
+  let result = null,
+    score = Infinity;
+  for (const a of town.actors) {
+    if (a.night && night < 0.48) continue;
+    const dx = a.x - x,
+      dz = a.z - z;
+    const distance = Math.hypot(dx, dz);
+    const range = a.art != null ? 5.54 : a.kind === 'guardian' ? 4.48 : 3.91;
+    if (distance > range + (tap ? 3.5 : 0)) continue;
+    const ahead = dx * sy - dz * cy;
+    if (ahead < 0.05) continue;
+    const up =
+      town.elevation(a) +
+      (a.kind === 'seat' ? 0.62 : a.kind === 'guardian' ? 1.41 : a.kind === 'note' ? 1.22 : 1.06) -
+      eye;
+    const depth = ahead * cp + up * sp;
+    if (depth < 0.16) continue;
+    const scale = focal / depth;
+    const u = (dx * cy + dz * sy) * scale,
+      v = (ahead * sp - up * cp) * scale;
+    const rx = Math.max(25, scale * (a.art == null ? 0.61 : 0.52)),
+      ry = Math.max(32, scale * (a.kind === 'seat' ? 0.46 : 0.99));
+    if (Math.abs(u) > width * 0.5 + rx * 0.28 || Math.abs(v) > height * 0.5 + ry * 0.63) continue;
+    const aim = tap
+      ? Math.hypot((u + width * 0.5 - tap.x) / rx, (v + height * 0.5 - tap.y) / ry)
+      : Math.hypot(u / width, Math.min(0.33, Math.abs(v) / height) * 0.28);
+    if (tap && aim > 1.16) continue;
+    const cost = tap
+      ? aim + 0.049 * distance
+      : aim * 3.9 + distance * 0.32 + (a.kind === 'guide' || a.night ? -0.21 : 0);
+    if (cost >= score) continue;
     // Ignore the actor's feet and low furniture. Don't talk through houses.
-    let obstructed=false;
-    if(distance>1)for(const [l,t,r,b] of town.blocks){
-      if(r-l<1.5||b-t<1.5||a.x>=l&&a.x<=r&&a.z>=t&&a.z<=b)continue;
-      const x1=(l-x)/(dx||.00001),x2=(r-x)/(dx||.00001);
-      const z1=(t-z)/(dz||.00001),z2=(b-z)/(dz||.00001);
-      if(Math.max(Math.min(x1,x2),Math.min(z1,z2),.01)<Math.min(Math.max(x1,x2),Math.max(z1,z2),.92)){
-        obstructed=true;
-        break;
+    let obstructed = false;
+    if (distance > 1)
+      for (const [l, t, r, b] of town.blocks) {
+        if (r - l < 1.5 || b - t < 1.5 || (a.x >= l && a.x <= r && a.z >= t && a.z <= b)) continue;
+        const x1 = (l - x) / (dx || 0.00001),
+          x2 = (r - x) / (dx || 0.00001);
+        const z1 = (t - z) / (dz || 0.00001),
+          z2 = (b - z) / (dz || 0.00001);
+        if (
+          Math.max(Math.min(x1, x2), Math.min(z1, z2), 0.01) <
+          Math.min(Math.max(x1, x2), Math.max(z1, z2), 0.92)
+        ) {
+          obstructed = true;
+          break;
+        }
       }
+    if (!obstructed) {
+      score = cost;
+      result = a;
     }
-    if(!obstructed){score=cost;result=a;}
   }
   return result;
 }
 
-export function encounters({town,player,record,state,audio,stop,refresh,teleport,travel}) {
-  const dialog=$('#scrollDialog'),body=dialog.querySelector('.scroll-body');
-  const suggestion=$('#action'),lantern=$('#handLamp'),down=$('#descend');
-  let actor=null,nearby=null,reading='',previous=null;
-  const night=()=>state.night>.48;
-  const lampLabel=()=>record.lamp?'등불 끄기':'등불 켜기';
-  const money=()=>`<div class="money">${icon('coin')}<b>엽전 ${record.coins}냥</b></div>`;
-  const local=()=>town.stop.name+' · '+town.stop.landmark;
-  const locationNote=stop=>paragraph(stop.landmark,stop.story);
-  const about=(key)=>paragraph(...explanations[key]);
-  function draw(section,title,content,art=null,keep=false) {
-    const scroll=keep?body.scrollTop:0;
-    const active=keep&&document.activeElement?.dataset.do;
-    body.innerHTML=`<div class="topic"><span>${section}</span></div>
-      <h2 id="scrollTitle">${title}</h2>${art!=null?portrait(art):''}${content}`;
-    if(!dialog.open){
-      previous=null;
+export function encounters({ town, player, record, state, audio, stop, refresh, teleport, travel }) {
+  const dialog = $('#scrollDialog'),
+    body = dialog.querySelector('.scroll-body');
+  const suggestion = $('#action'),
+    lantern = $('#handLamp'),
+    down = $('#descend');
+  let actor = null,
+    nearby = null,
+    reading = '',
+    previous = null;
+  const night = () => state.night > 0.48;
+  const lampLabel = () => (record.lamp ? '등불 끄기' : '등불 켜기');
+  const money = () => `<div class="money">${icon('coin')}<b>엽전 ${record.coins}냥</b></div>`;
+  const local = () => town.stop.name + ' · ' + town.stop.landmark;
+  const locationNote = (stop) => paragraph(stop.landmark, stop.story);
+  const about = (key) => paragraph(...explanations[key]);
+  function draw(section, title, content, art = null, keep = false) {
+    const scroll = keep ? body.scrollTop : 0;
+    const active = keep && document.activeElement?.dataset.do;
+    body.innerHTML = `<div class="topic"><span>${section}</span></div>
+      <h2 id="scrollTitle">${title}</h2>${art != null ? portrait(art) : ''}${content}`;
+    if (!dialog.open) {
+      previous = null;
       stop();
-      if(document.pointerLockElement)document.exitPointerLock();
+      if (document.pointerLockElement) document.exitPointerLock();
       dialog.showModal();
-      audio.effect('paper',.58);
+      audio.effect('paper', 0.58);
     }
-    if(active)body.querySelector(`[data-do="${active}"]`)?.focus({preventScroll:true});
-    body.scrollTop=scroll;
+    if (active) body.querySelector(`[data-do="${active}"]`)?.focus({ preventScroll: true });
+    body.scrollTop = scroll;
   }
   function inventory(shop) {
-    const list=record.inventory;
-    if(!list.length)return meta(shop?'갖고 온 물건이 있으면 이 자리에서 팔 수 있습니다.':'아직 봇짐이 가볍습니다. 장터에서 이 고을 물산을 만나 보세요.');
-    return list.map(({item:s,n})=>`<div class="trade-row">
-      <div>${s.item} <em>× ${n}</em>${meta(s.name+'에서 산 물건')}</div>
-      ${shop?action('sell.'+s.id,offer(s,town.stop)+'냥에 팔기'):meta(s.price+'냥에 삼')}</div>`).join('');
+    const list = record.inventory;
+    if (!list.length)
+      return meta(
+        shop
+          ? '갖고 온 물건이 있으면 이 자리에서 팔 수 있습니다.'
+          : '아직 봇짐이 가볍습니다. 장터에서 이 고을 물산을 만나 보세요.'
+      );
+    return list
+      .map(
+        ({ item: s, n }) => `<div class="trade-row">
+      <div>${s.item} <em>× ${n}</em>${meta(s.name + '에서 산 물건')}</div>
+      ${shop ? action('sell.' + s.id, offer(s, town.stop) + '냥에 팔기') : meta(s.price + '냥에 삼')}</div>`
+      )
+      .join('');
   }
-  function market(message='') {
-    const s=town.stop;
-    reading='shop';
-    draw(s.name+' 장터',actor.name,
-      (message?'':quotation('어서 오세요. '+s.name+'에서 가져온 '+s.item+', 품에 담아 가시겠소?'))+
-      money()+`<div aria-live="polite" class="receipt">${message}</div>`+
-      `<div class="trade-row"><div>${s.item}${meta('봇짐에 '+record.quantity(s.id)+'개')}</div>
-        ${action('buy',s.price+'냥에 사기','vermilion',record.coins<s.price)}</div>`+
-      (record.coins<s.price?meta('엽전이 모자랍니다. 봇짐에 든 물건을 팔 수 있어요.'):'')+
-      '<h3>물건 팔기</h3>'+inventory(true)+
-      meta('산 곳에서는 같은 값에, 같은 도의 다른 고을에서는 한 냥, 다른 도에서는 세 냥을 더 쳐 줍니다. 물산과 값은 유람을 위해 정했습니다.')+
-      group(action('note.money','엽전 이야기'),action('note.stall','시전과 장시')),actor.art,!!message);
+  function market(message = '') {
+    const s = town.stop;
+    reading = 'shop';
+    draw(
+      s.name + ' 장터',
+      actor.name,
+      (message
+        ? ''
+        : quotation('어서 오세요. ' + s.name + '에서 가져온 ' + s.item + ', 품에 담아 가시겠소?')) +
+        money() +
+        `<div aria-live="polite" class="receipt">${message}</div>` +
+        `<div class="trade-row"><div>${s.item}${meta('봇짐에 ' + record.quantity(s.id) + '개')}</div>
+        ${action('buy', s.price + '냥에 사기', 'vermilion', record.coins < s.price)}</div>` +
+        (record.coins < s.price ? meta('엽전이 모자랍니다. 봇짐에 든 물건을 팔 수 있어요.') : '') +
+        '<h3>물건 팔기</h3>' +
+        inventory(true) +
+        meta(
+          '산 곳에서는 같은 값에, 같은 도의 다른 고을에서는 한 냥, 다른 도에서는 세 냥을 더 쳐 줍니다. 물산과 값은 유람을 위해 정했습니다.'
+        ) +
+        group(action('note.money', '엽전 이야기'), action('note.stall', '시전과 장시')),
+      actor.art,
+      !!message
+    );
   }
-  function bag(keep=false) {
-    reading='bag';
-    const s=town.stop;
-    draw('나의 길동무','봇짐',
-      money()+group(action('lamp',icon('lamp')+lampLabel(),record.lamp?'vermilion':''),action('book',icon('scroll')+'견문록'))+
-      '<h3>가지고 온 물건</h3>'+inventory(false)+group(action('walk.stall','장터 상인 찾기','vermilion'),action('note.money','엽전 이야기'))+
-      `<h3>${local()}</h3>`+
-      group(action('region','고을 해설'),action('walk.guide','길동무 만나기'),action('walk.seat','찻상 찾기'),action('walk.route',town.route.water?'나룻배 타는 곳':'고갯길 찾기'))+
-      '<h3>달밤의 이야기</h3>'+
-      (night()?group(action('walk.fable',town.fable.name),action('walk.sage','전우치'),action('walk.guard','장승 한 쌍'),town.spirit?action('walk.spirit',town.spirit.name):''):
-        meta('어두워지면 '+s.name+'에 '+town.fable.name+'도 찾아옵니다.')+group(action('hour.night',icon('moon')+'달밤으로 바꾸기')))+
-      meta(record.saved?'방문한 고을과 봇짐은 이 브라우저에 저장됩니다.':'저장 공간을 쓸 수 없어 이번에 머무는 동안만 기록됩니다.'),null,keep);
+  function bag(keep = false) {
+    reading = 'bag';
+    const s = town.stop;
+    draw(
+      '나의 길동무',
+      '봇짐',
+      money() +
+        group(
+          action('lamp', icon('lamp') + lampLabel(), record.lamp ? 'vermilion' : ''),
+          action('book', icon('scroll') + '견문록'),
+          action('poems', '시첩')
+        ) +
+        '<h3>가지고 온 물건</h3>' +
+        inventory(false) +
+        group(action('walk.stall', '장터 상인 찾기', 'vermilion'), action('note.money', '엽전 이야기')) +
+        `<h3>${local()}</h3>` +
+        group(
+          action('region', '고을 해설'),
+          action('walk.guide', '길동무 만나기'),
+          action('walk.seat', '찻상 찾기'),
+          action('walk.route', town.route.water ? '나룻배 타는 곳' : '고갯길 찾기')
+        ) +
+        '<h3>달밤의 이야기</h3>' +
+        (night()
+          ? group(
+              action('walk.fable', town.fable.name),
+              action('walk.sage', '전우치'),
+              action('walk.guard', '장승 한 쌍'),
+              town.spirit ? action('walk.spirit', town.spirit.name) : ''
+            )
+          : meta('어두워지면 ' + s.name + '에 ' + town.fable.name + '도 찾아옵니다.') +
+            group(action('hour.night', icon('moon') + '달밤으로 바꾸기'))) +
+        meta(
+          record.saved
+            ? '방문한 고을과 봇짐은 이 브라우저에 저장됩니다.'
+            : '저장 공간을 쓸 수 없어 이번에 머무는 동안만 기록됩니다.'
+        ),
+      null,
+      keep
+    );
+  }
+  function poems() {
+    reading = 'poems';
+    const ids = record.entries
+      .filter((id) => id.startsWith('poem:') && poemById(id.slice(5)))
+      .map((id) => id.slice(5))
+      .reverse();
+    const current = town.stop.id;
+    if (!ids.includes(current)) ids.unshift(current);
+    const poemPage = (id) => {
+      const heading = Object.hasOwn(localVerses, id) ? byId.get(id).name : poemPlace(id);
+      const [a, b] = poemById(id).split('/');
+      return `<div class="poem-page"><p>${a}<br>${b}</p><small><i class="inkstamp" aria-hidden="true">遊</i>${heading}</small></div>`;
+    };
+    draw(
+      '팔도유람 · 창작시',
+      '시첩',
+      meta('이 고을의 시와 걷는 동안 만난 구절을 모았습니다.') +
+        ids.map(poemPage).join('') +
+        group(action('bag', '봇짐으로 돌아가기'))
+    );
   }
   function journal() {
-    reading='book';
-    const seen=record.visited.slice().reverse();
-    const rows=record.entries.filter(id=>Object.hasOwn(explanations,id)).reverse();
-    const tales=record.entries.filter(id=>id.startsWith('tale')&&moonTales[Number(id.slice(4))-16]);
-    draw('나의 길동무','견문록',group(action('bag','봇짐으로 돌아가기'))+
-      '<h3>걸어 본 고을</h3>'+meta('지명을 눌러 해설을 읽거나 다시 찾아갑니다.')+
-      seen.map(s=>`<button class="entry" data-do="read.${s.id}"><i>遊</i>${s.name}<span>${s.landmark}</span>›</button>`).join('')+
-      (rows.length?'<h3>길에서 읽은 두루마리</h3>'+group(...rows.map(id=>action('note.'+id,explanations[id][0]))):'')+
-      (tales.length?'<h3>달밤에 만난 벗</h3>'+group(...tales.map(id=>action('tale.'+id.slice(4),occupations[+id.slice(4)]))):''));
+    reading = 'book';
+    const seen = record.visited.slice().reverse();
+    const rows = record.entries.filter((id) => Object.hasOwn(explanations, id)).reverse();
+    const tales = record.entries.filter((id) => id.startsWith('tale') && moonTales[Number(id.slice(4)) - 16]);
+    draw(
+      '나의 길동무',
+      '견문록',
+      group(action('bag', '봇짐으로 돌아가기')) +
+        '<h3>걸어 본 고을</h3>' +
+        meta('지명을 눌러 해설을 읽거나 다시 찾아갑니다.') +
+        seen
+          .map(
+            (s) =>
+              `<button class="entry" data-do="read.${s.id}"><i>遊</i>${s.name}<span>${s.landmark}</span>›</button>`
+          )
+          .join('') +
+        (rows.length
+          ? '<h3>길에서 읽은 두루마리</h3>' +
+            group(...rows.map((id) => action('note.' + id, explanations[id][0])))
+          : '') +
+        (tales.length
+          ? '<h3>달밤에 만난 벗</h3>' +
+            group(...tales.map((id) => action('tale.' + id.slice(4), occupations[+id.slice(4)])))
+          : '')
+    );
   }
-  function legend(art,revisit=false) {
-    reading='myth';
-    record.remember('tale'+art);
-    const [title,voice,text,option,effect]=moonTales[art-16];
-    draw('달밤의 옛이야기 · 창작',occupations[art],quotation(voice)+paragraph(title,text)+
-      (revisit?group(action('book','견문록으로')):group(action('magic.'+effect,option,'vermilion'),action('leave','인사하고 가기'))),art);
+  function legend(art, revisit = false) {
+    reading = 'myth';
+    record.remember('tale' + art);
+    const [title, voice, text, option, effect] = moonTales[art - 16];
+    draw(
+      '달밤의 옛이야기 · 창작',
+      occupations[art],
+      quotation(voice) +
+        paragraph(title, text) +
+        (revisit
+          ? group(action('book', '견문록으로'))
+          : group(action('magic.' + effect, option, 'vermilion'), action('leave', '인사하고 가기'))),
+      art
+    );
   }
   function note(code) {
-    if(!Object.hasOwn(explanations,code))return;
-    if(reading!=='note')previous=reading;
-    reading='note';
+    if (!Object.hasOwn(explanations, code)) return;
+    if (reading !== 'note') previous = reading;
+    reading = 'note';
     record.remember(code);
-    const [heading,text]=explanations[code];
-    draw(town.stop.name+' · 생활사',heading,`<p>${text}</p>`+
-      group(...(code==='oil'?[action('lamp',lampLabel())]:[]),action('back',previous==='book'?'견문록으로':previous==='shop'?'장터로':previous==='bag'?'봇짐으로':'두루마리 접기')));
+    const [heading, text] = explanations[code];
+    draw(
+      town.stop.name + ' · 생활사',
+      heading,
+      `<p>${text}</p>` +
+        group(
+          ...(code === 'oil' ? [action('lamp', lampLabel())] : []),
+          action(
+            'back',
+            previous === 'book'
+              ? '견문록으로'
+              : previous === 'shop'
+                ? '장터로'
+                : previous === 'bag'
+                  ? '봇짐으로'
+                  : '두루마리 접기'
+          )
+        )
+    );
   }
-  function guard(more=false){
-    const first=actor===town.guard;
+  function guard(more = false) {
+    const first = actor === town.guard;
     record.remember('guardian');
-    const chat=first?
-      ['왼쪽으로 백 리 가면 어디냐고? 나는 여기서 한 발짝도 못 가 봤네. 옆 장군한테 물어보게!',
-        '저이가 방향을 모를 리가요. 백 년 내내 이 길로 오는 손님을 다 외우고 있답니다.']:
-      ['오늘은 내가 순찰 좀 다녀오려는데 발끝이 또 땅에 붙었지 뭐예요!',
-        '동무가 한 치라도 자리를 옮기면 마을 어귀가 통째로 따라갈 텐데, 그냥 내 곁에 있구려.'];
-    const other=first?'지하여장군':'천하대장군';
-    draw(night()?'마을 어귀 · 창작 설화':'마을 어귀 · 생활사',actor.name,
-      (night()?quotation(chat[0])+(more?'<h3>'+other+'의 대답</h3>'+quotation(chat[1]):group(action('answer',other+'의 대답 듣기','vermilion'))):'')+
-      about('guardian')+group(night()?action('magic.fireflies','길동무 불러 보기'):action('hour.night','달밤에 다시 보기'),action('leave','길 떠나기')));
+    const chat = first
+      ? [
+          '왼쪽으로 백 리 가면 어디냐고? 나는 여기서 한 발짝도 못 가 봤네. 옆 장군한테 물어보게!',
+          '저이가 방향을 모를 리가요. 백 년 내내 이 길로 오는 손님을 다 외우고 있답니다.'
+        ]
+      : [
+          '오늘은 내가 순찰 좀 다녀오려는데 발끝이 또 땅에 붙었지 뭐예요!',
+          '동무가 한 치라도 자리를 옮기면 마을 어귀가 통째로 따라갈 텐데, 그냥 내 곁에 있구려.'
+        ];
+    const other = first ? '지하여장군' : '천하대장군';
+    draw(
+      night() ? '마을 어귀 · 창작 설화' : '마을 어귀 · 생활사',
+      actor.name,
+      (night()
+        ? quotation(chat[0]) +
+          (more
+            ? '<h3>' + other + '의 대답</h3>' + quotation(chat[1])
+            : group(action('answer', other + '의 대답 듣기', 'vermilion')))
+        : '') +
+        about('guardian') +
+        group(
+          night() ? action('magic.fireflies', '길동무 불러 보기') : action('hour.night', '달밤에 다시 보기'),
+          action('leave', '길 떠나기')
+        )
+    );
   }
-  function talk(target,more=false){
-    if(!target)return;
-    actor=target;
-    const {art,name,kind,code}=actor;
-    const s=town.stop;
-    reading=kind;
-    if(kind==='guide'){
-      draw(local(),name,quotation(s.voice)+locationNote(s)+
-        group(action('work','하시는 일은요?'),action('walk.stall','장터 가는 길'),action('leave','길 떠나기','vermilion')),art);
-    }else if(kind==='neighbour'){
-      const [title,voice,detail,reply]=craft[art];
-      draw(s.name+' 사람들',name,quotation(more?reply:voice)+paragraph(title,detail)+
-        group(more?action('region','이 고을 이야기'):action('reply','한마디 더 듣기'),action('leave','인사하고 가기','vermilion')),art);
-    }else if(kind==='note'){
-      reading='';
+  function talk(target, more = false) {
+    if (!target) return;
+    actor = target;
+    const { art, name, kind, code } = actor;
+    const s = town.stop;
+    reading = kind;
+    if (kind === 'guide') {
+      draw(
+        local(),
+        name,
+        quotation(s.voice) +
+          locationNote(s) +
+          group(
+            action('work', '하시는 일은요?'),
+            action('walk.stall', '장터 가는 길'),
+            action('leave', '길 떠나기', 'vermilion')
+          ),
+        art
+      );
+    } else if (kind === 'neighbour') {
+      const [title, voice, detail, reply] = craft[art];
+      draw(
+        s.name + ' 사람들',
+        name,
+        quotation(more ? reply : voice) +
+          paragraph(title, detail) +
+          group(
+            more ? action('region', '이 고을 이야기') : action('reply', '한마디 더 듣기'),
+            action('leave', '인사하고 가기', 'vermilion')
+          ),
+        art
+      );
+    } else if (kind === 'note') {
+      reading = '';
       note(code);
-    }else if(kind==='shop')market();
-    else if(kind==='myth')legend(art);
-    else if(kind==='guardian')guard();
-    else if(kind==='seat')draw(s.name+' · 잠시 멈춤',name,
-      quotation('찻잔을 두 손으로 감싸 쥐면 성급한 발걸음도 잠깐 쉬어 간다.')+
-      '<p>바람이 길을 건너는 동안, 이 자리에서 차 한 잔과 함께 바라볼 풍경을 고릅니다.</p>'+
-      group(action('tea.day','한낮의 차'),action('tea.dusk','노을 맞이'),action('tea.night','달 구경'),action('tea','차 한 모금','vermilion'))+group(action('note.oil','호롱과 등잔')));
-    else if(kind==='route'){
-      const next=(s.number+1)%stops.length,alt=(s.number+stops.length-1)%stops.length;
-      const link=t=>action('go.'+t.id,provinces[t.province].name+' · '+t.name);
-      draw(s.name+' 밖으로',name,(target.water?about('water'):'<p>저 고개 너머엔 또 어떤 풍경이 있을까. 버선코에 묻은 흙을 털고 봇짐을 고쳐 멘다.</p>')+
-        '<h3>다음 여정</h3>'+group(link(stops[next]),link(stops[alt]),action('map',icon('map')+'지도에서 고르기','vermilion'))+
-        meta('여행지를 잇는 상상의 길입니다. 엽전은 들지 않습니다.'));
+    } else if (kind === 'shop') market();
+    else if (kind === 'myth') legend(art);
+    else if (kind === 'guardian') guard();
+    else if (kind === 'seat')
+      draw(
+        s.name + ' · 잠시 멈춤',
+        name,
+        quotation('찻잔을 두 손으로 감싸 쥐면 성급한 발걸음도 잠깐 쉬어 간다.') +
+          '<p>바람이 길을 건너는 동안, 이 자리에서 차 한 잔과 함께 바라볼 풍경을 고릅니다.</p>' +
+          group(
+            action('tea.day', '한낮의 차'),
+            action('tea.dusk', '노을 맞이'),
+            action('tea.night', '달 구경'),
+            action('tea', '차 한 모금', 'vermilion')
+          ) +
+          group(action('note.oil', '호롱과 등잔'))
+      );
+    else if (kind === 'route') {
+      const next = (s.number + 1) % stops.length,
+        alt = (s.number + stops.length - 1) % stops.length;
+      const link = (t) => action('go.' + t.id, provinces[t.province].name + ' · ' + t.name);
+      draw(
+        s.name + ' 밖으로',
+        name,
+        (target.water
+          ? about('water')
+          : '<p>저 고개 너머엔 또 어떤 풍경이 있을까. 버선코에 묻은 흙을 털고 봇짐을 고쳐 멘다.</p>') +
+          '<h3>다음 여정</h3>' +
+          group(
+            link(stops[next]),
+            link(stops[alt]),
+            action('map', icon('map') + '지도에서 고르기', 'vermilion')
+          ) +
+          meta('여행지를 잇는 상상의 길입니다. 엽전은 들지 않습니다.')
+      );
     }
   }
   function light() {
-    state.lamp=record.light();
-    lantern.hidden=!state.lamp;
+    state.lamp = record.light();
+    lantern.hidden = !state.lamp;
     refresh();
   }
-  function visit(where){
-    const place=town[where];
-    const p=town.places.find(p=>place.x===p.x&&place.z===p.z);
-    teleport(p?.arrival??approach(town,place));
+  function visit(where) {
+    const place = town[where];
+    const p = town.places.find((p) => place.x === p.x && place.z === p.z);
+    teleport(p?.arrival ?? approach(town, place));
   }
-  function showTime(hour){
-    if(hour)$(`[data-hour="${hour}"]`)?.click();
+  function showTime(hour) {
+    if (hour) $(`[data-hour="${hour}"]`)?.click();
   }
-  function close(){
-    if(dialog.open)dialog.close();
+  function close() {
+    if (dialog.open) dialog.close();
     refresh();
   }
   function mystify(kind) {
     close();
-    if(kind==='cloud'){
-      state.aloft=true;
-      state.groundPitch=player.pitch;
-      state.groundYaw=player.yaw;
-      const target=town.stop.id==='hanyang'?{x:0,z:-38}:town.start;
-      player.yaw=Math.atan2(target.x-player.x,player.z-target.z);
-      player.pitch=-.52;
-      down.hidden=false;
-    }else{
-      if(kind==='drum')audio.effect('drum');
-      if(kind==='fireflies')audio.effect('mallet',.82);
-      if(kind==='birds')audio.effect('magpie',.8);
-      state.magic={kind,elapsed:0,yaw:player.yaw,x:actor.x,z:actor.z};
+    if (kind === 'cloud') {
+      state.aloft = true;
+      state.groundPitch = player.pitch;
+      state.groundYaw = player.yaw;
+      const target = town.stop.id === 'hanyang' ? { x: 0, z: -38 } : town.start;
+      player.yaw = Math.atan2(target.x - player.x, player.z - target.z);
+      player.pitch = -0.52;
+      down.hidden = false;
+    } else {
+      if (kind === 'drum') audio.effect('drum');
+      if (kind === 'fireflies') audio.effect('mallet', 0.82);
+      if (kind === 'birds') audio.effect('magpie', 0.8);
+      state.magic = { kind, elapsed: 0, yaw: player.yaw, x: actor.x, z: actor.z };
     }
     refresh();
   }
-  function land(){
-    if(state.aloft){
-      state.aloft=false;
-      player.pitch=state.groundPitch;
-      player.yaw=state.groundYaw;
-      down.hidden=true;
+  function land() {
+    if (state.aloft) {
+      state.aloft = false;
+      player.pitch = state.groundPitch;
+      player.yaw = state.groundYaw;
+      down.hidden = true;
       refresh();
     }
   }
-  function perform(button){
-    const [choice,id]=button.dataset.do.split('.');
-    const s=town.stop;
-    if(choice==='leave')close();
-    if(choice==='bag')bag();
-    if(choice==='book')journal();
-    if(choice==='answer')guard(true);
-    if(choice==='note')note(id);
-    if(choice==='tale')legend(+id,true);
-    if(choice==='back'){
-      if(previous==='bag')bag();
-      else if(previous==='book')journal();
-      else if(previous==='shop')market();
+  function perform(button) {
+    const [choice, id] = button.dataset.do.split('.');
+    const s = town.stop;
+    if (choice === 'leave') close();
+    if (choice === 'bag') bag();
+    if (choice === 'book') journal();
+    if (choice === 'poems') poems();
+    if (choice === 'answer') guard(true);
+    if (choice === 'note') note(id);
+    if (choice === 'tale') legend(+id, true);
+    if (choice === 'back') {
+      if (previous === 'bag') bag();
+      else if (previous === 'book') journal();
+      else if (previous === 'shop') market();
       else close();
     }
-    if(choice==='lamp'){
+    if (choice === 'lamp') {
       light();
-      if(reading==='bag')bag(true);
+      if (reading === 'bag') bag(true);
       else close();
     }
-    if(choice==='region'||choice==='read'){
-      const t=choice==='read'?byId.get(id):s;
-      draw(provinces[t.province].name+' · 기행',t.name,locationNote(t)+quotation(t.voice)+
-        group(choice==='read'?action('book','견문록으로'):action('leave','두루마리 접기'),t!==s?action('go.'+id,'다시 찾아가기','vermilion'):action('walk.guide','길동무 찾기')));
+    if (choice === 'region' || choice === 'read') {
+      const t = choice === 'read' ? byId.get(id) : s;
+      draw(
+        provinces[t.province].name + ' · 기행',
+        t.name,
+        locationNote(t) +
+          quotation(t.voice) +
+          group(
+            choice === 'read' ? action('book', '견문록으로') : action('leave', '두루마리 접기'),
+            t !== s ? action('go.' + id, '다시 찾아가기', 'vermilion') : action('walk.guide', '길동무 찾기')
+          )
+      );
     }
-    if(choice==='reply')talk(actor,true);
-    if(choice==='work')talk({...actor,kind:'neighbour'});
-    if(choice==='buy'&&record.buy(s.id)){
+    if (choice === 'reply') talk(actor, true);
+    if (choice === 'work') talk({ ...actor, kind: 'neighbour' });
+    if (choice === 'buy' && record.buy(s.id)) {
       audio.effect('coin');
       market(`${s.item} 한 개를 샀습니다. −${s.price}냥`);
     }
-    if(choice==='sell'&&record.sell(id,s.id)){
+    if (choice === 'sell' && record.sell(id, s.id)) {
       audio.effect('coin');
-      const t=byId.get(id);
-      market(`${t.item} 한 개를 팔았습니다. +${offer(t,s)}냥`);
+      const t = byId.get(id);
+      market(`${t.item} 한 개를 팔았습니다. +${offer(t, s)}냥`);
     }
-    if(choice==='magic')mystify(id);
-    if(choice==='hour'||choice==='tea'){
+    if (choice === 'magic') mystify(id);
+    if (choice === 'hour' || choice === 'tea') {
       close();
       showTime(id);
-      if(choice==='tea')audio.effect('tea',.83);
+      if (choice === 'tea') {
+        state.tea = true;
+        audio.effect('tea', 0.83);
+      }
     }
-    if(choice==='walk'){close();visit(id);}
-    if(choice==='go'){close();travel(id);}
-    if(choice==='map'){close();$('#atlas').click();}
+    if (choice === 'walk') {
+      close();
+      visit(id);
+    }
+    if (choice === 'go') {
+      close();
+      travel(id);
+    }
+    if (choice === 'map') {
+      close();
+      $('#atlas').click();
+    }
   }
-  dialog.onclick=e=>{
-    if(e.target===dialog){close();return;}
-    const b=e.target.closest('[data-do]');
-    if(b)perform(b);
+  dialog.onclick = (e) => {
+    if (e.target === dialog) {
+      close();
+      return;
+    }
+    const b = e.target.closest('[data-do]');
+    if (b) perform(b);
   };
-  dialog.querySelector('.close').onclick=close;
-  dialog.addEventListener('close',()=>{
-    if(!$('dialog[open]'))$('#view').focus({preventScroll:true});
+  dialog.querySelector('.close').onclick = close;
+  dialog.addEventListener('close', () => {
+    if (!$('dialog[open]')) $('#view').focus({ preventScroll: true });
     refresh();
   });
-  $('#bag').onclick=()=>bag();
-  lantern.hidden=!state.lamp;
-  lantern.onclick=light;
-  down.onclick=land;
-  suggestion.onclick=()=>talk(nearby);
-  function update(){
-    const selected=state.aloft||state.altitude>.5?null:pick(town,player,state.night,innerWidth,innerHeight);
-    if(selected===nearby)return;
-    nearby=selected;
-    suggestion.hidden=!nearby;
-    if(!nearby)return;
-    suggestion.querySelector('use').setAttribute('href','#'+(symbols[nearby.kind]||'speech'));
-    suggestion.querySelector('span').textContent=nearby.name+' · '+labels[nearby.kind];
+  $('#bag').onclick = () => bag();
+  lantern.hidden = !state.lamp;
+  lantern.onclick = light;
+  down.onclick = land;
+  suggestion.onclick = () => talk(nearby);
+  function update() {
+    const selected =
+      state.aloft || state.altitude > 0.5 ? null : pick(town, player, state.night, innerWidth, innerHeight);
+    if (selected === nearby) return;
+    nearby = selected;
+    suggestion.hidden = !nearby;
+    if (!nearby) return;
+    suggestion.querySelector('use').setAttribute('href', '#' + (symbols[nearby.kind] || 'speech'));
+    suggestion.querySelector('span').textContent = nearby.name + ' · ' + labels[nearby.kind];
   }
-  return {update,light,land,close,bag,get open(){return dialog.open;},
-    interact(x,y){
-      if(state.aloft)return land();
-      const a=x==null?nearby:pick(town,player,state.night,innerWidth,innerHeight,{x,y});
+  return {
+    update,
+    light,
+    land,
+    close,
+    bag,
+    get open() {
+      return dialog.open;
+    },
+    interact(x, y) {
+      if (state.aloft) return land();
+      const a = x == null ? nearby : pick(town, player, state.night, innerWidth, innerHeight, { x, y });
       talk(a);
     }
   };
 }
-

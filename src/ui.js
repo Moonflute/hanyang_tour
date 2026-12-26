@@ -14,7 +14,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
   const sky = $('#skyDialog');
   const keys = new Set();
   const settings = {
-    sensitivity: 1,
+    sensitivity: 0.75,
     bob: !matchMedia('(prefers-reduced-motion:reduce)').matches,
     wash: 1
   };
@@ -36,28 +36,28 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     joystick.firstElementChild.style.transform = '';
   };
   const close = () => {
-    if(story.open)story.close();
+    if (story.open) story.close();
     menu.close();
-    if(map.open)book.hide();
+    if (map.open) book.hide();
     sky.close();
   };
   const teleport = (C) => {
     close();
     stop();
     story.land();
-    state.altitude=0;
-    state.magic=null;
+    state.altitude = 0;
+    state.magic = null;
     Object.assign(player, C);
     positionDirty = true;
     turnDelta = 0;
     refresh(true);
   };
-  const path = stroll(player,stop,refresh);
-  const story = encounters({town,player,state,audio,record,refresh,travel,teleport,stop});
-  const book = atlas(map,town,player,audio,record,travel,teleport,(place,route)=>{
+  const path = stroll(player, stop, refresh);
+  const story = encounters({ town, player, state, audio, record, refresh, travel, teleport, stop });
+  const book = atlas(map, town, player, audio, record, travel, teleport, (place, route) => {
     story.land();
-    state.altitude=0;
-    path.go(place,route);
+    state.altitude = 0;
+    path.go(place, route);
   });
   const open = (C) => {
     const q = C.open;
@@ -69,7 +69,8 @@ export function controls(town, player, audio, refresh, record, travel, state) {
       stop();
 
       hud.classList.remove('hidden');
-      if(C===map) book.present();else C.showModal();
+      if (C === map) book.present();
+      else C.showModal();
     }
   };
   $('#skyButton').onclick = () => open(sky);
@@ -77,16 +78,17 @@ export function controls(town, player, audio, refresh, record, travel, state) {
   $('#atlas').onclick = () => open(map);
   $('#reset').onclick = () => teleport(town.start);
   for (let C of [map, menu, sky]) {
-    if(C!==map) C.querySelector('.close').onclick = () => C.close();
-    if(C!==map) C.onclick = (q) => {
-      const j = C.getBoundingClientRect();
-      if (
-        q.target === C &&
-        (q.clientX < j.left || q.clientX > j.right || q.clientY < j.top || q.clientY > j.bottom)
-      ) {
-        C.close();
-      }
-    };
+    if (C !== map) C.querySelector('.close').onclick = () => C.close();
+    if (C !== map)
+      C.onclick = (q) => {
+        const j = C.getBoundingClientRect();
+        if (
+          q.target === C &&
+          (q.clientX < j.left || q.clientX > j.right || q.clientY < j.top || q.clientY > j.bottom)
+        ) {
+          C.close();
+        }
+      };
     C.addEventListener('close', () => {
       view.focus({
         preventScroll: true
@@ -94,6 +96,16 @@ export function controls(town, player, audio, refresh, record, travel, state) {
       refresh();
     });
   }
+  const sensitivityKey = 'paldo-look-speed';
+  const slider = $('#sensitivity');
+  try {
+    const saved = Number(localStorage.getItem(sensitivityKey));
+    if (saved >= +slider.min && saved <= +slider.max) settings.sensitivity = saved;
+  } catch {}
+  slider.value = settings.sensitivity;
+  slider.onchange = () => {
+    try {localStorage.setItem(sensitivityKey,slider.value);} catch {}
+  };
   for (let C of ['sensitivity', 'wash', 'bob']) {
     const q = $('#' + C);
     if (C === 'bob') {
@@ -110,15 +122,16 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     buttonElement.title = label;
     buttonElement.setAttribute('aria-label', label);
   }
-  const volume=()=>{
-    audio.volume(Number($('#music').value)/100,Number($('#nature').value)/100);
-    if(!audio.enabled)$('#sound').click();
+  const volume = () => {
+    audio.volume(Number($('#music').value) / 100, Number($('#nature').value) / 100);
+    if (!audio.enabled) $('#sound').click();
   };
-  $('#music').onchange=$('#nature').onchange=volume;
+  $('#music').onchange = $('#nature').onchange = volume;
   $('#sound').onclick = async () => {
-    try{await audio.toggle();}
-    catch {
-      button('#sound','mute','이 브라우저에서는 소리를 재생할 수 없습니다');
+    try {
+      await audio.toggle();
+    } catch {
+      button('#sound', 'mute', '이 브라우저에서는 소리를 재생할 수 없습니다');
       return;
     }
     const C = audio.enabled;
@@ -157,8 +170,8 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     if (!(drag || document.pointerLockElement)) {
       drag = {
         id: C.pointerId,
-        originX:C.clientX,
-        originY:C.clientY,
+        originX: C.clientX,
+        originY: C.clientY,
         x: C.clientX,
         y: C.clientY
       };
@@ -177,11 +190,12 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     drag.x = C.clientX;
     drag.y = C.clientY;
   };
-  view.onpointerup = C=>{
-    if(C.pointerId!==drag?.id || C.button!==0)return;
-    const tapped=Math.hypot(drag.originX-C.clientX,drag.originY-C.clientY)<(C.pointerType==='touch'?10:5);
-    drag=null;
-    if(tapped&&!story.open&&!document.pointerLockElement)story.interact(C.clientX,C.clientY);
+  view.onpointerup = (C) => {
+    if (C.pointerId !== drag?.id || C.button !== 0) return;
+    const tapped =
+      Math.hypot(drag.originX - C.clientX, drag.originY - C.clientY) < (C.pointerType === 'touch' ? 10 : 5);
+    drag = null;
+    if (tapped && !story.open && !document.pointerLockElement) story.interact(C.clientX, C.clientY);
   };
   view.onlostpointercapture = (C) => {
     if (drag?.id === C.pointerId) {
@@ -189,7 +203,12 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     }
   };
   view.ondblclick = async (C) => {
-    if (!(story.open || C.pointerType === 'touch' || !view.requestPointerLock || matchMedia('(pointer:coarse)').matches))
+    if (!(
+      story.open ||
+      C.pointerType === 'touch' ||
+      !view.requestPointerLock ||
+      matchMedia('(pointer:coarse)').matches
+    ))
       try {
         await view.requestPointerLock();
       } catch {}
@@ -253,9 +272,9 @@ export function controls(town, player, audio, refresh, record, travel, state) {
   ];
   window.addEventListener('keydown', (C) => {
     if (!(C.altKey || C.ctrlKey || C.metaKey)) {
-      if ($('#crossing').classList.contains('open'))return;
+      if ($('#crossing').classList.contains('open')) return;
       if (story.open) {
-        if(!C.repeat&&C.code==='KeyB')story.close();
+        if (!C.repeat && C.code === 'KeyB') story.close();
         return;
       }
       if (menu.open || map.open || sky.open) {
@@ -267,13 +286,13 @@ export function controls(town, player, audio, refresh, record, travel, state) {
         }
         return;
       }
-      if(C.code==='Space' && C.target.tagName!=='BUTTON'){
+      if (C.code === 'Space' && C.target.tagName !== 'BUTTON') {
         C.preventDefault();
-        if(!C.repeat)story.interact();
+        if (!C.repeat) story.interact();
         return;
       }
-      if (!C.repeat && C.code==='KeyB')story.bag();
-      if (!C.repeat && C.code==='KeyL')story.light();
+      if (!C.repeat && C.code === 'KeyB') story.bag();
+      if (!C.repeat && C.code === 'KeyL') story.light();
       if (movement.includes(C.code)) {
         C.preventDefault();
         keys.add(C.code);
@@ -291,7 +310,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
           }
           if (C.code === 'Escape') {
             C.preventDefault();
-            if(state.aloft)story.land();
+            if (state.aloft) story.land();
             else open(menu);
           }
           if (C.code === 'KeyH') {
@@ -306,9 +325,14 @@ export function controls(town, player, audio, refresh, record, travel, state) {
   const needle = $('#needle');
   const location = $('#location');
   return {
-    settings, teleport, stop,
+    settings,
+    teleport,
+    stop,
     get paused() {
       return paused || menu.open || map.open || story.open;
+    },
+    get showWriting() {
+      return !hud.classList.contains('hidden');
     },
     get skyOpen() {
       return sky.open;
@@ -328,7 +352,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
       const heading = player.yaw;
       const turn = turnDelta;
       turnDelta = 0;
-      return path.read(dt,{
+      return path.read(dt, {
         dx: (Math.sin(heading) * forward + Math.cos(heading) * right) * speed * dt,
         dz: (-Math.cos(heading) * forward + Math.sin(heading) * right) * speed * dt,
         turn
@@ -343,12 +367,12 @@ export function controls(town, player, audio, refresh, record, travel, state) {
         }
         lastTurn = player.yaw;
       }
-      const name = town.stop.name+' · '+town.area(player);
+      const name = town.stop.name + ' · ' + town.area(player);
       if (location.textContent !== name) {
         location.textContent = name;
       }
       hud.classList.toggle('walking', moving);
-      hud.classList.toggle('strolling',path.active);
+      hud.classList.toggle('strolling', path.active);
       story.update();
       positionDirty = false;
     }

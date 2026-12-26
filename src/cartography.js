@@ -1,331 +1,722 @@
 // Local ink maps use the same trees, doorways, river banks, walls and
 // crossings as the simulation. Historical sheets are handled by plates.js.
 import { random } from './art.js';
-const fold='#644b35',ink='#3c382e',cream='#f7e8c9',red='#9f4028';
-const {sin,cos,PI}=Math;
-export function neighbourhood(town,player,locations) {
-  const size=matchMedia('(pointer:coarse)').matches?1536:2048;
-  const canvas=document.createElement('canvas');
-  canvas.width=canvas.height=size;
-  const b=canvas.getContext('2d',{willReadFrequently:true,alpha:false});
-  b.scale(size/100,size/100);
-  b.lineJoin=b.lineCap='round';
-  const rand=random(600+town.stop.number);
-  const range=(a,d)=>a+(d-a)*rand();
-  const {theme}=town.stop;
-  const capital=theme==='capital';
-  const port=town.water&&town.water[0]<-35;
-  const [left,top,right,bottom]=town.mapBounds;
-  const span=Math.max(right-left,bottom-top);
-  const unit=89/span;
-  const coord=(x,z)=>[50+(x-(left+right)/2)*unit,51+(z-(top+bottom)/2)*unit];
-  const toXY=([x,y])=>[x*size/100,y*size/100];
-  function path(points,width=.13,color=ink,fill=null,close=false){
-    const p=new Path2D();
-    for(const [x,y] of points)p.lineTo(x,y);
-    if(close)p.closePath();
-    if(fill){b.fillStyle=fill;b.fill(p);}
-    if(width){b.lineWidth=width;b.strokeStyle=color;b.stroke(p);}
+const fold = '#644b35',
+  ink = '#3c382e',
+  cream = '#f7e8c9',
+  red = '#9f4028';
+const { sin, cos, PI } = Math;
+export function neighbourhood(town, player, locations) {
+  const size = matchMedia('(pointer:coarse)').matches ? 1536 : 2048;
+  // Keep just one drawing for the active stop. The view and walking
+  // route change independently, so they don't invalidate the artwork.
+  const night = document.body.dataset.hour === 'night';
+  let drawing = town.localDrawing;
+  if (!drawing || drawing.size !== size || drawing.night !== night) {
+    drawing = town.localDrawing = paintVillage(town, size, night);
+  }
+  const { xy } = drawing;
+  return { ...drawing, points: locations.map(xy), position: xy(player), yaw: player.yaw };
+}
+function paintVillage(town, size, night) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const b = canvas.getContext('2d', { willReadFrequently: true, alpha: false });
+  b.scale(size / 100, size / 100);
+  b.lineJoin = b.lineCap = 'round';
+  const rand = random(600 + town.stop.number);
+  const range = (a, d) => a + (d - a) * rand();
+  const { theme } = town.stop;
+  const capital = theme === 'capital';
+  const port = town.water && town.water[0] < -35;
+  const [left, top, right, bottom] = town.mapBounds;
+  const span = Math.max(right - left, bottom - top);
+  const unit = 89 / span;
+  const coord = (x, z) => [50 + (x - (left + right) / 2) * unit, 51 + (z - (top + bottom) / 2) * unit];
+  const toXY = ([x, y]) => [(x * size) / 100, (y * size) / 100];
+  function path(points, width = 0.13, color = ink, fill = null, close = false) {
+    const p = new Path2D();
+    for (const [x, y] of points) p.lineTo(x, y);
+    if (close) p.closePath();
+    if (fill) {
+      b.fillStyle = fill;
+      b.fill(p);
+    }
+    if (width) {
+      b.lineWidth = width;
+      b.strokeStyle = color;
+      b.stroke(p);
+    }
     return p;
   }
-  function line(x,y,u,v,width=.12,color=ink){
-    path([[x,y],[(x+u)/2+range(-.04,.04),(y+v)/2+range(-.043,.043)],[u,v]],width,color);
+  function line(x, y, u, v, width = 0.12, color = ink) {
+    path(
+      [
+        [x, y],
+        [(x + u) / 2 + range(-0.04, 0.04), (y + v) / 2 + range(-0.043, 0.043)],
+        [u, v]
+      ],
+      width,
+      color
+    );
   }
-  function ellipse(x,y,r,h,fill,color=null,stroke=.116,angle=0) {
-    b.beginPath();b.ellipse(x,y,r,h,angle,0,2*PI);
-    if(fill){b.fillStyle=fill;b.fill();}
-    if(color){b.strokeStyle=color;b.lineWidth=stroke;b.stroke();}
-  }
-  function rectangle(x,y,w,h,fill,stroke=fold,l=.13){
-    path([[x,y],[x+w,y],[x+w,y+h],[x,y+h]],l,stroke,fill,true);
-  }
-  function wash(x,y,w,h,color){
-    b.save();b.translate(x,y);b.scale(w,h);
-    const tint=b.createRadialGradient(0,0,0,0,0,1);
-    tint.addColorStop(0,color);tint.addColorStop(1,'#fff0');
-    b.fillStyle=tint;b.fillRect(-1,-1,2,2);b.restore();
-  }
-  function peak(x,y,w,h,tone='#928666'){
-    wash(x,y-h*.52,w*1.5,h,tone+'66');
-    const u=x+range(-.25,.25)*w;
-    const ridge=path([[x-w,y],[x-w*.63,y-h*.34],[u-w*.3,y-h*.77],[u-w*.1,y-h*.88],[u,y-h],
-      [u+w*.19,y-h*.87],[u+w*.38,y-h*.5],[x+w*.75,y-h*.19],[x+w,y+.08]],
-      range(.105,.21),ink+'e0','#d8c9a2bc');
-    b.save();b.clip(ridge);
-    for(let i=0;i<21;i++){
-      const f=i/21*2-1,hatch=range(.1,.8);
-      const X=u+f*w*.57;
-      path([[X,y-h*.91],[X+f*w*.06,y-h*.61],[x+f*w*.76,y-h*.23],[x+f*w*.96,y+.16]],
-        range(.044,.19),f<0?'#3c3b2b7c':hatch<.44?'#665a40aa':'#fff9dfb3');
+  function ellipse(x, y, r, h, fill, color = null, stroke = 0.116, angle = 0) {
+    b.beginPath();
+    b.ellipse(x, y, r, h, angle, 0, 2 * PI);
+    if (fill) {
+      b.fillStyle = fill;
+      b.fill();
     }
-    path([[u,y-h],[u+w*.08,y-h*.63],[u-w*.08,y-h*.55],[x,y-.61],[x-w,y]],.18,fold+'70','#3e3d2d2f');
-    b.restore();
-    for(let k=0;k<8;k++)ellipse(x+range(-w,w),y+range(-.3,.4),range(.03,.19),.063,ink+'81');
+    if (color) {
+      b.strokeStyle = color;
+      b.lineWidth = stroke;
+      b.stroke();
+    }
   }
-  function pine(x,y,h,kind){
-    b.save();b.translate(x,y);b.scale(h/4,h/4);
-    const d=rand()>.5?1:-1;
-    const floral=['blossom','azalea'].includes(kind);
-    const leaf=kind==='maple'?'#b65d38':floral?'#c77268':kind==='orange'?'#8c853f':'#445541';
-    path([[-.19,0],[.08,-1.31],[-d*.18,-2.35],[.16,-3.5],[.13,-2.3],[.27,-1.43],[.04,0]],.11,ink,'#7f5435',true);
-    for(let j=0;j<5;j++) {
-      const v=-1.48-.47*j;
-      const q=j===4?0:(j%2?1:-1)*d*(1.21-.13*j);
-      path([[0,v],[q*.61,v+.12],[q*.91,v-.42]],.137,ink);
-      if(kind==='willow'){
-        for(let k=0;k<4;k++)path([[q,v-.48],[q+range(-.5,.5),v-.21],[q+.58,v+range(.4,1.2)]],.085,'#495441b3');
+  function rectangle(x, y, w, h, fill, stroke = fold, l = 0.13) {
+    path(
+      [
+        [x, y],
+        [x + w, y],
+        [x + w, y + h],
+        [x, y + h]
+      ],
+      l,
+      stroke,
+      fill,
+      true
+    );
+  }
+  function wash(x, y, w, h, color) {
+    b.save();
+    b.translate(x, y);
+    b.scale(w, h);
+    const tint = b.createRadialGradient(0, 0, 0, 0, 0, 1);
+    tint.addColorStop(0, color);
+    tint.addColorStop(1, '#fff0');
+    b.fillStyle = tint;
+    b.fillRect(-1, -1, 2, 2);
+    b.restore();
+  }
+  function peak(x, y, w, h, tone = '#928666') {
+    wash(x, y - h * 0.52, w * 1.5, h, tone + '66');
+    const u = x + range(-0.25, 0.25) * w;
+    const ridge = path(
+      [
+        [x - w, y],
+        [x - w * 0.63, y - h * 0.34],
+        [u - w * 0.3, y - h * 0.77],
+        [u - w * 0.1, y - h * 0.88],
+        [u, y - h],
+        [u + w * 0.19, y - h * 0.87],
+        [u + w * 0.38, y - h * 0.5],
+        [x + w * 0.75, y - h * 0.19],
+        [x + w, y + 0.08]
+      ],
+      range(0.105, 0.21),
+      ink + 'e0',
+      '#d8c9a2bc'
+    );
+    b.save();
+    b.clip(ridge);
+    for (let i = 0; i < 21; i++) {
+      const f = (i / 21) * 2 - 1,
+        hatch = range(0.1, 0.8);
+      const X = u + f * w * 0.57;
+      path(
+        [
+          [X, y - h * 0.91],
+          [X + f * w * 0.06, y - h * 0.61],
+          [x + f * w * 0.76, y - h * 0.23],
+          [x + f * w * 0.96, y + 0.16]
+        ],
+        range(0.044, 0.19),
+        f < 0 ? '#3c3b2b7c' : hatch < 0.44 ? '#665a40aa' : '#fff9dfb3'
+      );
+    }
+    path(
+      [
+        [u, y - h],
+        [u + w * 0.08, y - h * 0.63],
+        [u - w * 0.08, y - h * 0.55],
+        [x, y - 0.61],
+        [x - w, y]
+      ],
+      0.18,
+      fold + '70',
+      '#3e3d2d2f'
+    );
+    b.restore();
+    for (let k = 0; k < 8; k++)
+      ellipse(x + range(-w, w), y + range(-0.3, 0.4), range(0.03, 0.19), 0.063, ink + '81');
+  }
+  function pine(x, y, h, kind) {
+    b.save();
+    b.translate(x, y);
+    b.scale(h / 4, h / 4);
+    const d = rand() > 0.5 ? 1 : -1;
+    const floral = ['blossom', 'azalea'].includes(kind);
+    const leaf =
+      kind === 'maple' ? '#b65d38' : floral ? '#c77268' : kind === 'orange' ? '#8c853f' : '#445541';
+    path(
+      [
+        [-0.19, 0],
+        [0.08, -1.31],
+        [-d * 0.18, -2.35],
+        [0.16, -3.5],
+        [0.13, -2.3],
+        [0.27, -1.43],
+        [0.04, 0]
+      ],
+      0.11,
+      ink,
+      '#7f5435',
+      true
+    );
+    for (let j = 0; j < 5; j++) {
+      const v = -1.48 - 0.47 * j;
+      const q = j === 4 ? 0 : (j % 2 ? 1 : -1) * d * (1.21 - 0.13 * j);
+      path(
+        [
+          [0, v],
+          [q * 0.61, v + 0.12],
+          [q * 0.91, v - 0.42]
+        ],
+        0.137,
+        ink
+      );
+      if (kind === 'willow') {
+        for (let k = 0; k < 4; k++)
+          path(
+            [
+              [q, v - 0.48],
+              [q + range(-0.5, 0.5), v - 0.21],
+              [q + 0.58, v + range(0.4, 1.2)]
+            ],
+            0.085,
+            '#495441b3'
+          );
       }
-      const r=range(.64,1);
-      ellipse(q,v-.49,r,.36,leaf+'ad',ink+'91');
-      for(let k=0;k<9;k++){
-        const xx=q+range(-r,r),yy=v+range(-.93,-.32);
-        if(kind==='bamboo')line(xx,yy,xx+.27,yy-.7,.119,leaf);
-        else ellipse(xx,yy,range(.07,.31),range(.064,.19),k===3&&kind==='orange'?'#cf6c22':k%4?leaf+'97':'#303225a8');
+      const r = range(0.64, 1);
+      ellipse(q, v - 0.49, r, 0.36, leaf + 'ad', ink + '91');
+      for (let k = 0; k < 9; k++) {
+        const xx = q + range(-r, r),
+          yy = v + range(-0.93, -0.32);
+        if (kind === 'bamboo') line(xx, yy, xx + 0.27, yy - 0.7, 0.119, leaf);
+        else
+          ellipse(
+            xx,
+            yy,
+            range(0.07, 0.31),
+            range(0.064, 0.19),
+            k === 3 && kind === 'orange' ? '#cf6c22' : k % 4 ? leaf + '97' : '#303225a8'
+          );
       }
     }
     b.restore();
   }
-  function tiles(x,y,w,h,thatch=false){
-    const mid=x+w/2;
-    const roof=path([[x-.56,y+h-.43],[x+.17,y+h*.51],[x+w*.13,y],[mid,y+.09],
-      [x+w*.87,y],[x+w-.28,y+h*.58],[x+w+.56,y+h-.47],[x+w,y+h+.03],
-      [mid,y+h+.36],[x,y+h]],.174,ink,thatch?'#c8ac68':'#68645b',true);
-    b.save();b.clip(roof);
-    for(let i=-.34;i<w+.7;i+=thatch?.204:.38) {
-      const v=(i-w/2)*.25;
-      path([[x+i,y-.1],[x+i+.25*v,y+h*.48],[x+i+v,y+h+.56]],.077,thatch?'#60411d99':'#f9edcdcc');
-      line(x+i+.08,y,x+i+v+.1,y+h+.37,.066,ink+'af');
+  function tiles(x, y, w, h, thatch = false) {
+    const mid = x + w / 2;
+    const roof = path(
+      [
+        [x - 0.56, y + h - 0.43],
+        [x + 0.17, y + h * 0.51],
+        [x + w * 0.13, y],
+        [mid, y + 0.09],
+        [x + w * 0.87, y],
+        [x + w - 0.28, y + h * 0.58],
+        [x + w + 0.56, y + h - 0.47],
+        [x + w, y + h + 0.03],
+        [mid, y + h + 0.36],
+        [x, y + h]
+      ],
+      0.174,
+      ink,
+      thatch ? '#c8ac68' : '#68645b',
+      true
+    );
+    b.save();
+    b.clip(roof);
+    for (let i = -0.34; i < w + 0.7; i += thatch ? 0.204 : 0.38) {
+      const v = (i - w / 2) * 0.25;
+      path(
+        [
+          [x + i, y - 0.1],
+          [x + i + 0.25 * v, y + h * 0.48],
+          [x + i + v, y + h + 0.56]
+        ],
+        0.077,
+        thatch ? '#60411d99' : '#f9edcdcc'
+      );
+      line(x + i + 0.08, y, x + i + v + 0.1, y + h + 0.37, 0.066, ink + 'af');
     }
-    if(thatch)for(let i=0;i<2;i++)line(x,y+h*(.32+i*.39),x+w,y+h*(.32+i*.39),.124,fold);
+    if (thatch)
+      for (let i = 0; i < 2; i++)
+        line(x, y + h * (0.32 + i * 0.39), x + w, y + h * (0.32 + i * 0.39), 0.124, fold);
     b.restore();
-    path([[x-.48,y+h-.23],[x+w*.17,y+h+.14],[mid,y+h+.36],[x+w*.84,y+h+.17],[x+w+.46,y+h-.23]],.21,ink);
-    path([[x+.36,y-.32],[mid,y-.036],[x+w-.36,y-.32]],.234,ink);
-    for(let i=.4;i<w-.08;i+=.51)ellipse(x+i,y+h+.24,.13,.082,'#ddd0af',ink,.06);
+    path(
+      [
+        [x - 0.48, y + h - 0.23],
+        [x + w * 0.17, y + h + 0.14],
+        [mid, y + h + 0.36],
+        [x + w * 0.84, y + h + 0.17],
+        [x + w + 0.46, y + h - 0.23]
+      ],
+      0.21,
+      ink
+    );
+    path(
+      [
+        [x + 0.36, y - 0.32],
+        [mid, y - 0.036],
+        [x + w - 0.36, y - 0.32]
+      ],
+      0.234,
+      ink
+    );
+    for (let i = 0.4; i < w - 0.08; i += 0.51)
+      ellipse(x + i, y + h + 0.24, 0.13, 0.082, '#ddd0af', ink, 0.06);
   }
-  function building(x,y,w,h,thatched=false){
-    const front=y+h*.52;
-    rectangle(x+.44,y+.5,w,h,'#6c533030',null,0);
-    rectangle(x,y,w,h,'#ecd9ab');
-    const count=Math.max(2,Math.floor(w/1.64)),step=w/count;
-    const floor=h*.46;
-    rectangle(x-.16,y+h-.22,w+.34,.36,'#bcab81');
-    for(let i=0;i<count;i++){
-      const p=x+i*step;
-      rectangle(p+.13,front,step-.26,floor-.38,i===count>>1?'#8f6245':'#dac49a',ink,.117);
-      for(let j=1;j<5;j++)line(p+j*step*.2,front,p+j*step*.2,y+h-.63,.061,ink);
-      for(let j=1;j<4;j++)line(p+.16,front+j*floor*.18,p+step-.16,front+j*floor*.18,.068,fold);
-      line(p,y+h-.1,p,front,.18,'#854127');
+  function building(x, y, w, h, thatched = false) {
+    const front = y + h * 0.52;
+    rectangle(x + 0.44, y + 0.5, w, h, '#6c533030', null, 0);
+    rectangle(x, y, w, h, '#ecd9ab');
+    const count = Math.max(2, Math.floor(w / 1.64)),
+      step = w / count;
+    const floor = h * 0.46;
+    rectangle(x - 0.16, y + h - 0.22, w + 0.34, 0.36, '#bcab81');
+    for (let i = 0; i < count; i++) {
+      const p = x + i * step;
+      rectangle(
+        p + 0.13,
+        front,
+        step - 0.26,
+        floor - 0.38,
+        i === count >> 1 ? '#8f6245' : '#dac49a',
+        ink,
+        0.117
+      );
+      for (let j = 1; j < 5; j++)
+        line(p + j * step * 0.2, front, p + j * step * 0.2, y + h - 0.63, 0.061, ink);
+      for (let j = 1; j < 4; j++)
+        line(p + 0.16, front + j * floor * 0.18, p + step - 0.16, front + j * floor * 0.18, 0.068, fold);
+      line(p, y + h - 0.1, p, front, 0.18, '#854127');
     }
-    tiles(x-.13,y-.28,w+.26,h*.59,thatched);
-    for(const d of [-1,1])line(x+w*.5+d*.86,y+h+.14,x+w*.5+d*.86,y+h+.53,.099,fold);
-    line(x+w*.5-.96,y+h+.47,x+w*.5+.96,y+h+.47,.12,fold);
+    tiles(x - 0.13, y - 0.28, w + 0.26, h * 0.59, thatched);
+    for (const d of [-1, 1])
+      line(x + w * 0.5 + d * 0.86, y + h + 0.14, x + w * 0.5 + d * 0.86, y + h + 0.53, 0.099, fold);
+    line(x + w * 0.5 - 0.96, y + h + 0.47, x + w * 0.5 + 0.96, y + h + 0.47, 0.12, fold);
   }
-  function boat(x,y,scale) {
-    b.save();b.translate(x,y);b.scale(scale,scale);
-    path([[-3.3,-.24],[-2.1,.14],[2.4,.1],[3,-.23],[2,.92],[-1.86,.89]],.18,ink,'#946d48',true);
-    line(-2.4,.42,2.15,.47,.13,cream);
-    line(.24,0,.26,-4.17,.19,ink);
-    path([[-1.13,-3.9],[.86,-4.11],[1.2,-.78],[-1.21,-.52]],.125,ink,'#f7edda',true);
-    for(let i=1;i<6;i++)line(-1.16,-3.91+i*.54,1,-4.09+i*.53,.107,fold);
-    for(const d of [-1,1])line(.26,-4.1,2.8*d,.12,.073,fold);
-    line(1.7,.12,3.61,1.26,.145,ink);
+  function boat(x, y, scale) {
+    b.save();
+    b.translate(x, y);
+    b.scale(scale, scale);
+    path(
+      [
+        [-3.3, -0.24],
+        [-2.1, 0.14],
+        [2.4, 0.1],
+        [3, -0.23],
+        [2, 0.92],
+        [-1.86, 0.89]
+      ],
+      0.18,
+      ink,
+      '#946d48',
+      true
+    );
+    line(-2.4, 0.42, 2.15, 0.47, 0.13, cream);
+    line(0.24, 0, 0.26, -4.17, 0.19, ink);
+    path(
+      [
+        [-1.13, -3.9],
+        [0.86, -4.11],
+        [1.2, -0.78],
+        [-1.21, -0.52]
+      ],
+      0.125,
+      ink,
+      '#f7edda',
+      true
+    );
+    for (let i = 1; i < 6; i++) line(-1.16, -3.91 + i * 0.54, 1, -4.09 + i * 0.53, 0.107, fold);
+    for (const d of [-1, 1]) line(0.26, -4.1, 2.8 * d, 0.12, 0.073, fold);
+    line(1.7, 0.12, 3.61, 1.26, 0.145, ink);
     b.restore();
   }
-  function road(points,k=1){
-    const p=points.map(([x,z])=>coord(x,z));
-    path(p,k*2.18,'#ab844d9e');
-    path(p,k*1.84,'#fff3ce');
-    b.setLineDash([.38,.31]);path(p,.121,'#81392e85');b.setLineDash([]);
+  function road(points, k = 1) {
+    const p = points.map(([x, z]) => coord(x, z));
+    path(p, k * 2.18, '#ab844d9e');
+    path(p, k * 1.84, '#fff3ce');
+    b.setLineDash([0.38, 0.31]);
+    path(p, 0.121, '#81392e85');
+    b.setLineDash([]);
   }
-  function label(x,y,text,vertical=false){
-    const n=text.length;
-    b.font='1.83px Batang,serif';b.fillStyle=ink;b.textAlign='center';b.textBaseline='middle';
-    if(vertical){
-      rectangle(x-1.47,y-1.67,2.94,n*2.3+1.22,'#fff2d3d6',fold,.12);
-      b.fillStyle=ink;
-      for(let i=0;i<n;i++)b.fillText(text[i],x,y+2.3*i);
-    }else{
-      b.lineWidth=.76;b.strokeStyle='#fbefcf';b.strokeText(text,x,y);b.fillText(text,x,y);
+  function label(x, y, text, vertical = false) {
+    const n = text.length;
+    b.font = '1.83px Batang,serif';
+    b.fillStyle = ink;
+    b.textAlign = 'center';
+    b.textBaseline = 'middle';
+    if (vertical) {
+      rectangle(x - 1.47, y - 1.67, 2.94, n * 2.3 + 1.22, '#fff2d3d6', fold, 0.12);
+      b.fillStyle = ink;
+      for (let i = 0; i < n; i++) b.fillText(text[i], x, y + 2.3 * i);
+    } else {
+      b.lineWidth = 0.76;
+      b.strokeStyle = '#fbefcf';
+      b.strokeText(text, x, y);
+      b.fillText(text, x, y);
     }
   }
   // Ink contour, blue water wash, market lanes and the cartographer's rule.
-  b.fillStyle='#f7ebd2';b.fillRect(0,0,100,100);
-  b.save();b.beginPath();b.rect(1.1,1.1,97.8,97.8);b.clip();
-  for(let i=0;i<310;i++)wash(rand()*100,rand()*100,3+rand()*11,3+rand()*7,i%2?'#ac81340e':'#fffceb30');
-  for(let i=0;i<1900;i++){
-    const x=rand()*100,y=rand()*100;
-    line(x,y,x+rand()*1.66,y+rand()*.21,.053,'#a67e4129');
+  b.fillStyle = '#f7ebd2';
+  b.fillRect(0, 0, 100, 100);
+  b.save();
+  b.beginPath();
+  b.rect(1.1, 1.1, 97.8, 97.8);
+  b.clip();
+  for (let i = 0; i < 310; i++)
+    wash(rand() * 100, rand() * 100, 3 + rand() * 11, 3 + rand() * 7, i % 2 ? '#ac81340e' : '#fffceb30');
+  for (let i = 0; i < 1900; i++) {
+    const x = rand() * 100,
+      y = rand() * 100;
+    line(x, y, x + rand() * 1.66, y + rand() * 0.21, 0.053, '#a67e4129');
   }
   // Broken grey mountain chains frame the view without moving the landmarks.
-  const edge=capital?19:port?3:9;
-  for(const side of [-1,1])for(let j=0;j<3;j++){
-    let y=range(2,6);
-    while(y<108){
-      const h=range(3.4,9.67),w=h*range(.43,1.06);
-      const x=50+side*(50-edge+range(-.91,5.2)+j*3.5+sin(y*.211)*2.16);
-      peak(x,y,w,h);
-      if(rand()>.19)pine(x+range(-.85,.85)*w,y+.14,range(1.9,3.66),'pine');
-      y+=range(2.66,5.56);
+  const edge = capital ? 19 : port ? 3 : 9;
+  for (const side of [-1, 1])
+    for (let j = 0; j < 3; j++) {
+      let y = range(2, 6);
+      while (y < 108) {
+        const h = range(3.4, 9.67),
+          w = h * range(0.43, 1.06);
+        const x = 50 + side * (50 - edge + range(-0.91, 5.2) + j * 3.5 + sin(y * 0.211) * 2.16);
+        peak(x, y, w, h);
+        if (rand() > 0.19) pine(x + range(-0.85, 0.85) * w, y + 0.14, range(1.9, 3.66), 'pine');
+        y += range(2.66, 5.56);
+      }
     }
-  }
-  if(!port)for(let i=0;i<22;i++)peak(i*5.12,range(4.22,8.57),range(4.1,8.63),range(3,7.52));
-  if(town.water){
-    const [a,c]=town.water;
-    const z0=coord(0,a)[1],z1=coord(0,c)[1];
-    rectangle(0,z0,100,z1-z0,'#aec8bf','#395855',.26);
-    const shore=(y,sign)=>{
-      for(let k=0;k<4;k++){
-        const arr=[];
-        for(let i=-3;i<104;i+=.68)arr.push([i,y+sign*(k*.22+range(.069,.25)+.26*sin(i*.44))]);
-        path(arr,range(.079,.16),k%2?'#4a675ead':'#354d48b5');
+  if (!port) for (let i = 0; i < 22; i++) peak(i * 5.12, range(4.22, 8.57), range(4.1, 8.63), range(3, 7.52));
+  if (town.water) {
+    const [a, c] = town.water;
+    const z0 = coord(0, a)[1],
+      z1 = coord(0, c)[1];
+    rectangle(0, z0, 100, z1 - z0, '#aec8bf', '#395855', 0.26);
+    const shore = (y, sign) => {
+      for (let k = 0; k < 4; k++) {
+        const arr = [];
+        for (let i = -3; i < 104; i += 0.68)
+          arr.push([i, y + sign * (k * 0.22 + range(0.069, 0.25) + 0.26 * sin(i * 0.44))]);
+        path(arr, range(0.079, 0.16), k % 2 ? '#4a675ead' : '#354d48b5');
       }
     };
-    shore(z0,1);shore(z1,-1);
-    for(let i=0;i<520;i++){
-      const x=rand()*100,y=range(Math.max(z0,0),z1);
-      const r=range(.3,2.34);
-      path([[x,y],[x+r*.39,y-.14],[x+r*.62,y+.064],[x+r,y-.11]],.089,i%3?'#fffce4cf':'#32646b7f');
+    shore(z0, 1);
+    shore(z1, -1);
+    for (let i = 0; i < 520; i++) {
+      const x = rand() * 100,
+        y = range(Math.max(z0, 0), z1);
+      const r = range(0.3, 2.34);
+      path(
+        [
+          [x, y],
+          [x + r * 0.39, y - 0.14],
+          [x + r * 0.62, y + 0.064],
+          [x + r, y - 0.11]
+        ],
+        0.089,
+        i % 3 ? '#fffce4cf' : '#32646b7f'
+      );
     }
-    if(port){
-      boat(17,z1-4.3,1.23);boat(37,z1-7.3,.79);boat(83,z1-5.21,.88);
-      if(['lagoon','tower','cliff','bluff'].includes(theme)){peak(66,z1-6,7.6,6.8);building(62,z1-16,7.95,4.55);}
-      if(theme==='three')for(let i=0;i<3;i++)peak(41+9*i,z1-4.25,6.12,10+4*sin(i));
-    }else if(capital) {
-      boat(...coord(-10.8,-35.3),.74);boat(...coord(11,-35.7),.52);
-    }else if(['garden','lotus'].includes(theme)){
-      for(let i=0;i<108;i++){
-        const a=rand()>.5?range(7,40):range(60,90),z=range(z0+1,z1-1);
-        ellipse(a,z,range(.61,1.09),.48,'#668056ad','#334938',.09);
-        if(i%4===0)ellipse(a,z-.72,.49,.46,'#d78679','#914127',.09);
+    if (port) {
+      boat(17, z1 - 4.3, 1.23);
+      boat(37, z1 - 7.3, 0.79);
+      boat(83, z1 - 5.21, 0.88);
+      if (['lagoon', 'tower', 'cliff', 'bluff'].includes(theme)) {
+        peak(66, z1 - 6, 7.6, 6.8);
+        building(62, z1 - 16, 7.95, 4.55);
+      }
+      if (theme === 'three') for (let i = 0; i < 3; i++) peak(41 + 9 * i, z1 - 4.25, 6.12, 10 + 4 * sin(i));
+    } else if (capital) {
+      boat(...coord(-10.8, -35.3), 0.74);
+      boat(...coord(11, -35.7), 0.52);
+    } else if (['garden', 'lotus'].includes(theme)) {
+      for (let i = 0; i < 108; i++) {
+        const a = rand() > 0.5 ? range(7, 40) : range(60, 90),
+          z = range(z0 + 1, z1 - 1);
+        ellipse(a, z, range(0.61, 1.09), 0.48, '#668056ad', '#334938', 0.09);
+        if (i % 4 === 0) ellipse(a, z - 0.72, 0.49, 0.46, '#d78679', '#914127', 0.09);
       }
     }
   }
-  if(theme==='peaks'){
-    for(let i=0;i<20;i++){
-      const [kx,ky]=coord((i%2?-1:1)*(6+Math.floor(i/2)*1.92),-11+sin(i)*2);
-      peak(kx,ky,range(2.94,5.63),range(6.8,15.5),'#77694b');
+  if (theme === 'peaks') {
+    for (let i = 0; i < 20; i++) {
+      const [kx, ky] = coord((i % 2 ? -1 : 1) * (6 + Math.floor(i / 2) * 1.92), -11 + sin(i) * 2);
+      peak(kx, ky, range(2.94, 5.63), range(6.8, 15.5), '#77694b');
     }
   }
-  if(capital){
-    road([[0,-61],[0,-42]],1.6);road([[0,-30],[0,17]],1.6);
-    for(let d of [-1,1]){
-      road([[d*13.7,-15.7],[d*13.4,9.9],[d*13.7,19]],.96);
-      road([[17*d,-61],[17*d,-42]],.83);road([[17*d,-30],[17*d,-27.64]],.83);
+  if (capital) {
+    road(
+      [
+        [0, -61],
+        [0, -42]
+      ],
+      1.6
+    );
+    road(
+      [
+        [0, -30],
+        [0, 17]
+      ],
+      1.6
+    );
+    for (let d of [-1, 1]) {
+      road(
+        [
+          [d * 13.7, -15.7],
+          [d * 13.4, 9.9],
+          [d * 13.7, 19]
+        ],
+        0.96
+      );
+      road(
+        [
+          [17 * d, -61],
+          [17 * d, -42]
+        ],
+        0.83
+      );
+      road(
+        [
+          [17 * d, -30],
+          [17 * d, -27.64]
+        ],
+        0.83
+      );
     }
-    for(const z of [-44.2,-29.1,-7.75,11.78])road([[-21,z],[-10,z+.21],[5,z-.22],[21,z]],1);
-  }else{
-    const x=town.crossings.length?(town.crossings[0][0]+town.crossings[0][2])/2:0;
-    road([[x,port||town.crossings.length?-7:-4],[0,-3],[0,5],[.3,11],[0,21]],1.51);
-    road([[-14,2.23],[-5,1.91],[5,2.23],[15,2.69]],.73);
-    road([[-14,15.36],[-4,15.42],[4,14.96],[13,15.12]],.88);
+    for (const z of [-44.2, -29.1, -7.75, 11.78])
+      road(
+        [
+          [-21, z],
+          [-10, z + 0.21],
+          [5, z - 0.22],
+          [21, z]
+        ],
+        1
+      );
+  } else {
+    const x = town.crossings.length ? (town.crossings[0][0] + town.crossings[0][2]) / 2 : 0;
+    road(
+      [
+        [x, port || town.crossings.length ? -7 : -4],
+        [0, -3],
+        [0, 5],
+        [0.3, 11],
+        [0, 21]
+      ],
+      1.51
+    );
+    road(
+      [
+        [-14, 2.23],
+        [-5, 1.91],
+        [5, 2.23],
+        [15, 2.69]
+      ],
+      0.73
+    );
+    road(
+      [
+        [-14, 15.36],
+        [-4, 15.42],
+        [4, 14.96],
+        [13, 15.12]
+      ],
+      0.88
+    );
   }
-  for(const [x,z,u,w] of town.blocks){
-    const width=u-x,depth=w-z;
-    if(Math.max(width,depth)<1.23||x<left-1.45||u>right+1.45||z<top-1||w>bottom+2.7)continue;
-    if(town.water&&z<town.water[1]&&w>town.water[0]&&depth>=8)continue;
-    const [a,c]=coord(x,z),[d,e]=coord(u,w);
-    const dx=d-a,dy=e-c;
-    if(['citadel','wall'].includes(theme)&&z<0&&width>5&&depth>3&&Math.abs(x+u)<2){
-      rectangle(a,c,dx,dy,'#a59a82',ink,.185);
-      for(let j=0;j<dy;j+=.56){
-        line(a,c+j,d,c+j);
-        for(let i=a+(j%1)*2;i<d;i+=1.22)line(i,c+j,i,c+j+.56,.081);
+  for (const [x, z, u, w] of town.blocks) {
+    const width = u - x,
+      depth = w - z;
+    if (
+      Math.max(width, depth) < 1.23 ||
+      x < left - 1.45 ||
+      u > right + 1.45 ||
+      z < top - 1 ||
+      w > bottom + 2.7
+    )
+      continue;
+    if (town.water && z < town.water[1] && w > town.water[0] && depth >= 8) continue;
+    const [a, c] = coord(x, z),
+      [d, e] = coord(u, w);
+    const dx = d - a,
+      dy = e - c;
+    if (['citadel', 'wall'].includes(theme) && z < 0 && width > 5 && depth > 3 && Math.abs(x + u) < 2) {
+      rectangle(a, c, dx, dy, '#a59a82', ink, 0.185);
+      for (let j = 0; j < dy; j += 0.56) {
+        line(a, c + j, d, c + j);
+        for (let i = a + (j % 1) * 2; i < d; i += 1.22) line(i, c + j, i, c + j + 0.56, 0.081);
       }
-      for(let j=0;j<7;j++)rectangle(a+j*dx/7,c-.57,dx/10,.78,'#c4b491');
-      building(a+.7,c-dy*.42,dx-1.4,dy*.37);
-      for(const side of [-1,1]){
-        const m=(a+d)/2+side*3.61;
-        line(m,c-1,m,c-8,.2,ink);
-        path([[m,c-8],[m+side*2.62,c-7.19],[m,c-5.27]],.1,ink,side>0?'#ae4c2b':'#2e423f',true);
+      for (let j = 0; j < 7; j++) rectangle(a + (j * dx) / 7, c - 0.57, dx / 10, 0.78, '#c4b491');
+      building(a + 0.7, c - dy * 0.42, dx - 1.4, dy * 0.37);
+      for (const side of [-1, 1]) {
+        const m = (a + d) / 2 + side * 3.61;
+        line(m, c - 1, m, c - 8, 0.2, ink);
+        path(
+          [
+            [m, c - 8],
+            [m + side * 2.62, c - 7.19],
+            [m, c - 5.27]
+          ],
+          0.1,
+          ink,
+          side > 0 ? '#ae4c2b' : '#2e423f',
+          true
+        );
       }
-    }else if((theme==='tea'||theme==='grain'||theme==='village')&&width>9&&depth>8){
-      rectangle(a,c,dx,dy,theme==='tea'?'#9ca77c':'#dac68a');
-      for(let j=0;j<dy;j+=.78)for(let i=0;i<dx;i+=.66){
-        const v=c+j+range(-.1,.1);
-        line(a+i,v,a+i+range(-.22,.22),v-.55,.106,theme==='tea'?'#47593a':'#967132');
+    } else if ((theme === 'tea' || theme === 'grain' || theme === 'village') && width > 9 && depth > 8) {
+      rectangle(a, c, dx, dy, theme === 'tea' ? '#9ca77c' : '#dac68a');
+      for (let j = 0; j < dy; j += 0.78)
+        for (let i = 0; i < dx; i += 0.66) {
+          const v = c + j + range(-0.1, 0.1);
+          line(
+            a + i,
+            v,
+            a + i + range(-0.22, 0.22),
+            v - 0.55,
+            0.106,
+            theme === 'tea' ? '#47593a' : '#967132'
+          );
+        }
+    } else if (
+      (theme === 'stars' || theme === 'dunes') &&
+      Math.min(width, depth) >= 2 &&
+      Math.abs(x + u) > 3 &&
+      z < 5
+    ) {
+      ellipse((a + d) / 2, (c + e) / 2, dx / 2, dy / 2, theme === 'stars' ? '#a2a46c' : '#988765', ink);
+      for (let k = 0; k < 56; k++) {
+        const cx = (a + d) / 2 + range(-0.43, 0.43) * dx,
+          y = (c + e) / 2 + range(-0.2, 0.33) * dy;
+        line(cx, y, cx + 0.29, y - 0.4, 0.091, '#384726');
       }
-    }else if((theme==='stars'||theme==='dunes')&&Math.min(width,depth)>=2&&Math.abs(x+u)>3&&z<5){
-      ellipse((a+d)/2,(c+e)/2,dx/2,dy/2,theme==='stars'?'#a2a46c':'#988765',ink);
-      for(let k=0;k<56;k++){
-        const cx=(a+d)/2+range(-.43,.43)*dx,y=(c+e)/2+range(-.2,.33)*dy;
-        line(cx,y,cx+.29,y-.4,.091,'#384726');
+    } else if (Math.min(width, depth) < 2.4) {
+      rectangle(a, c, dx, dy, '#ab9672');
+      if (dx > dy) {
+        for (let i = a + 0.43; i < d; i += 0.56) line(i, c, i, e, 0.11, ink);
+        line(a, c, d, c, 0.21, ink);
+      } else {
+        for (let i = c + 0.42; i < e; i += 0.58) line(a, i, d, i, 0.11, ink);
+        line(a, c, a, e, 0.21, ink);
       }
-    }else if(Math.min(width,depth)<2.4){
-      rectangle(a,c,dx,dy,'#ab9672');
-      if(dx>dy){
-        for(let i=a+.43;i<d;i+=.56)line(i,c,i,e,.11,ink);
-        line(a,c,d,c,.21,ink);
-      }else{
-        for(let i=c+.42;i<e;i+=.58)line(a,i,d,i,.11,ink);
-        line(a,c,a,e,.21,ink);
+    } else if (theme === 'stars' && Math.abs(x + u) < 3 && z < 0) {
+      const m = (a + d) / 2;
+      for (let q = 0; q < 14; q++) {
+        const r = dx * (0.52 - 0.017 * q);
+        rectangle(m - r, e - q * 0.98, 2 * r, 0.91, '#c0b394', ink, 0.143);
+        for (let j = 0; j < 5; j++)
+          line(
+            m - r + (j + 0.4 * (q % 2)) * r * 0.4,
+            e - q * 0.98,
+            m - r + (j + 0.4 * (q % 2)) * r * 0.4,
+            e - q * 0.98 + 0.85,
+            0.09
+          );
       }
-    }else if(theme==='stars'&&Math.abs(x+u)<3&&z<0){
-      const m=(a+d)/2;
-      for(let q=0;q<14;q++){
-        const r=dx*(.52-.017*q);
-        rectangle(m-r,e-q*.98,2*r,.91,'#c0b394',ink,.143);
-        for(let j=0;j<5;j++)line(m-r+(j+.4*(q%2))*r*.4,e-q*.98,m-r+(j+.4*(q%2))*r*.4,e-q*.98+.85,.09);
-      }
-      rectangle(m-1,e-8,2,2,ink);rectangle(m-dx*.37,e-14,dx*.74,.94,'#c0b394');
-    }else if(!capital&&Math.abs(x+u)<9&&z<0&&depth<5.6&&width<5.7&&['pagoda','monastery','hermit'].includes(theme)){
-      rectangle(a,c,dx,dy,'#d1c2a0');
-      for(let k=0;k<6;k++)tiles(a+k*.51,e-k*1.73-2.6,dx-1.02*k,1.13);
-    }else if(width>=2.4){
-      building(a,c,dx,dy,['grain','village','basalt','winter','forest','dunes','loom'].includes(theme)&&z>0);
+      rectangle(m - 1, e - 8, 2, 2, ink);
+      rectangle(m - dx * 0.37, e - 14, dx * 0.74, 0.94, '#c0b394');
+    } else if (
+      !capital &&
+      Math.abs(x + u) < 9 &&
+      z < 0 &&
+      depth < 5.6 &&
+      width < 5.7 &&
+      ['pagoda', 'monastery', 'hermit'].includes(theme)
+    ) {
+      rectangle(a, c, dx, dy, '#d1c2a0');
+      for (let k = 0; k < 6; k++) tiles(a + k * 0.51, e - k * 1.73 - 2.6, dx - 1.02 * k, 1.13);
+    } else if (width >= 2.4) {
+      building(
+        a,
+        c,
+        dx,
+        dy,
+        ['grain', 'village', 'basalt', 'winter', 'forest', 'dunes', 'loom'].includes(theme) && z > 0
+      );
     }
   }
-  if(capital){building(44,48.71,12,4.4);tiles(45,47.19,10,2.22);}
-  for(const [x,z,u,w] of town.crossings) {
-    const [a,c]=coord(x,z),[d,e]=coord(u,w);
-    rectangle(a,c,d-a,e-c,'#d8c399','#4b4031',.23);
-    for(let i=c+.46;i<e;i+=.57)line(a,i,d,i,.107);
-    for(const k of [a,d])for(let i=c;i<e;i+=1.35)ellipse(k,i,.23,.2,cream,ink);
+  if (capital) {
+    building(44, 48.71, 12, 4.4);
+    tiles(45, 47.19, 10, 2.22);
   }
-  for(const [x,z,h,maple,,type] of town.trees){
-    const [a,c]=coord(x,z);
-    pine(a,c,Math.max(1.52,Math.min(5.38,h*.52)),type||(maple?'maple':'pine'));
+  for (const [x, z, u, w] of town.crossings) {
+    const [a, c] = coord(x, z),
+      [d, e] = coord(u, w);
+    rectangle(a, c, d - a, e - c, '#d8c399', '#4b4031', 0.23);
+    for (let i = c + 0.46; i < e; i += 0.57) line(a, i, d, i, 0.107);
+    for (const k of [a, d]) for (let i = c; i < e; i += 1.35) ellipse(k, i, 0.23, 0.2, cream, ink);
   }
-  if(theme==='basalt'){
-    for(const d of [-1,1]){
-      const [a,c]=coord(3.02*d,-2.91);
-      rectangle(a-.81,c-3,1.62,3,'#69645b');
-      ellipse(a,c-3.12,1.01,1.22,'#807566',ink);
-      ellipse(a,c-4.1,1.26,.91,'#514b44',ink);
-      ellipse(a,c-2.7,.3,.62,'#a29986',ink);
-      for(const k of [-1,1])ellipse(a+k*.56,c-3.16,.168,.139,ink);
-      line(a-.42,c-2.1,a+.39,c-2.12,.18);
+  for (const [x, z, h, maple, , type] of town.trees) {
+    const [a, c] = coord(x, z);
+    pine(a, c, Math.max(1.52, Math.min(5.38, h * 0.52)), type || (maple ? 'maple' : 'pine'));
+  }
+  if (theme === 'basalt') {
+    for (const d of [-1, 1]) {
+      const [a, c] = coord(3.02 * d, -2.91);
+      rectangle(a - 0.81, c - 3, 1.62, 3, '#69645b');
+      ellipse(a, c - 3.12, 1.01, 1.22, '#807566', ink);
+      ellipse(a, c - 4.1, 1.26, 0.91, '#514b44', ink);
+      ellipse(a, c - 2.7, 0.3, 0.62, '#a29986', ink);
+      for (const k of [-1, 1]) ellipse(a + k * 0.56, c - 3.16, 0.168, 0.139, ink);
+      line(a - 0.42, c - 2.1, a + 0.39, c - 2.12, 0.18);
     }
-    for(const [x,z,,, ,kind] of town.trees){
-      if(kind!=='orange')continue;
-      const [a,c]=coord(x,z);
-      for(let k=0;k<11;k++)ellipse(a+range(-1,1),c-range(.77,2.66),.25,.24,'#da6c0c',fold,.06);
+    for (const [x, z, , , , kind] of town.trees) {
+      if (kind !== 'orange') continue;
+      const [a, c] = coord(x, z);
+      for (let k = 0; k < 11; k++)
+        ellipse(a + range(-1, 1), c - range(0.77, 2.66), 0.25, 0.24, '#da6c0c', fold, 0.06);
     }
   }
-  for(const a of town.actors) {
-    if(a.art!=null&&(!a.night||document.body.dataset.hour==='night')){
-      const [x,y]=coord(a.x,a.z);
-      path([[x,y-1.1],[x-.39,y+.1],[x+.4,y],[x+.17,y-.85]],.076,ink,a.night?'#537870':a.art%2?'#754531':'#9f4939',true);
-      ellipse(x,y-1.29,.246,.31,cream,ink,.086);
-      line(x-.3,y-1.5,x+.26,y-1.5,.123);
+  for (const a of town.actors) {
+    if (a.art != null && (!a.night || night)) {
+      const [x, y] = coord(a.x, a.z);
+      path(
+        [
+          [x, y - 1.1],
+          [x - 0.39, y + 0.1],
+          [x + 0.4, y],
+          [x + 0.17, y - 0.85]
+        ],
+        0.076,
+        ink,
+        a.night ? '#537870' : a.art % 2 ? '#754531' : '#9f4939',
+        true
+      );
+      ellipse(x, y - 1.29, 0.246, 0.31, cream, ink, 0.086);
+      line(x - 0.3, y - 1.5, x + 0.26, y - 1.5, 0.123);
     }
   }
   b.restore();
-  for(const [m,w] of [[.65,.21],[1.11,.11],[1.54,.063]])rectangle(m,m,100-2*m,100-2*m,null,fold,w);
-  label(5.91,7.32,town.stop.name+'읍도',true);
-  ellipse(5.91,7.32+(town.stop.name.length+2)*2.3+1,.86,.84,red);
-  label(94.12,7.38,'북',true);
-  if(capital){
-    label(10.62,37.2,'버들냇가',true);
-    label(87.6,52.66,'숭례문',true);
-    label(50,15.22,'등불 골목');
-    label(50,85.24,'운종가');
+  for (const [m, w] of [
+    [0.65, 0.21],
+    [1.11, 0.11],
+    [1.54, 0.063]
+  ])
+    rectangle(m, m, 100 - 2 * m, 100 - 2 * m, null, fold, w);
+  label(5.91, 7.32, town.stop.name + '읍도', true);
+  ellipse(5.91, 7.32 + (town.stop.name.length + 2) * 2.3 + 1, 0.86, 0.84, red);
+  label(94.12, 7.38, '북', true);
+  if (capital) {
+    label(10.62, 37.2, '버들냇가', true);
+    label(87.6, 52.66, '숭례문', true);
+    label(50, 15.22, '등불 골목');
+    label(50, 85.24, '운종가');
   }
   // A direction arrow stays readable at every zoom; it is painted above
   // the route and below the round destination labels by the map viewer.
-  const xy=p=>toXY(coord(p.x,p.z));
-  const preview=document.createElement('canvas');
-  preview.width=preview.height=212;
-  preview.getContext('2d',{willReadFrequently:true}).drawImage(canvas,0,0,212,212);
-  return {canvas,preview:preview.toDataURL(),size,
-    points:locations.map(xy),position:xy(player),yaw:player.yaw,xy};
+  const xy = (p) => toXY(coord(p.x, p.z));
+  const preview = document.createElement('canvas');
+  preview.width = preview.height = 212;
+  preview.getContext('2d', { willReadFrequently: true }).drawImage(canvas, 0, 0, 212, 212);
+  return { canvas, preview: preview.toDataURL(), size, night, xy };
 }

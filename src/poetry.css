@@ -1,0 +1,163 @@
+/* Two columns of brush writing occupy the margin of the picture. */
+#verse {
+  --halo: #fff2d9;
+  position: absolute;
+  isolation: isolate;
+  left: calc(var(--gutter) + min(1.7vw, 24px));
+  top: max(calc(var(--top) + 110px), 21dvh);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.09em;
+  flex-direction: row-reverse;
+  color: #2d2118;
+  pointer-events: none;
+  font:
+    normal clamp(26px, min(3.6vw, 4.5dvh), 52px)/1 Dokdo,
+    Batang,
+    serif;
+  text-shadow:
+    0 0 4px var(--halo),
+    0 0 16px var(--halo),
+    0 0 7px var(--halo);
+  animation: poem 9.6s both;
+}
+#verse[hidden],
+body:has(dialog[open]) #verse {
+  display: none;
+}
+#verse:before {
+  content: '';
+  position: absolute;
+  inset: -1em -1.1em -1.1em;
+  background: radial-gradient(ellipse closest-side, var(--halo), transparent);
+  opacity: 0.63;
+  z-index: -1;
+}
+body[data-hour='night'] #verse {
+  --halo: #0b1b32;
+  color: #fff4d7;
+}
+#verse span {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  letter-spacing: -0.02em;
+  word-spacing: -0.16em;
+  white-space: pre;
+}
+#verse span + span {
+  margin-top: 0.75em;
+}
+#verse i,
+.inkstamp {
+  background: #a53220;
+  border-radius: 9% 4% 12% 6%;
+  font:
+    normal 0.46em/1 Ink,
+    serif;
+  box-shadow:
+    inset 0 0 0 1px #912c13,
+    inset 0 0 0 2px #ffedc9df;
+  text-shadow: none;
+  color: #ffeed4;
+  align-self: flex-end;
+  rotate: -6deg;
+  padding: 0.14em;
+  margin-bottom: 0.4em;
+}
+body[data-hour='night'] #verse i {
+  background: #bd4832;
+}
+@keyframes poem {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  13%,
+  78% {
+    opacity: 1;
+  }
+}
+@keyframes wet-ink {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 -2em 100% -2em);
+  }
+  58% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(-1em -2em -1em -2em);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (min-height: 561px) {
+  #verse span {
+    animation: wet-ink 1.45s ease-out both;
+  }
+  #verse span + span {
+    animation-delay: 0.74s;
+  }
+  #verse i {
+    animation: wet-ink 0.48s 1.88s ease-out both;
+  }
+}
+@media (max-width: 700px) {
+  #verse {
+    top: max(calc(var(--top) + 91px), 16dvh);
+    left: calc(var(--gutter) + 1px);
+    font-size: clamp(22px, min(6.94vw, 4.1dvh), 34px);
+  }
+}
+@media (max-height: 560px) {
+  #verse {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    left: var(--gutter);
+    top: calc(var(--top) + 82px);
+    gap: 0.25em;
+    font-size: clamp(19px, 5.25dvh, 27px);
+  }
+  #verse span {
+    writing-mode: horizontal-tb;
+    word-spacing: 0;
+  }
+  #verse span + span {
+    margin: 0.06em 0 0 0.9em;
+    grid-row: 2;
+  }
+  #verse i {
+    grid-area: 2/2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes poem {
+    0%,
+    2%,
+    98%,
+    100% {
+      opacity: 1;
+    }
+  }
+}
+.scroll-body .poem-page {
+  padding: 0.6em 0.25em 0.7em;
+  border-bottom: 1px dashed #70431c66;
+}
+.scroll-body .poem-page p {
+  font:
+    normal clamp(25px, 7.3vw, 34px)/1.25 Dokdo,
+    Batang,
+    serif;
+  margin: 0.16em 0;
+  text-align: center;
+  letter-spacing: -0.025em;
+}
+.scroll-body .poem-page small {
+  margin: 0.6em 0 0.1em;
+  text-align: right;
+}
+.scroll-body .poem-page .inkstamp {
+  font-size: 14px;
+  display: inline-block;
+  margin: 0 0.35em 0 0;
+}

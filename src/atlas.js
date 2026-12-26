@@ -189,6 +189,7 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo)
     accordion(dialog,false,()=>{
       dialog.close();
       map.dispose();
+      register.replaceChildren();
       busy=false;
       pending=null;
       next?.();
@@ -199,6 +200,7 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo)
     province=town.stop.province;
     dialog.showModal();
     display('national');
+    $('.print-window').focus({preventScroll:true});
     audio.effect('paper');
     busy=true;
     accordion(dialog,true,()=>{

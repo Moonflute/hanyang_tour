@@ -1,14 +1,14 @@
 @font-face {
   font-family: Ink;
-  src: url(/fonts/ink.ttf);
+  src: url(/fonts/ink.woff2);
 }
 @font-face {
   font-family: Dokdo;
-  src: url(/fonts/dokdo.ttf);
+  src: url(/fonts/dokdo.woff2);
 }
 @font-face {
   font-family: Batang;
-  src: url(/fonts/batang.ttf);
+  src: url(/fonts/batang.woff2);
 }
 html,
 body {
@@ -519,10 +519,10 @@ dialog h2 {
   }
   #joystick {
     position: absolute;
-    bottom: calc(var(--bottom) + 6px);
-    left: var(--gutter);
-    width: 100px;
-    height: 100px;
+    bottom: calc(var(--bottom) + 22px);
+    left: calc(var(--gutter) + 15px);
+    width: 114px;
+    height: 114px;
     border-radius: 50%;
     border: 1px solid #372e2570;
     display: grid;
@@ -536,8 +536,8 @@ dialog h2 {
     place-items: center;
     border-radius: 50%;
     background: #fffbedeb;
-    width: 49px;
-    height: 49px;
+    width: 56px;
+    height: 56px;
     border: 1px solid #62544661;
     box-shadow: 0 2px 5px #32281929;
   }
@@ -595,9 +595,10 @@ dialog h2 {
     font-size: 12px;
   }
   #joystick {
-    bottom: calc(var(--bottom) + 27px);
-    width: 93px;
-    height: 93px;
+    bottom: calc(var(--bottom) + 45px);
+    left: calc(var(--gutter) + 13px);
+    width: clamp(104px, 29vw, 112px);
+    height: clamp(104px, 29vw, 112px);
   }
   .round {
     width: 37px;
