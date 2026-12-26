@@ -16,7 +16,7 @@ export function createTown(painting) {
     painting,
     rand,
     pick,
-    figures
+    residents:[]
   };
   const region = () => {
     if (scene.b) {
@@ -259,6 +259,7 @@ export function createTown(painting) {
     water: [river.z-river.half,river.z+river.half],
     crossings: bridges.map(b=>[b.x-b.half,river.z-b.span,b.x+b.half,river.z+b.span]),
     blocks,
+    residents:scene.residents,
     figures,
     trees
   };

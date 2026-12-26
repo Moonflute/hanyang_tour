@@ -246,7 +246,7 @@ export function viewer(root,{here,go,showProvince}) {
       el.setAttribute('aria-label',p.name+' 길 보기');
       el.dataset.to=i;
       el.textContent=i+1;
-      el.onclick=()=>{if(!dragged)choose(i);};
+      el.onclick=e=>{if(!dragged||e.detail===0)choose(i);};
       markerLayer.append(el);
     }
     measure();
@@ -288,7 +288,7 @@ export function viewer(root,{here,go,showProvince}) {
         el.className='town-ring'+(s===here()?' here':'');
         el.setAttribute('aria-label',s.name+'으로 이동');
         el.innerHTML='<span>'+s.name+'</span>';
-        el.onclick=()=>{if(!dragged)go(s);};
+        el.onclick=e=>{if(!dragged||e.detail===0)go(s);};
         markerLayer.append(el);
       }
       for(const p of provinces){
@@ -296,7 +296,7 @@ export function viewer(root,{here,go,showProvince}) {
         el.dataset.province=p.id;
         el.className='town-ring regional';
         el.innerHTML='<span>'+p.name+'</span>';
-        el.onclick=()=>{if(!dragged)showProvince(p.id);};
+        el.onclick=e=>{if(!dragged||e.detail===0)showProvince(p.id);};
         markerLayer.append(el);
       }
     }
@@ -353,7 +353,7 @@ export function viewer(root,{here,go,showProvince}) {
   windowEl.onpointerdown=e=>{
     if(e.button!==0)return;
     cancelAnimationFrame(animation);
-    if(!pointers.size)dragged=false;
+    dragged=pointers.size>0;
     const a=eventPos(e);
     pointers.set(e.pointerId,{point:a,initial:a});
     e.target.setPointerCapture(e.pointerId);
@@ -377,7 +377,7 @@ export function viewer(root,{here,go,showProvince}) {
   };
   windowEl.onlostpointercapture=windowEl.onpointerup=windowEl.onpointercancel=e=>{
     pointers.delete(e.pointerId);
-    if(!pointers.size&&dragged){draw(true);setTimeout(()=>{dragged=false;},0);}
+    if(!pointers.size&&dragged)draw(true);
   };
   windowEl.onkeydown=e=>{
     if(e.key==='+'||e.key==='=')zoomIn.click();

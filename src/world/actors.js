@@ -1,48 +1,343 @@
 import * as THREE from 'three';
 
-export const paintings=['./art/friends.webp','./art/neighbours.webp','./art/tales.webp'];
-export const occupations=[
-  '과실 장수 순덕','선비 윤서','보부상 길수','부채 든 연화',
-  '어부 돌석','훈장 송 노인','포목상 금례','대장장이 무쇠',
-  '수문군 갑돌','해금잡이 초희','행각승 도현','농부 만석',
-  '약방 주인 백 선생','잠녀 오름','화원 묵재','옹기장 막례',
-  '방망이 도깨비','솔숲 산신령','도사 전우치','연못의 선녀',
-  '까치와 호랑이','달등 할멈','바다의 용왕','장구 도깨비'
+export const paintings = ['./art/friends.webp', './art/neighbours.webp', './art/tales.webp'];
+export const occupations = [
+  '과실 장수 순덕',
+  '선비 윤서',
+  '보부상 길수',
+  '부채 든 연화',
+  '어부 돌석',
+  '훈장 송 노인',
+  '포목상 금례',
+  '대장장이 무쇠',
+  '수문군 갑돌',
+  '해금잡이 초희',
+  '행각승 도현',
+  '농부 만석',
+  '약방 주인 백 선생',
+  '잠녀 오름',
+  '화원 묵재',
+  '옹기장 막례',
+  '방망이 도깨비',
+  '솔숲 산신령',
+  '도사 전우치',
+  '연못의 선녀',
+  '까치와 호랑이',
+  '달등 할멈',
+  '바다의 용왕',
+  '장구 도깨비'
 ];
-// Bounding boxes in the three transparent sheets. The feet touch the same
-// plane as their shadows, including the separate raised bridge decks.
-const bounds=[
-  [128,10,338,435],[555,1,795,431],[971,5,1225,435],[1448,6,1651,435],
-  [102,456,344,882],[556,449,763,882],[1000,460,1233,881],[1444,451,1680,881],
-  [123,9,339,435],[528,24,789,435],[1015,11,1203,434],[1439,7,1714,433],
-  [114,450,327,879],[516,454,823,882],[1015,447,1207,880],[1454,464,1675,880],
-  [88,19,383,436],[511,7,836,436],[936,4,1278,436],[1352,11,1720,437],
-  [38,456,395,870],[498,458,827,877],[929,446,1284,871],[1396,455,1743,875]
-];
-const heights=[
-  1.58,1.86,1.79,1.63,1.78,1.83,1.57,1.75,1.87,1.62,1.71,1.7,1.81,1.61,1.84,1.55,
-  1.61,1.93,1.85,1.82,1.43,1.64,1.98,1.58
-];
-export function portrait(index){
-  return `<div class="portrait" style="background-image:url('${paintings[index>>3]}');background-position:${(index%4)*100/3}% ${(index%8>>2)*100}%" aria-hidden="true"></div>`;
+import { costume, distantCostume, pivots } from './costume.js';
+import { InkBatch, sin, cos, PI, TAU } from '../geometry.js';
+import { clearAt } from './workshop.js';
+
+export function portrait(index) {
+  return `<div class="portrait" style="background-image:url('${paintings[index >> 3]}');background-position:${((index % 4) * 100) / 3}% ${((index % 8) >> 2) * 100}%" aria-hidden="true"></div>`;
 }
-export function drawActor(s,actor) {
-  const {x,z,art,night=false}=actor;
-  const [l,t,r,b]=bounds[art];
-  const h=heights[art], w=(r-l)*h/(b-t);
-  const geo=new THREE.PlaneGeometry(w,h);
-  geo.translate(0,h/2,0);
-  const uv=geo.attributes.uv;
-  for(let i=0;i<4;i++)uv.setXY(i,((i%2?r:l)+(i%2?2:-2))/1774,((i>1?b:t)+(i>1?2:-2))/887);
-  geo.setAttribute('tint',new THREE.Uint8BufferAttribute(new Uint8Array(16).fill(255),4,true));
-  const mesh=new THREE.Mesh(geo,s.painting.figment?.[art>>3]??s.painting.ink);
-  mesh.position.set(x,s.town.elevation({x,z})+.002,z);
-  mesh.userData={night,actor:art};
-  s.painting.scene.add(mesh);
-  s.figures.push(mesh);
-  if(!night){
-    s.shadow(x,z,1.44,.76,.46);
-    s.shadow(x,z,.73,.37,.67);
-    s.block(x,z,.4,.35);
+const scales = [
+  0.937, 0.999, 1.01, 0.978, 0.974, 1, 0.927, 1.015, 1.049, 0.957, 0.988, 0.967, 0.993, 0.945, 1.002, 0.93,
+  0.929, 1.071, 1.028, 1.033, 1.053, 0.957, 1.08, 0.889
+];
+const rotation = new THREE.Euler(),
+  delta = new THREE.Matrix4();
+
+function pose(f, gait, time, speed, look, pitch, near) {
+  const { bones, actor } = f,
+    i = actor.art;
+  function turn(k, x = 0, y = 0, z = 0, parent = 0) {
+    const [u, v, w] = pivots[k];
+    const m = bones[k].makeRotationFromEuler(rotation.set(x, y, z, 'YXZ'));
+    m.premultiply(delta.makeTranslation(u, v, w));
+    m.multiply(delta.makeTranslation(-u, -v, -w));
+    if (k !== parent) m.premultiply(bones[parent]);
   }
+  const breath = sin(time * 1.85);
+  const relaxed = 1 - speed;
+  const gesture = sin(time * (i === 7 ? 3.63 : i === 9 ? 3.23 : 1.38));
+  const work = relaxed * (near ? 0.6 : 1);
+  const walk = cos(gait) * speed;
+  const bends = i === 7 || i === 15 || i === 11;
+  turn(
+    0,
+    0.015 + 0.011 * breath + (bends ? 0.074 * (1 - gesture) * work : 0),
+    walk * 0.067 + sin(0.513 * time) * 0.027,
+    0.016 * walk
+  );
+  turn(
+    1,
+    pitch + 0.031 * breath + (bends ? 0.12 * work : 0),
+    look * 0.84 + 0.093 * endedLook(time, look),
+    0.036 * sin(0.796 * time)
+  );
+  const fan = [1, 3, 18].includes(i);
+  const p = sin(time * 2.713 + 0.23);
+  const lift = sin(time * 1.12);
+  const basket = [0, 5, 6, 10, 13, 15, 19].includes(i);
+  const swaying = [2, 8, 17].includes(i);
+  const raised = fan
+    ? (0.19 * p - 0.066) * work
+    : i === 21 || i === 22
+      ? 0.104 * lift
+      : i === 12
+        ? 0.184 * walk
+        : i === 8
+          ? 0.011
+          : walk * 0.071;
+  turn(3, basket ? 0.057 * lift : raised, fan ? 0.092 * p * work : 0, basket ? 0 : 0.023 * lift);
+  turn(8, basket ? 0.057 * lift : 0, 0, i === 20 ? 0.037 * lift : 0);
+  const pounding = i === 7 || i === 16 || i === 23;
+  const write = i === 14 || i === 9;
+  turn(
+    2,
+    basket
+      ? 0.057 * lift
+      : pounding
+        ? (0.097 + gesture * 0.61) * work
+        : write
+          ? 0.084 * gesture * work
+          : -0.11 * walk,
+    write ? -0.277 * gesture * work : i === 4 ? 0.088 * lift : 0,
+    swaying ? 0 : write ? -0.126 * gesture * work : -0.018 * lift
+  );
+  for (const d of [-1, 1]) {
+    const k = d === -1 ? 4 : 5;
+    const knee = Math.max(0, d * sin(gait)) * speed;
+    turn(k, d * 0.29 * walk - 0.189 * knee, 0, -d * 0.019, k);
+    turn(k + 2, 0.464 * knee, 0, 0, k);
+  }
+  turn(9, 0.012 * breath + 0.042 * walk, 0.051 * walk, -0.013 * walk);
+  turn(10, 0, 0.087 * lift, 0);
+}
+
+function endedLook(t, a) {
+  return sin(t * 0.726) * Math.max(0, 1 - Math.abs(a));
+}
+
+export function drawActor(s, actor) {
+  const { x, z, art, night = false, kind } = actor;
+  const { town, painting } = s;
+  const index = town.figures.length;
+  // Only the distant outfit is made eagerly. The detailed one is fitted on approach.
+  const mesh = new THREE.Mesh(distantCostume(art, actor.variant), painting.figment?.[+night] ?? painting.ink);
+  mesh.position.set(x, town.elevation({ x, z }) + 0.007, z);
+  mesh.scale.setScalar(scales[art] * (actor.scale ?? 1));
+  mesh.userData = { night, actor: art };
+  const phase = (index * 6.854 + town.stop.number * 0.471) % TAU;
+  const home = { x, z };
+  const yaw =
+    kind === 'guide'
+      ? Math.atan2(town.start.x - x, town.start.z - z)
+      : (actor.heading ?? (kind === 'shop' || Math.abs(x) > 3 ? (x > 0 ? -1 : 1) * 1.228 : phase - PI));
+  const f = {
+    mesh,
+    far: mesh.geometry,
+    actor,
+    bones: pivots.map(() => new THREE.Matrix4()),
+    phase,
+    home,
+    yaw,
+    walk: 0,
+    wait: index % 4 === 1 ? 1.5 : 0,
+    target: 0,
+    pace: 0.668 + 0.28 * (1 + sin(phase * 3)) * 0.5,
+    gait: phase,
+    lastPose: -1,
+    last: 0,
+    turn: 0
+  };
+  mesh.onBeforeRender = (_renderer, _scene, _camera, _geometry, material) => {
+    if (!material.uniforms.bones) return;
+    material.uniforms.bones.value = f.bones;
+    material.uniformsNeedUpdate = true;
+  };
+  f.far.computeBoundingBox();
+  mesh.userData.baseMesh = f.far;
+  mesh.rotation.y = yaw;
+  pose(f, 0, phase, 0, 0, 0, false);
+  painting.scene.add(mesh);
+  s.figures.push(f);
+  if (kind === 'shop' || kind === 'guide') s.block(x, z, 0.396, 0.34);
+}
+
+// Give each passer-by a small beat along a real, unobstructed street. Keep
+// map hosts and sellers at the places where their services are signposted.
+function errand(town, f) {
+  const { home, actor, phase } = f;
+  if (actor.kind !== 'neighbour') return null;
+  const { x, z } = home;
+  const radius = [7, 8, 9, 5, 5, 5, 6, 3, 12, 4, 9, 7, 5, 4, 6, 4][actor.art];
+  let end = null,
+    score = -1;
+  for (let k = 0; k < 12; k++) {
+    const angle = (k * PI) / 6;
+    const sx = sin(angle),
+      sz = cos(angle);
+    let length = 0;
+    for (let d = 0.327; d <= radius; d += 0.327) {
+      const u = x + sx * d,
+        v = z + sz * d;
+      if (
+        !clearAt(town, u, v, 0.393) ||
+        (town.water &&
+          v > town.water[0] &&
+          v < town.water[1] &&
+          !town.crossings.some(([a, c, b, e]) => u > a + 0.33 && u < b - 0.33 && v > c && v < e))
+      )
+        break;
+      length = d;
+    }
+    const rank = length * (1 + 0.33 * cos(phase - k)) * (k % 3 === 0 ? 1.2 : 1);
+    if (length > 1.25 && rank > score) {
+      end = { x: x + sx * length, z: z + sz * length };
+      score = rank;
+    }
+  }
+  return end;
+}
+
+export function beginDay(town, painting) {
+  const b = new InkBatch();
+  for (const f of town.figures) {
+    f.end = errand(town, f);
+    if (f.end) {
+      f.yaw = f.mesh.rotation.y = Math.atan2(f.end.x - f.home.x, f.end.z - f.home.z);
+      f.wait = f.actor.art === 7 ? 3.7 : f.phase * 0.77;
+    }
+    if (f.actor.night) continue;
+    f.shadowStart = b.positions.length;
+    b.flat(0, 0, 0, 1.47, 0.87, '3f3329', 'shade', 0.46);
+    b.flat(0, 0, 0, 0.87, 0.49, '241b15', 'shade', 0.7);
+  }
+  if (!b.positions.length) return;
+  const shade = painting.add(b, true);
+  shade.frustumCulled = false;
+  town.footprints = shade;
+  const pos = shade.geometry.attributes.position;
+  pos.setUsage(THREE.DynamicDrawUsage);
+  town.printTemplate = pos.array.slice();
+  residents(town, town.start, { time: 0, night: 1 }, 0, true);
+}
+
+function putFeet(town, f) {
+  const attr = town.footprints.geometry.attributes.position;
+  const { x, y, z } = f.mesh.position,
+    j = f.shadowStart;
+  const source = town.printTemplate;
+  for (let i = j; i < j + 24; i += 3) {
+    attr.array[i] = source[i] + x;
+    attr.array[i + 1] = y + 0.021;
+    attr.array[i + 2] = source[i + 2] + z;
+  }
+}
+
+const clamp = (x, w) => Math.max(-w, Math.min(w, x));
+const diff = (a) => Math.atan2(sin(a), cos(a));
+
+function step(town, f, dt, player, distance) {
+  const { actor, home, end } = f;
+  const dest = f.target ? home : end;
+  const dx = dest.x - actor.x,
+    dz = dest.z - actor.z;
+  const remaining = Math.hypot(dx, dz);
+  let advance = 0;
+  f.wait = Math.max(0, f.wait - dt);
+  if (distance >= 1.52 && f.wait <= 0) {
+    const angle = diff(Math.atan2(dx, dz) - f.yaw);
+    f.yaw += clamp(angle, dt * 2.18);
+    if (Math.abs(angle) < 0.65 && remaining > 0.025) {
+      const length = Math.min(remaining, dt * f.pace);
+      const x = actor.x + (dx * length) / remaining,
+        z = actor.z + (dz * length) / remaining;
+      const blocked = town.figures.some((other) => {
+        if (other === f || other.actor.night) return false;
+        const u = x - other.actor.x,
+          v = z - other.actor.z;
+        return u * u + v * v < 0.486 && u * dx + v * dz < 0;
+      });
+      if (blocked) {
+        f.stuck = (f.stuck ?? 0) + dt;
+        if (f.stuck > 0.71 + f.phase * 0.186) {
+          f.wait = 0.644;
+          f.stuck = 0;
+          f.target ^= 1;
+        }
+      } else {
+        f.stuck = 0;
+        actor.x = x;
+        actor.z = z;
+        advance = length;
+        f.gait += length * 6.36;
+      }
+    } else if (remaining <= 0.025) {
+      f.target ^= 1;
+      f.wait = (1.88 + 0.41 * f.phase) * (actor.art === 7 || actor.art === 14 ? 1.57 : 1);
+    }
+  }
+  f.walk += ((advance > 0 ? 1 : 0) - f.walk) * (1 - Math.exp(-9 * dt));
+  if (f.walk < 0.009) f.walk = 0;
+  return advance;
+}
+
+export function residents(town, player, state, dt, force = false) {
+  const time = state.peopleTime ?? state.time;
+  let changed = false,
+    feet = false;
+  for (const f of town.figures) {
+    const { actor: a, mesh } = f;
+    if (a.night && state.night < 0.29) continue;
+    const dx = player.x - a.x,
+      dz = player.z - a.z;
+    const distance = Math.hypot(dx, dz);
+    const close = distance < (mesh.geometry === f.far ? 7.75 : 9.35);
+    if (close && mesh.geometry === f.far) {
+      f.detail = costume(a.art, a.variant);
+      f.detail.computeBoundingBox();
+      mesh.geometry = f.detail;
+    } else if (!close && f.detail) {
+      f.detail.dispose();
+      f.detail = null;
+      mesh.geometry = f.far;
+    }
+    if (!force && distance > 34) continue;
+    const lapse = time - f.lastPose;
+    const visible =
+      force || distance < 2.4 || -dx * sin(player.yaw) + dz * cos(player.yaw) > -0.19 * distance;
+    if (f.end && dt > 0 && step(town, f, dt, player, distance)) {
+      mesh.position.set(a.x, town.elevation(a) + 0.007, a.z);
+      putFeet(town, f);
+      feet = true;
+    } else if (force && !a.night) {
+      putFeet(town, f);
+      feet = true;
+    }
+    if ((!visible && !force) || (!force && lapse < (distance < 5 ? 1 / 31 : distance < 13 ? 0.065 : 0.146)))
+      continue;
+    const working = f.walk < 0.04;
+    const near = distance < (f.end ? 1.69 : a.kind === 'guide' ? 5.7 : 3.84);
+    const face = diff(Math.atan2(dx, dz) - f.yaw);
+    // A visitor can circle someone and get a genuine rear and profile view.
+    // Only the face follows a nearby traveller, within a human neck's range.
+    const look = near && working && Math.abs(face) < 1.81 ? clamp(face, 0.734) : 0;
+    f.turn += (look - f.turn) * (force ? 1 : 1 - Math.exp(-3.1 * lapse));
+    const t = time + f.phase;
+    mesh.rotation.y = f.yaw + (working ? 0.053 * sin(0.81 * t) : 0);
+    mesh.position.y =
+      town.elevation(a) +
+      0.007 +
+      0.034 * f.walk * sin(f.gait) ** 2 +
+      (a.night ? 0.02 * (1 + sin(1.72 * t)) : 0);
+    pose(
+      f,
+      f.gait,
+      t,
+      f.walk,
+      f.turn,
+      near ? clamp((1.68 * mesh.scale.y - 1.535) / (distance + 0.18), 0.19) : 0.01,
+      near
+    );
+    f.lastPose = time;
+    changed = true;
+  }
+  if (feet) town.footprints.geometry.attributes.position.needsUpdate = true;
+  return changed;
 }

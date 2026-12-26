@@ -1,5 +1,5 @@
 import { workshop, clearAt, lookout } from './workshop.js';
-import { drawActor, occupations } from './actors.js';
+import { drawActor, occupations, beginDay } from './actors.js';
 import { guardian, rest, oilLamp } from './structures.js';
 import { createTown } from '../town.js';
 import { settlement } from './settlement.js';
@@ -104,6 +104,12 @@ function capitalWalk(s){
   town.spirit=add(s,'myth',-15.53,-43,17,null,{night:true});
   town.route=add(s,'route',-11.1,-29.42,null,'나룻배',{water:true});
   town.guide=guide;
+  const attire=[1,3,2,11,6,5,12,0,14,9,8,4,15,10];
+  for(const [j,{x,z,index,scale}] of town.residents.entries()){
+    if(!clearAt(town,x,z,.39)||town.actors.some(c=>Math.hypot(x-c.x,z-c.z)<1.1))continue;
+    const art=attire[(j*5+index)%attire.length];
+    add(s,'neighbour',x,z,art,['과일 장수','길 가는 선비','보부상','부채 든 아씨','어부','서당 훈장','포목상','대장장이','순라군','해금잡이','행각승','농부','약방 주인','잠녀','화원','옹기장'][art],{variant:1+j%6,scale});
+  }
 }
 
 function regionalWalk(s) {
@@ -175,5 +181,6 @@ export function createStop(painting,stop=capital) {
   point(town.fable,town.fable.name);
   point(town.sage,'전우치',PI);
   if(town.spirit)point(town.spirit,'산신령',PI);
+  beginDay(town,painting);
   return town;
 }

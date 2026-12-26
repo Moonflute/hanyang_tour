@@ -234,7 +234,7 @@ function bamboo(scene, x, z, height) {
     batch.stick(g(0), g(1), 0.058, u, 0.024, 5, 'timber');
     for (let _ = 1; _ < 10; _++) {
       const m = g(_ / 10);
-      batch.stick(m, g(_ / 10 + 0.006), 0.061 - _ * 0.0029, '393c24', 0.055 - _ * 0.003, 4);
+      batch.stick(m, g(_ / 10 + 0.006), 0.061 - _ * 0.0029, '393c24', 0.055 - _ * 0.003, 3);
       if (_ < 3 || rand() < 0.33) continue;
       const f = rand() < 0.5 ? -1 : 1;
       const E = [m[0] + f * (0.38 + rand() * 0.58), m[1] + rand() * 0.58, m[2] + rand() - 0.5];

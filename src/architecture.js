@@ -221,6 +221,7 @@ function awning(batch, x, y, width, col) {
 }
 
 export function crock(batch, x, y, z, height, radius, col) {
+  const sides = radius < .19 ? 8 : radius < .31 ? 10 : 12;
   const profile = [
     [0.6, 0],
     [0.81, 0.17],
@@ -239,7 +240,7 @@ export function crock(batch, x, y, z, height, radius, col) {
     profile.map(([l, c]) => [radius * l, height * c]),
     col,
     'paper',
-    14
+    sides, false
   );
   batch.turn(
     x,
@@ -253,7 +254,7 @@ export function crock(batch, x, y, z, height, radius, col) {
     ],
     tint(col, 0.73),
     'white',
-    14
+    sides
   );
   for (const l of [0.43, 0.74]) {
     const c = radius * (l > 0.5 ? 0.954 : 0.963);
@@ -267,7 +268,7 @@ export function crock(batch, x, y, z, height, radius, col) {
       ],
       tint(col, 1.41),
       'white',
-      14,
+      sides,
       false
     );
   }

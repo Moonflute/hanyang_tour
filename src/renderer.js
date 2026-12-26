@@ -6,13 +6,21 @@ import { InkTime } from './ink-time.js';
 
 const inkVertex = `
   attribute vec4 tint;
+  #ifdef FIGURE
+    attribute float joint;
+    uniform mat4 bones[11];
+  #endif
   varying vec2 st;
   varying vec4 pigment;
   varying vec3 world;
   void main() {
     st = uv;
     pigment = tint;
-    vec4 p = modelMatrix * vec4(position,1.);
+    vec4 point = vec4(position,1.);
+    #ifdef FIGURE
+      point=bones[int(joint)]*point;
+    #endif
+    vec4 p = modelMatrix * point;
     world = p.xyz;
     gl_Position = projectionMatrix * viewMatrix * p;
   }
@@ -199,10 +207,10 @@ export class Painting {
       side: THREE.DoubleSide
     };
     this.ink = new THREE.ShaderMaterial(options);
-    this.figment=art.figures.map((img,i)=>new THREE.ShaderMaterial({
+    this.figment=[0,1].map(spirit=>new THREE.ShaderMaterial({
       ...options,
       defines:{FIGURE:1},
-      uniforms:{...options.uniforms, atlas:{value:img},spirit:{value:i===2?1:0}}
+      uniforms:{...options.uniforms, bones:{value:null},spirit:{value:spirit}}
     }));
     this.shade = new THREE.ShaderMaterial({
       ...options,
@@ -321,7 +329,10 @@ export class Painting {
     this.settings.resolution.value.set(width, height);
   }
   clear() {
-    for(const mesh of this.scene.children)mesh.geometry.dispose();
+    for(const mesh of this.scene.children){
+      if(mesh.userData.baseMesh&&mesh.userData.baseMesh!==mesh.geometry)mesh.userData.baseMesh.dispose();
+      mesh.geometry.dispose();
+    }
     this.scene.clear();
     this.lamps.length=0;
     this.ink.uniforms.lights.value?.dispose();
@@ -360,7 +371,9 @@ export class Painting {
       for (const o of this.scene.children) {
         const l = o.geometry.boundingBox;
         const c = o.userData.actor!=null||o.position.y<0?o.position.distanceTo(s):l.distanceToPoint(s);
-        o.visible=c<a&&(!o.userData.night||state.night>.29);
+        const person=o.userData.actor!=null;
+        const atFeet=person&&(s.x-o.position.x)**2+(s.z-o.position.z)**2<.118;
+        o.visible=!atFeet&&c<(person?Math.min(a,32):a)&&(!o.userData.night||state.night>.29);
       }
       this.frustum.setFromProjectionMatrix(
         this.viewProjection.multiplyMatrices(r.projectionMatrix, r.matrixWorldInverse)

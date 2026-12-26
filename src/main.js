@@ -1,6 +1,7 @@
 // Initialize the scene and advance movement, ink and weather in the animation loop.
 import { Painting } from './renderer.js';
 import { loadArt } from './art.js';
+import { residents } from './world/actors.js';
 import { createStop } from './world/visits.js';
 import { byId, provinces } from './world/gazetteer.js';
 import { walk } from './town.js';
@@ -89,6 +90,16 @@ async function init() {
   if (reduce) {
     state.intro = 0;
   }
+  const activity=document.querySelector('#activity');
+  activity.checked=!reduce;
+  try {
+    const enabled=storage.getItem('paldo-people');
+    if(enabled!==null)activity.checked=enabled==='on';
+  } catch {}
+  activity.onchange=()=>{
+    try{storage.setItem('paldo-people',activity.checked?'on':'off');}catch{}
+    refresh();
+  };
   const sky = weather(state, refresh, reduce);
   const poems = poetry(town, player, state, record, storage);
   let wind = breeze(scene.camera, town, reduce, state, scene.lamps);
@@ -100,6 +111,7 @@ async function init() {
   let quality = 1;
   let still = 0;
   let lastRipple = 0;
+  let lastCompany=0;
   let slowFrames = 0;
   const gl = scene.renderer.getContext();
   const info = gl.getExtension('WEBGL_debug_renderer_info');
@@ -119,8 +131,6 @@ async function init() {
     const bob = ui.settings.bob ? Math.sin(steps * 2) * stride * 0.021 : 0;
     scene.camera.position.set(player.x, 1.605 + bob + state.altitude + town.elevation(player), player.z);
     scene.camera.rotation.set(player.pitch, -player.yaw, 0);
-    for (const figure of town.figures)
-      figure.rotation.y = Math.atan2(player.x - figure.position.x, player.z - figure.position.z);
     scene.render(state);
     wind(performance.now(), true);
   }
@@ -133,9 +143,8 @@ async function init() {
       poems.hide();
       return;
     }
-    if (!reduce) {
-      state.time += Math.min(elapsed, 0.35);
-    }
+    if (!reduce) state.time += Math.min(elapsed, 0.35);
+    if(activity.checked)state.peopleTime=(state.peopleTime||0)+Math.min(elapsed,.47);
     const flight = state.aloft ? 9.6 : 0;
     if (state.altitude !== flight) {
       state.altitude =
@@ -166,6 +175,11 @@ async function init() {
       !stride &&
       quality === 1
     ) {
+      if (activity.checked && now-lastCompany>(soft?510:64)) {
+        const update=residents(town,player,state,Math.min(.37,(now-lastCompany)*.001));
+        lastCompany=now;
+        if(update){ui.update(false);draw();return;}
+      }
       if (!soft && !reduce && (scene.showRiver || state.rain > 0.01) && now - lastRipple > 48) {
         scene.render(state, true);
         lastRipple = now;
@@ -232,6 +246,8 @@ async function init() {
     state.motion = move * intensity;
     state.turn = spin * intensity * (1 - move * 0.68);
     state.intro = Math.max(0, state.intro - Math.min(elapsed, 0.22) * 0.48);
+    residents(town,player,state,activity.checked?dt:0,!activity.checked||dirty);
+    lastCompany=now;
     ui.update(acting || move > 0.186);
     draw();
     dirty = false;

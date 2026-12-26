@@ -453,7 +453,7 @@
 @media (max-width: 520px) {
   #action,
   #descend {
-    bottom: calc(var(--bottom) + 142px);
+    bottom: calc(var(--bottom) + 166px);
   }
   #compass {
     right: calc(var(--gutter) + 28px);
@@ -573,11 +573,16 @@
 }
 @media (max-width: 760px), (pointer: coarse) {
   #walking {
-    bottom: calc(var(--bottom) + 139px);
+    bottom: calc(var(--bottom) + 166px);
   }
 }
 @media (max-height: 540px) {
   #walking {
     bottom: calc(var(--bottom) + 20px);
+  }
+}
+@media (max-width: 520px) and (max-height: 560px) {
+  #walking, #action, #descend {
+    bottom: calc(var(--bottom) + 165px);
   }
 }
