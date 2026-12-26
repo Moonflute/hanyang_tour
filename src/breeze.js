@@ -11,7 +11,14 @@ export function breeze(camera, town, reduce, state, lamps) {
   const eye = camera.position;
   const rng = random(47882);
   const leaves = [];
-  for (const [D, S, M, P] of town.trees)
+  const capital = town.stop.id === 'hanyang';
+  const streamZ = capital ? river.z : town.water ? town.water[1]-4.47 : 4.3;
+  const foliage = {
+    orange:['#795c31','#758239','#b3882e'],
+    blossom:['#f7ccba','#fae9d6','#cd746e'],
+    azalea:['#dc6385','#d96384','#fc90a3']
+  };
+  for (const [D, S, M, P, , species] of town.trees)
     if (P && Math.abs(D) < 22 && Math.abs(S) < 60)
       for (let I = 0; I < 11; I++)
         leaves.push({
@@ -22,9 +29,10 @@ export function breeze(camera, town, reduce, state, lamps) {
           start: rng(),
           scale: 0.048 + rng() * 0.046,
           phase: rng() * TAU,
-          color: ['#bb391c', '#bf6432', '#893921', '#d7783f'][I % 4]
+          color: foliage[species]?.[I%3] ?? ['#bb391c', '#bf6432', '#893921', '#d7783f'][I % 4],
+          petal: species==='blossom'||species==='azalea'
         });
-  const solids = town.blocks.filter((D) => !isWaterBlock(D) && D[2] - D[0] > 3 && D[3] - D[1] > 2.4);
+  const solids = town.blocks.filter((D) => !isWaterBlock(D) && !(town.water && D[1]<=town.water[1] && D[3]===town.water[1]) && D[2] - D[0] > 3 && D[3] - D[1] > 2.4);
   const project = (D, S, M) => {
     point.set(D, S, M).project(camera);
     if (Math.abs(point.x) > 1.1 || Math.abs(point.y) > 1.1 || point.z > 1 || point.z < 0) return 0;
@@ -76,8 +84,10 @@ export function breeze(camera, town, reduce, state, lamps) {
     {
       length: 68
     },
-    () => [rng() * 44 - 22, river.z + (rng() < 0.5 ? -1 : 1) * (3.8 + 2 * rng()), rng() * TAU]
+    () => [rng() * 44 - 22, streamZ + (rng() < 0.5 ? -1 : 1) * (3.8 + 2 * rng()), rng() * TAU]
   );
+  for(const friend of [town.sage,town.fable,town.spirit].filter(Boolean))
+    for(let i=0;i<13;i++)fireflies.push([friend.x+(rng()-.5)*3,friend.z+(rng()-.5)*2,rng()*TAU]);
   const drops = Array.from(
     {
       length: 1200
@@ -85,7 +95,7 @@ export function breeze(camera, town, reduce, state, lamps) {
     () => [rng(), rng(), 0.66 + 0.73 * rng(), rng() * 0.05]
   );
   const rain = (D, S, M) => {
-    const P = state.rain * (1 - 0.93 * shelter(eye));
+    const P = Math.min(1,state.rain+(state.magic?.kind==='shower'?Math.sin(Math.PI*state.magic.elapsed/8.6):0)) * (capital?1-.93*shelter(eye):1);
     if (P < 0.002) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const I = 0.132 + 0.037 * sin(time * 1.24);
@@ -125,6 +135,60 @@ export function breeze(camera, town, reduce, state, lamps) {
   const leafPath = new Path2D(
     'M0 -.7 L.093 -.26 L.34 -.42 L.28 -.13 L.6 -.16 L.31 .15 L.37 .24 L.045 .27 L.04 .55 L0 .53 L-.013 .27 L-.43 .27 L-.31 .14 L-.58 -.14 L-.26 -.12 L-.34 -.43 L-.079 -.24Z'
   );
+  const petal=new Path2D('M0 .64Q-.7 -.24 -.16 -.64L0 -.5L.18 -.64Q.65 -.23 0 .64Z');
+  const motes=Array.from({length:96},()=>[rng(),rng(),rng(),rng()*TAU]);
+  // All particles live in scene coordinates so they can pass behind roofs.
+  function charm(scale) {
+    const {kind,x,z,yaw,elapsed:t}=state.magic;
+    const age=t/8.6;
+    if(kind==='shower')return;
+    const side=cos(yaw),cross=sin(yaw);
+    const scatter=kind==='leaves'||kind==='petals';
+    const flying=kind==='birds';
+    const end=flying?8:motes.length;
+    for(let i=0;i<end;i++){
+      const [a,b,c,d]=motes[i];
+      const phase=reduce?.45:age;
+      const cycle=(a+phase*(.85+b*.68))%1;
+      let across,height,depth;
+      if(scatter){
+        height=3.91*(1-cycle);
+        across=(b-.5)*6+sin(phase*8+d+cycle*4)*.44;
+        depth=(c-.5)*3.3;
+      }else if(flying) {
+        across=-.7-b+phase*3.8+sin(d)*.5;
+        height=1.13+phase*5.5+a*.38;
+        depth=-.4-phase*7+c;
+      }else {
+        const radius=(.18+Math.min(1,phase*5))*(.48+b*2.46);
+        across=sin(d+phase*4.13)*radius;
+        height=.66+phase*1.9+1.14*a+sin(d*3+phase*8)*.46;
+        depth=cos(d+phase*4.13)*radius*.72;
+      }
+      const density=project(x+across*side-depth*cross,height,z+across*cross+depth*side);
+      if(!density)continue;
+      ctx.globalAlpha=Math.max(0,Math.min(1,age*10,(1-age)*4));
+      if(scatter) {
+        const r=density*(.06+c*.04);
+        ctx.globalAlpha*=Math.min(1,cycle*8,(1-cycle)*8);
+        ctx.fillStyle=kind==='petals'?foliage.blossom[i%3]:['#a5b56d','#f5bd55','#d96b37'][i%3];
+        ctx.rotate(phase*8+d);
+        ctx.scale(r,.33*r+.62*r*cos(cycle*17));
+        ctx.fill(kind==='petals'?petal:leafPath);
+      }else if(flying) {
+        ctx.fillStyle=i%2?'#f7f3df':'#161726';
+        bird(density*.37,d+phase*44);
+      }else{
+        const r=Math.min(6*scale,density*(.006+c*.013));
+        ctx.globalCompositeOperation='lighter';
+        ctx.globalAlpha*=.64+.36*sin(d+phase*19);
+        ctx.drawImage(glow,-5*r,-5*r,10*r,10*r);
+        ctx.fillStyle=kind==='drum'&&i%3===0?'#d49164':'#f9df88';
+        ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();
+        ctx.globalCompositeOperation='source-over';
+      }
+    }
+  }
   return function (now, force = false) {
     if (!force && ((reduce && last > 0) || now - last < 41)) return;
     if (!reduce && last > 0) {
@@ -151,7 +215,7 @@ export function breeze(camera, town, reduce, state, lamps) {
             ? project(
                 sin(W + 1.112) * 29 + q,
                 11.6 + j + sin(time * 0.47 + C) * 0.19,
-                river.z - cos(W + 1.112) * 29 + re
+                streamZ - cos(W + 1.112) * 29 + re
               )
             : project(sin(W) * 27 + q, 20.89 + j + sin(time * 0.57 + C) * 0.166, -cos(W) * 25 + re);
         if (be) {
@@ -174,7 +238,7 @@ export function breeze(camera, town, reduce, state, lamps) {
         ctx.fillStyle = z.color;
         ctx.rotate(C * 1.42);
         ctx.scale(j * z.scale, j * z.scale * (0.27 + 0.69 * cos(3 * C)));
-        ctx.fill(leafPath);
+        ctx.fill(z.petal?petal:leafPath);
       }
     }
     const power = 0.22 * state.dusk + 0.53 * state.night + 0.08 * state.rain;
@@ -190,13 +254,13 @@ export function breeze(camera, town, reduce, state, lamps) {
         ctx.globalAlpha = power * be * Math.min(1, (22 - j) / 9);
         ctx.drawImage(glow, -de, -de, 2 * de, 2 * de);
       }
-      if (state.night > 0.01 && Math.abs(eye.z - river.z) < 13)
+      if (state.night > 0.01)
         for (const [z, W, C] of fireflies) {
           const q = Math.hypot(z - eye.x, W - eye.z);
           if (q > 8.5) continue;
           const j = project(
             z + 0.46 * sin(time * 0.77 + C),
-            0.37 + 0.57 * sin(C) + 0.24 * sin(time + C),
+            0.74 + 0.57 * sin(C) + 0.24 * sin(time + C),
             W + 0.49 * sin(time * 0.63 + C)
           );
           if (!j) continue;
@@ -211,6 +275,17 @@ export function breeze(camera, town, reduce, state, lamps) {
         }
       ctx.globalCompositeOperation = 'source-over';
     }
+    if(town.snow&&state.rain<.33) {
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.fillStyle='#fffcf1';
+      for(const [a,b,c,d] of motes){
+        ctx.globalAlpha=.4+c*.51;
+        const y=(b+time*(.065+c*.102))%1*height;
+        const x=((a+1+sin(d+time*.68)*.038+time*.023)%1)*width;
+        ctx.beginPath();ctx.arc(x,y,scale*(.72+c*1.34),0,TAU);ctx.fill();
+      }
+    }
+    if(state.magic)charm(scale);
     rain(width, height, scale);
     ctx.globalAlpha = 1;
   };

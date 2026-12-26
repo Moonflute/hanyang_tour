@@ -75,7 +75,7 @@ function plaque(s,x,z,code) {
 
 function capitalWalk(s){
   const {town}=s;
-  const guide=add(s,'guide',-5.1,-29.42,1);
+  const guide=add(s,'guide',-5.1,-30.04,1);
   town.stall=add(s,'shop',2.92,6.59,6,'장터의 금례');
   add(s,'shop',-14.23,-27.87,2,'봇짐장수 길수');
   add(s,'neighbour',-1.76,-16.24,8);
@@ -111,8 +111,9 @@ function regionalWalk(s) {
   const {guide,number,theme}=stop;
   const side=shop[0]>0?1:-1;
   // Set the host a few paces along the line of sight, to one side of the view.
-  const x=start.x+sin(start.yaw)*4.2+cos(start.yaw)*1.21;
-  const z=start.z-cos(start.yaw)*4.2+sin(start.yaw)*1.21;
+  const offset=theme==='wall'?.31:.996;
+  const x=start.x+sin(start.yaw)*4.2+cos(start.yaw)*offset;
+  const z=start.z-cos(start.yaw)*4.2+sin(start.yaw)*offset;
   town.guide=add(s,'guide',x,Math.max(-6.15,z),guide);
   town.stall=add(s,'shop',...shop,guide===2?0:2,'보부상 길수');
   if(guide===2)town.stall.name='물산을 파는 순덕';
@@ -143,7 +144,7 @@ function regionalWalk(s) {
     s.block(0,0,.22,.28);
   }
   if(['print','paper','boards'].includes(theme))plaque(s,-2.76,-4.41,'brush');
-  else if(town.water)plaque(s,4.25,-5.53,'water');
+  else if(town.water)plaque(s,theme==='lotus'?-4.25:4.25,-5.53,'water');
   else if(!town.coast)plaque(s,-2.92,6.42,'stall');
   s.flush();
   for(let i=0;i<town.places.length;i++){
@@ -166,7 +167,7 @@ export function createStop(painting,stop=capital) {
     const {x,z,night}=actor;
     town.places.push({x,z,night,name,arrival:approach(town,actor,yaw,range)});
   };
-  if(stop!==capital)point(town.guide,'이야기꾼',0);
+  point(town.guide,'길동무',0);
   point(town.stall,'장터 상인',town.stall.x<0?PI/2:-PI/2);
   point(town.guard,'장승 한 쌍',PI);
   point(town.seat,'찻상',town.seat.x<0?PI/2:-PI/2);

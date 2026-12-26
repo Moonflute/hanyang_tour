@@ -8,6 +8,7 @@
 <title>팔도유람 · 수묵화 속을 걷다</title>
 <link rel="stylesheet" href="./src/style.css">
 <link rel="stylesheet" href="./src/atlas.css">
+<link rel="stylesheet" href="./src/scroll.css">
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -29,10 +30,15 @@
     <symbol id="mouse" viewBox="0 0 24 24"><rect x="5" y="1.6" width="14" height="20.8" rx="7"/><path d="M12 6v4"/></symbol>
     <symbol id="walk" viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="m5 13 1.5-4L12 7l3.5 5 4.5 1m-8-6-1 7 4 3 1 5M10.5 14l-1 4-4 4"/></symbol>
     <symbol id="home" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 6M3.5 4v6h6"/></symbol>
+    <symbol id="bundle" viewBox="0 0 24 24"><path d="M10 7C7 6 3 2 7 2.3Q11.5 2.8 12 7C14 2 19 1 18 4Q17.6 6 14 7M9 7h6l-.5 2H9.7zM9 9C7 10 2 14.2 2.5 18S8 22 12 22s9-.5 9.5-4S16 10 15 9M11 9Q9 11 9 14m4-5 2 3M16 18q1-1 1-3"/></symbol>
+    <symbol id="speech" viewBox="0 0 24 24"><path d="M11 3c14-1.3 13.7 16.8-.8 15.5l-5 2.8.5-4.7C.3 13 .5 4.5 11 3ZM7.5 10h9m-9 3h5"/></symbol>
+    <symbol id="coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="8" stroke-width=".65"/><path d="M9 9h6v6H9z"/></symbol>
+    <symbol id="scroll" viewBox="0 0 24 24"><path d="M5 4H2v16h3zm17 0h-3v16h3zM5 6h14M5 18h14M9 9h6m-6 3h6m-6 3h4"/></symbol>
+    <symbol id="lamp" viewBox="0 0 24 24"><path d="M12 1c0 4-4 5-3 8a3 3 0 0 0 6 0c0-2-.5-4-3-8Zm-7 15c.2-4 14-4 14 0l-1.5 4h-11ZM9 13v-1h6v1M8 22h8"/></symbol>
   </defs>
 </svg>
 <main id="simulation">
-  <canvas id="view" aria-label="조선 팔도의 길를 걷는 일인칭 수묵화" tabindex="0"></canvas>
+  <canvas id="view" aria-label="조선 팔도의 길을 걷는 일인칭 수묵화" tabindex="0"></canvas>
   <canvas id="breeze" aria-hidden="true"></canvas>
   <div id="hud" class="hud">
     <header>
@@ -67,7 +73,30 @@
       <span><kbd>Shift</kbd>달리기</span>
     </div>
     <div id="touchGuide">화면을 드래그해 둘러보세요</div>
-    <button id="atlas" aria-label="팔도 지도 열기" title="지도 (M)" aria-haspopup="dialog"><svg><use href="#map"/></svg><span>팔도 지도</span><kbd>M</kbd></button>
+    <div class="travel-tools">
+      <button id="bag" class="round" aria-label="봇짐과 유람 기록" title="봇짐 (B)" aria-haspopup="dialog"><svg><use href="#bundle"/></svg><span>봇짐</span></button>
+      <button id="atlas" aria-label="팔도 지도 열기" title="지도 (M)" aria-haspopup="dialog"><svg><use href="#map"/></svg><span>팔도 지도</span><kbd>M</kbd></button>
+    </div>
+    <button id="action" hidden aria-haspopup="dialog"><svg><use href="#speech"/></svg><span></span><kbd>Space</kbd></button>
+    <button id="descend" hidden>땅으로 내려가기</button>
+    <button id="handLamp" hidden aria-label="휴대용 등불 끄기" title="등불 끄기 (L)">
+      <svg viewBox="0 0 84 138" aria-hidden="true">
+        <defs>
+          <radialGradient id="lampPaper"><stop stop-color="#fffde8"/><stop offset=".54" stop-color="#ffdb87"/><stop offset=".87" stop-color="#e7872f"/><stop offset="1" stop-color="#a9491b"/></radialGradient>
+          <linearGradient id="lampWood"><stop stop-color="#2a1918"/><stop offset=".35" stop-color="#885032"/><stop offset=".76" stop-color="#58331d"/><stop offset="1" stop-color="#1b1517"/></linearGradient>
+        </defs>
+        <g fill="url(#lampWood)" stroke="#271710">
+          <path fill="none" stroke-width="3" d="M19 27Q19 3 42 3T65 27"/>
+          <path d="M7 39 19 22h45l13 17zM17 22h49v5H17zM13 108h58l-7 14H19zM7 105h71v6H7z"/>
+          <path d="M9 38H75V106H9Z" fill="url(#lampPaper)"/>
+          <path opacity=".34" fill="none" d="M10 50Q24 48 42 52T75 50M10 81Q26 76 42 80T75 81M10 96 74 95"/>
+          <path d="M28 40v66h4V40zm26 0v66h4V40zM8 40v66h4V40zm63 0v66h4V40zM4 36h76v6H4z"/>
+          <path d="M31 96Q42 90 53 96l-2 7H33Z" opacity=".74"/>
+          <path fill="#fffbcc" stroke="none" d="M40 94Q33 87 43 72C39 82 55 87 44 94Z"/>
+          <path d="M41 121v7m-3 10 3-10 4 10" fill="#a7341c"/>
+        </g>
+      </svg>
+    </button>
     <div id="joystick" aria-label="이동 조이스틱"><span><svg><use href="#walk"/></svg></span></div>
   </div>
   <div id="crossing" role="status"><span></span><b></b><small></small></div>
@@ -87,6 +116,13 @@
     <button data-sky="fog"><svg><use href="#fog"/></svg>안개</button>
   </section>
   <label class="autoTime"><input type="checkbox" id="autoTime">시간이 흐르도록<span>한 바퀴 4분</span></label>
+</dialog>
+<dialog id="scrollDialog" aria-labelledby="scrollTitle">
+  <div class="parchment">
+    <button class="close" aria-label="두루마리 닫기" autofocus><svg><use href="#close"/></svg></button>
+    <div class="scroll-body"></div>
+  </div>
+  <i class="rod leading" aria-hidden="true"></i><i class="rod trailing" aria-hidden="true"></i>
 </dialog>
 <dialog id="mapDialog" aria-label="팔도여도">
   <div class="sheet">
@@ -138,8 +174,10 @@
     <p><b>둘러보기</b><span>마우스 드래그 · Q E</span></p>
     <p><b>마우스 고정 / 해제</b><span>더블 클릭 / Esc</span></p>
     <p><b>지도 · 풍경 · 화면 표시</b><span>M · T · H</span></p>
+    <p><b>말 걸기 · 살펴보기</b><span>클릭 · Space</span></p>
+    <p><b>봇짐 · 등불 · 달리기</b><span>B · L · Shift</span></p>
   </div>
-  <div class="touchHelp">왼쪽 원을 밀어 걷고 화면을 드래그해 둘러보세요. 원 밖까지 밀면 달릴 수 있습니다.</div>
+  <div class="touchHelp">왼쪽 원을 밀어 걷고 화면을 드래그해 둘러보세요. 원 밖까지 밀면 달립니다. 사람이나 팻말 가까이에서 이름을 누르세요. 봇짐에서 등불을 켜고 장터를 찾을 수 있어요.</div>
   <button class="restart" id="reset"><svg><use href="#home"/></svg>출발점으로 돌아가기</button>
 </dialog>
 <script type="module" src="./src/main.js"></script>

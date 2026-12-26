@@ -29,6 +29,9 @@ async function init() {
     intro: 0.86,
     strength: 1,
     lamp:record.lamp,
+    aloft:false,
+    altitude:0,
+    magic:null,
     time: 0
   };
   const ambience = new Ambience(state, player, town);
@@ -43,6 +46,7 @@ async function init() {
   function travel(destination) {
     const stop=typeof destination==='string'?byId.get(destination):destination;
     if(!stop||crossing)return;
+    state.magic=null;
     if(stop===town.stop){ ui.teleport(town.start);return; }
     crossing=true;
     veil.querySelector('span').textContent=provinces[stop.province].name;
@@ -65,7 +69,7 @@ async function init() {
       requestAnimationFrame(()=>requestAnimationFrame(()=>veil.classList.remove('open')));
     },reduce?20:390);
   }
-  const ui = controls(town, player, ambience, refresh, record, travel);
+  const ui = controls(town, player, ambience, refresh, record, travel, state);
   const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
   if (reduce) {
     state.intro = 0;
@@ -97,7 +101,7 @@ async function init() {
   });
   function draw() {
     const bob = ui.settings.bob ? Math.sin(steps * 2) * stride * 0.021 : 0;
-    scene.camera.position.set(player.x, 1.605 + bob + town.elevation(player), player.z);
+    scene.camera.position.set(player.x, 1.605 + bob + state.altitude + town.elevation(player), player.z);
     scene.camera.rotation.set(player.pitch, -player.yaw, 0);
     for (const figure of town.figures)
       figure.rotation.y = Math.atan2(player.x - figure.position.x, player.z - figure.position.z);
@@ -112,6 +116,20 @@ async function init() {
     if (ui.paused || crossing) return;
     if (!reduce) {
       state.time += Math.min(elapsed, 0.35);
+    }
+    const flight=state.aloft?9.6:0;
+    if(state.altitude!==flight){
+      state.altitude=reduce||Math.abs(state.altitude-flight)<.018?
+        flight:flight+(state.altitude-flight)*Math.exp(-dt*2.17);
+      dirty=true;
+    }
+    if(state.magic) {
+      state.magic.elapsed+=Math.min(elapsed,.24);
+      if(state.magic.elapsed>8.6) {
+        state.magic=null;
+        ambience.update(true);
+      }else if(state.magic.kind==='shower')ambience.update();
+      if(reduce)wind(now,true);
     }
     const shifting = sky.update(Math.min(elapsed, 0.4));
     if (
@@ -135,7 +153,7 @@ async function init() {
     const { dx, dz, turn } = ui.read(dt);
     const x = player.x;
     const z = player.z;
-    walk(player, dx, dz, town.blocks);
+    if(!state.aloft)walk(player, dx, dz, town.blocks);
     ambience.update();
     const distance = Math.hypot(player.x - x, player.z - z);
     const walking = distance > 0.0003;

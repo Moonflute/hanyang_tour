@@ -4,7 +4,9 @@ import { river, shelter, bridges } from './places.js';
 const files={
   morning:'./sound/morning.mp3', moon:'./sound/moon.mp3',
   crickets:'./sound/crickets.mp3', market:'./sound/market.mp3', sea:'./sound/sea.mp3',
-  coin:'./sound/coin.mp3', paper:'./sound/paper.mp3'
+  coin:'./sound/coin.mp3', paper:'./sound/paper.mp3',
+  tea:'./sound/tea.mp3', mallet:'./sound/mallet.mp3',
+  drum:'./sound/drum.mp3', magpie:'./sound/magpie.mp3'
 };
 
 export class Ambience {
@@ -155,6 +157,10 @@ export class Ambience {
       this.buffer('coin');
     }
     this.update(true);
+    clearTimeout(this.powerDown);
+    if(!this.enabled)this.powerDown=setTimeout(()=>{
+      if(!this.enabled)this.context.suspend().catch(()=>{});
+    },850);
   }
   update(force = false) {
     if (!this.enabled || this.muted) return;
@@ -175,8 +181,9 @@ export class Ambience {
     this.layer('market',this.nature>0?crowd*(1-night*.88)*(1-.44*rain)*.63:0);
     this.stream.setTargetAtTime(0.09 * near * near, time, 0.21);
     this.spray.setTargetAtTime(0.047 * near * near, time, 0.27);
-    this.rain.setTargetAtTime(0.074 * this.state.rain * (1 - 0.85 * under), time, 0.17);
-    this.drops.setTargetAtTime(0.116 * this.state.rain * (1 - 0.38 * under), time, 0.27);
+    const shower=this.state.magic?.kind==='shower'?Math.sin(Math.PI*this.state.magic.elapsed/8.6):0;
+    this.rain.setTargetAtTime(0.074 * Math.max(this.state.rain,shower) * (1 - 0.85 * under), time, 0.17);
+    this.drops.setTargetAtTime(0.116 * Math.max(this.state.rain,shower) * (1 - 0.38 * under), time, 0.27);
   }
   pause(muted) {
     this.muted = muted;

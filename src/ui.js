@@ -1,9 +1,10 @@
 // Mouse, keyboard, touch stick and map navigation.
+import { encounters } from './encounters.js';
 import { atlas } from './atlas.js';
 const $ = (i) => document.querySelector(i);
 const clamp = (i, e, t) => Math.min(t, Math.max(e, i));
 
-export function controls(town, player, audio, refresh, record, travel) {
+export function controls(town, player, audio, refresh, record, travel, state) {
   const view = $('#view');
   const hud = $('#hud');
   const joystick = $('#joystick');
@@ -33,6 +34,7 @@ export function controls(town, player, audio, refresh, record, travel) {
     joystick.firstElementChild.style.transform = '';
   };
   const close = () => {
+    if(story.open)story.close();
     menu.close();
     if(map.open)book.hide();
     sky.close();
@@ -40,11 +42,15 @@ export function controls(town, player, audio, refresh, record, travel) {
   const teleport = (C) => {
     close();
     stop();
+    story.land();
+    state.altitude=0;
+    state.magic=null;
     Object.assign(player, C);
     positionDirty = true;
     turnDelta = 0;
     refresh(true);
   };
+  const story = encounters({town,player,state,audio,record,refresh,travel,teleport,stop});
   const book = atlas(map, town, player, audio, record, travel, teleport);
   const open = (C) => {
     const q = C.open;
@@ -144,6 +150,8 @@ export function controls(town, player, audio, refresh, record, travel) {
     if (!(drag || document.pointerLockElement)) {
       drag = {
         id: C.pointerId,
+        originX:C.clientX,
+        originY:C.clientY,
         x: C.clientX,
         y: C.clientY
       };
@@ -162,13 +170,19 @@ export function controls(town, player, audio, refresh, record, travel) {
     drag.x = C.clientX;
     drag.y = C.clientY;
   };
+  view.onpointerup = C=>{
+    if(C.pointerId!==drag?.id || C.button!==0)return;
+    const tapped=Math.hypot(drag.originX-C.clientX,drag.originY-C.clientY)<(C.pointerType==='touch'?10:5);
+    drag=null;
+    if(tapped&&!story.open&&!document.pointerLockElement)story.interact(C.clientX,C.clientY);
+  };
   view.onlostpointercapture = (C) => {
     if (drag?.id === C.pointerId) {
       drag = null;
     }
   };
   view.ondblclick = async (C) => {
-    if (!(C.pointerType === 'touch' || !view.requestPointerLock || matchMedia('(pointer:coarse)').matches))
+    if (!(story.open || C.pointerType === 'touch' || !view.requestPointerLock || matchMedia('(pointer:coarse)').matches))
       try {
         await view.requestPointerLock();
       } catch {}
@@ -232,6 +246,11 @@ export function controls(town, player, audio, refresh, record, travel) {
   ];
   window.addEventListener('keydown', (C) => {
     if (!(C.altKey || C.ctrlKey || C.metaKey)) {
+      if ($('#crossing').classList.contains('open'))return;
+      if (story.open) {
+        if(!C.repeat&&C.code==='KeyB')story.close();
+        return;
+      }
       if (menu.open || map.open || sky.open) {
         if (!C.repeat && C.code === 'KeyT' && sky.open) {
           close();
@@ -241,6 +260,13 @@ export function controls(town, player, audio, refresh, record, travel) {
         }
         return;
       }
+      if(C.code==='Space' && C.target.tagName!=='BUTTON'){
+        C.preventDefault();
+        if(!C.repeat)story.interact();
+        return;
+      }
+      if (!C.repeat && C.code==='KeyB')story.bag();
+      if (!C.repeat && C.code==='KeyL')story.light();
       if (movement.includes(C.code)) {
         C.preventDefault();
         keys.add(C.code);
@@ -258,7 +284,8 @@ export function controls(town, player, audio, refresh, record, travel) {
           }
           if (C.code === 'Escape') {
             C.preventDefault();
-            open(menu);
+            if(state.aloft)story.land();
+            else open(menu);
           }
           if (C.code === 'KeyH') {
             hud.classList.toggle('hidden');
@@ -274,7 +301,7 @@ export function controls(town, player, audio, refresh, record, travel) {
   return {
     settings, teleport, stop,
     get paused() {
-      return paused || menu.open || map.open;
+      return paused || menu.open || map.open || story.open;
     },
     get skyOpen() {
       return sky.open;
@@ -314,6 +341,7 @@ export function controls(town, player, audio, refresh, record, travel) {
         location.textContent = name;
       }
       hud.classList.toggle('walking', moving);
+      story.update();
       positionDirty = false;
     }
   };

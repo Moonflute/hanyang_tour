@@ -6,6 +6,7 @@ import { createStop } from '../src/world/visits.js';
 import { clearAt } from '../src/world/workshop.js';
 import { byId,provinces,stops } from '../src/world/gazetteer.js';
 import { journal,offer } from '../src/journal.js';
+import { pick } from '../src/encounters.js';
 import { marks,prints } from '../src/plates.js';
 import { coverage } from '../src/world/coverage.js';
 import { statSync } from 'node:fs';
@@ -73,7 +74,14 @@ test('every location is walkable and previous geometry is disposed when leaving'
     world.prepare(town);
     const path=reachable(town);
     const check=(ok,d)=>{if(!ok)faults.push(stop.id+' / '+d);};
-    for(const {name,arrival:a} of town.places){
+    const screens=[[320,700],[390,820],[1140,740]];
+    for (const [w,h] of screens)check(pick(town,town.start,0,w,h)===town.guide,w+' guide not in view');
+    for(const {name,x,z,arrival:a} of town.places){
+      const actor=town.actors.find(c=>c.x===x&&c.z===z);
+      if(actor)for(const [w,h] of screens){
+        check(pick(town,a,+!!actor.night,w,h)===actor,name+' scene selection '+w);
+        if(actor.night)check(pick(town,a,0,w,h)!==actor,'story visible in daylight');
+      }
       check(clearAt(town,a.x,a.z,.294),name+' obstructed');
       check(path(a.x,a.z),name+' disconnected');
       total++;
