@@ -1,7 +1,8 @@
 // The same footprints are used for collisions and the map.
 import { random } from './art.js';
 import { InkBatch, PI } from './geometry.js';
-import { river } from './places.js';
+import { capital } from './world/gazetteer.js';
+import { start, area, elevation, places, bridges, river } from './places.js';
 import { gate, wall, pavilion, house } from './architecture.js';
 import { tree, grass, person } from './nature.js';
 import { riverside } from './river.js';
@@ -253,6 +254,10 @@ export function createTown(painting) {
   ];
   blocks.push(...fence);
   return {
+    stop: capital, start, area, elevation, places: [...places],
+    mapBounds: [-27,-64,27,24],
+    water: [river.z-river.half,river.z+river.half],
+    crossings: bridges.map(b=>[b.x-b.half,river.z-b.span,b.x+b.half,river.z+b.span]),
     blocks,
     figures,
     trees

@@ -1,10 +1,22 @@
 // Procedural wind, water, rainfall, birds and footfalls.
 import { river, shelter, bridges } from './places.js';
 
+const files={
+  morning:'./sound/morning.mp3', moon:'./sound/moon.mp3',
+  crickets:'./sound/crickets.mp3', market:'./sound/market.mp3', sea:'./sound/sea.mp3',
+  coin:'./sound/coin.mp3', paper:'./sound/paper.mp3'
+};
+
 export class Ambience {
   enabled = false;
   muted = false;
-  constructor(state, player) {
+  samples = new Map();
+  layers = new Map();
+  unavailable = new Set();
+  music = .46;
+  nature = .85;
+  constructor(state, player, town) {
+    this.town=town;
     this.state = state;
     this.player = player;
   }
@@ -13,6 +25,11 @@ export class Ambience {
     this.master = ctx.createGain();
     this.master.gain.value = 0;
     this.master.connect(ctx.destination);
+    this.score=ctx.createGain();
+    this.surroundings=ctx.createGain();
+    this.score.connect(this.master);
+    this.surroundings.connect(this.master);
+    this.volume(this.music,this.nature);
     const noise = (this.noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate));
     const data = noise.getChannelData(0);
     for (let h = 0; h < data.length; h++) data[h] = Math.random() * 2 - 1;
@@ -24,7 +41,7 @@ export class Ambience {
     filter.frequency.value = 540;
     const gain = ctx.createGain();
     gain.gain.value = 0.063;
-    air.connect(filter).connect(gain).connect(this.master);
+    air.connect(filter).connect(gain).connect(this.surroundings);
     const lfo = ctx.createOscillator();
     const amount = ctx.createGain();
     amount.gain.value = 260;
@@ -48,7 +65,7 @@ export class Ambience {
       E.gain.value = h * 0.21;
       f.connect(E).connect(_.frequency);
       m.gain.value = 0;
-      g.connect(_).connect(m).connect(this.master);
+      g.connect(_).connect(m).connect(this.surroundings);
       g.start(0, Math.random());
       f.start();
       return m.gain;
@@ -59,6 +76,73 @@ export class Ambience {
     this.drops = water(1470, 0.53, 1.08, 0.271);
     this.sing();
   }
+  async buffer(name) {
+    if(!this.samples.has(name)){
+      const ctx=this.context;
+      const take=fetch(files[name])
+        .then(res=>{if(!res.ok)throw new Error(name);return res.arrayBuffer();})
+        .then(bytes=>ctx.decodeAudioData(bytes))
+        .catch(()=>{this.unavailable.add(name);return null;});
+      this.samples.set(name,take);
+    }
+    return this.samples.get(name);
+  }
+  async effect(name,strength=1) {
+    if(!this.enabled||this.muted||!(name in files))return;
+    const ctx=this.context,start=ctx.currentTime;
+    const clip=await this.buffer(name);
+    if(!clip||ctx.currentTime-start>1||this.muted||!this.enabled)return;
+    const src=ctx.createBufferSource(), gain=ctx.createGain();
+    src.buffer=clip;
+    gain.gain.value=strength*(name==='coin'?.78:.98);
+    src.playbackRate.value=name==='paper'?1.04+Math.random()*.16:1;
+    src.connect(gain).connect(this.surroundings);
+    src.start();
+  }
+  // Load only audible loops. Stop silent sources and release the previous
+  // score a few seconds after a time change, even if the camera stays still.
+  layer(name,level,music=false) {
+    const ctx=this.context;
+    let layer=this.layers.get(name);
+    if(level<.005)level=0;
+    if(!layer) {
+      if(!level||this.unavailable.has(name))return;
+      const gain=ctx.createGain();
+      gain.gain.value=0;
+      gain.connect(music?this.score:this.surroundings);
+      layer={gain,level:0};
+      this.layers.set(name,layer);
+      this.buffer(name).then(clip=>{
+        if(!clip||this.layers.get(name)!==layer)return;
+        const src=ctx.createBufferSource();
+        src.buffer=clip;
+        src.loop=true;
+        src.connect(gain);
+        layer.src=src;
+        src.start();
+      });
+    }
+    if(layer.level===level)return;
+    layer.level=level;
+    layer.gain.gain.setTargetAtTime(level,ctx.currentTime,music?.68:.34);
+    clearTimeout(layer.release);
+    if(!level)layer.release=setTimeout(()=>{
+      layer.src?.stop();
+      layer.gain.disconnect();
+      this.layers.delete(name);
+      this.samples.delete(name);
+    },music?4100:2400);
+  }
+  volume(music,nature){
+    this.music=music;
+    this.nature=nature;
+    if(!this.context)return;
+    const time=this.context.currentTime;
+    this.score.gain.setTargetAtTime(music,time,.1);
+    this.surroundings.gain.setTargetAtTime(nature,time,.1);
+    this.update(true);
+  }
+
   async toggle() {
     if (!this.context) {
       this.setup();
@@ -66,6 +150,10 @@ export class Ambience {
     await this.context.resume();
     this.enabled = !this.enabled;
     this.fade();
+    if(this.enabled){
+      this.buffer('paper');
+      this.buffer('coin');
+    }
     this.update(true);
   }
   update(force = false) {
@@ -73,8 +161,18 @@ export class Ambience {
     const time = this.context.currentTime;
     if (!force && this.changed != null && time - this.changed < 0.07) return;
     this.changed = time;
-    const near = Math.max(0, 1 - Math.max(0, Math.abs(this.player.z - river.z) - river.half) / 10);
-    const under = shelter(this.player);
+    const {water,coast,stall,stop}=this.town;
+    const {x,z}=this.player;
+    const arrive=water?Math.max(0,1-Math.max(0,water[0]-z,z-water[1])/(coast?32:12)):0;
+    const near=coast?arrive*.27:arrive;
+    const under=stop.id==='hanyang'?shelter(this.player):0;
+    const {rain,night,dusk}=this.state;
+    const crowd=stall?Math.max(0,1-Math.hypot(x-stall.x,z-stall.z)/13):0;
+    this.layer('morning',this.music>0?.83*(1-night):0,true);
+    this.layer('moon',this.music>0?1.1*night:0,true);
+    this.layer('crickets',this.nature>0?(night+.31*dusk)*(1-rain*.78)*1.45:0);
+    this.layer('sea',this.nature>0&&coast?arrive*.84:0);
+    this.layer('market',this.nature>0?crowd*(1-night*.88)*(1-.44*rain)*.63:0);
     this.stream.setTargetAtTime(0.09 * near * near, time, 0.21);
     this.spray.setTargetAtTime(0.047 * near * near, time, 0.27);
     this.rain.setTargetAtTime(0.074 * this.state.rain * (1 - 0.85 * under), time, 0.17);
@@ -82,6 +180,10 @@ export class Ambience {
   }
   pause(muted) {
     this.muted = muted;
+    if(this.context){
+      if(muted)this.context.suspend().catch(()=>{});
+      else if(this.enabled)this.context.resume().catch(()=>{});
+    }
     this.fade();
   }
   fade() {
@@ -107,7 +209,7 @@ export class Ambience {
         s.gain.setValueAtTime(0.0001, a);
         s.gain.exponentialRampToValueAtTime(0.017, a + 0.035);
         s.gain.exponentialRampToValueAtTime(0.0001, a + 0.172);
-        r.connect(s).connect(this.master);
+        r.connect(s).connect(this.surroundings);
         r.start(a);
         r.stop(a + 0.18);
       }
@@ -118,9 +220,9 @@ export class Ambience {
     if (!this.enabled || this.muted) return;
     const ctx = this.context;
     const time = ctx.currentTime;
-    const span = bridges.find(
+    const span = this.town.stop.id==='hanyang'?bridges.find(
       (l) => Math.abs(this.player.x - l.x) < l.half && Math.abs(this.player.z - river.z) < l.span
-    );
+    ):this.town.crossings.some(([l,a,r,b])=>this.player.x>l&&this.player.x<r&&this.player.z>a&&this.player.z<b)?{kind:this.town.bridgeKind}:null;
     const wood = span?.kind === 'timber';
     const noise = ctx.createBufferSource();
     noise.buffer = this.noise;
@@ -132,7 +234,7 @@ export class Ambience {
     gain.gain.setValueAtTime(0, time);
     gain.gain.linearRampToValueAtTime(0.28, time + 0.018);
     gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.192);
-    noise.connect(filter).connect(gain).connect(this.master);
+    noise.connect(filter).connect(gain).connect(this.surroundings);
     noise.start(time, Math.random());
     noise.stop(time + 0.21);
     if (wood) {
@@ -142,7 +244,7 @@ export class Ambience {
       l.frequency.exponentialRampToValueAtTime(94, time + 0.086);
       c.gain.setValueAtTime(0.062, time);
       c.gain.exponentialRampToValueAtTime(0.0001, time + 0.125);
-      l.connect(c).connect(this.master);
+      l.connect(c).connect(this.surroundings);
       l.start(time);
       l.stop(time + 0.13);
     }

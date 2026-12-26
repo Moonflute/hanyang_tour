@@ -423,51 +423,6 @@ dialog h2 {
 .close svg {
   width: 19px;
 }
-#mapDialog {
-  width: min(486px, 94vw, 73vh);
-  min-width: min(92vw, 342px);
-  padding: 25px 27px;
-}
-.mapPlane {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 100/110;
-}
-.mapDrawing {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  stroke-width: 0.23;
-  stroke: #776651;
-}
-#mapBuildings {
-  fill: #cec6b4;
-}
-#mapTrees {
-  fill: #8f9983;
-  stroke: none;
-}
-#destinations button {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  font-size: clamp(13px, 1.78vh, 16px);
-  padding: 4px 7px;
-  white-space: nowrap;
-  background: #fbf6e8d9;
-  border: 1px solid #9d8c7066;
-  border-radius: 3px;
-}
-#destinations button:hover {
-  background: var(--red);
-  color: var(--paper);
-}
-.caption {
-  text-align: center;
-  margin: 15px 0 0;
-  color: var(--muted);
-  font-size: 14px;
-}
 .sliders {
   margin: 24px 0;
   display: grid;
@@ -658,9 +613,6 @@ dialog h2 {
   dialog {
     padding: 26px 23px;
   }
-  #mapDialog {
-    padding: 26px 18px;
-  }
 }
 @media (max-height: 560px) {
   :root {
@@ -670,28 +622,8 @@ dialog h2 {
   dialog {
     touch-action: pan-y;
   }
-  #mapDialog {
-    width: min(85vw, 70vh);
-    min-width: 270px;
-    padding: 14px 22px;
-  }
-  #mapDialog h2 {
-    font-size: 19px;
-    margin-bottom: 7px;
-  }
-  #mapDialog .caption {
-    display: none;
-  }
-  #mapDialog .close {
-    top: 11px;
-    right: 14px;
-  }
   #touchGuide {
     bottom: calc(var(--bottom) + 2px);
-  }
-  #destinations button {
-    font-size: 11px;
-    padding: 2px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -790,36 +722,6 @@ button[hidden] {
   color: #72624e;
   margin-left: auto;
 }
-#mapDialog {
-  width: min(490px, 95vw, 61.5dvh);
-  padding: 23px 21px 20px;
-  max-height: 95dvh;
-}
-#mapDialog h2 {
-  margin: 0 0 9px;
-  font-size: 23px;
-}
-#mapDialog .caption {
-  margin: 7px auto 0;
-  font-size: 14px;
-}
-.mapPlane {
-  aspect-ratio: 140/187;
-}
-#destinations button {
-  font-size: clamp(13px, 1.68dvh, 16px);
-  padding: 4px 6px;
-  box-shadow: 0 1px 4px #3124120d;
-}
-#mapBuildings {
-  fill: #d4caba;
-}
-#mapTrees {
-  opacity: 0.84;
-}
-#mapDialog .mapDrawing {
-  stroke-width: 0.34;
-}
 body[data-hour='night'] header,
 body[data-hour='night'] #compass {
   color: #f8f3e6;
@@ -873,14 +775,6 @@ body[data-hour='night'] #compass svg > circle:first-child {
   #skyButton {
     padding-inline: 9px;
   }
-  #mapDialog {
-    padding-inline: 15px;
-  }
-  #destinations button {
-    min-height: 32px;
-    font-size: clamp(13px, 3.6vw, 15px);
-    padding: 4px;
-  }
 }
 @media (max-width: 370px) {
   :root {
@@ -902,9 +796,6 @@ body[data-hour='night'] #compass svg > circle:first-child {
   #skyButton span {
     display: none;
   }
-  #destinations button {
-    padding: 4px 3px;
-  }
 }
 @media (max-height: 570px) {
   #skyDialog {
@@ -922,28 +813,5 @@ body[data-hour='night'] #compass svg > circle:first-child {
   .scenes button {
     min-height: 46px;
     flex-direction: row;
-  }
-  #mapDialog {
-    min-width: 0;
-    width: min(94vw, max(292px, 69dvh + 9px));
-    padding: 13px 23px;
-    touch-action: pan-y;
-  }
-  #mapDialog h2 {
-    font-size: 18px;
-    margin-bottom: 5px;
-  }
-  .mapPlane {
-    width: 100%;
-    margin: auto;
-  }
-  #destinations button {
-    padding: 2px;
-    font-size: 12px;
-    min-height: 25px;
-  }
-  #mapDialog .close {
-    top: 12px;
-    right: 9px;
   }
 }

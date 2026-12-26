@@ -1,0 +1,222 @@
+/* The book is the only interactive layer. The six panels exist during the fold. */
+#mapDialog {
+  --book: min(87vw,129dvh,1200px);
+  --height: min(87dvh,63vw,880px);
+  --hand: min(25vw,36dvh,380px);
+  --overlap: .18;
+  --type: clamp(14px, min(1.52vw,2.38dvh),21px);
+  padding:0;
+  inset:0;
+  width:100vw;
+  height:100dvh;
+  max-width:100%;
+  max-height:100%;
+  background:transparent;
+  border:none;
+  box-shadow:none;
+  overflow:hidden;
+}
+#mapDialog[open] { display:grid;place-items:center; }
+#mapDialog::backdrop { background:#170d0561;backdrop-filter:blur(4px); }
+.sheet {
+  position:relative;
+  width:var(--book);
+  height:var(--height);
+  font-size:var(--type);
+  transform:perspective(2300px) rotateX(3deg) rotateZ(-.55deg);
+}
+.folio {
+  position:absolute;
+  inset:0;
+  background:#f7ebd8 url(/art/chart.webp) center/100% 100% no-repeat;
+  border-radius:.24% .5% .23% .4%;
+  box-shadow:0 3px 0 #aa8763,0 5px 0 #dbc39e,0 18px 55px #160d075c;
+  display:flex;
+  flex-direction:column;
+  padding:3% 4.7% 4% 4.5%;
+  color:#39281e;
+}
+.folding .sheet,.leaves,.hand { pointer-events:none; }
+.leaves { position:absolute;inset:0;perspective:2000px;transform-style:preserve-3d; }
+.leaf { overflow:hidden;position:absolute;left:0;top:0;height:100%;transform-origin:0 50%;will-change:transform; }
+.leaf:after {content:'';position:absolute;inset:0;background:#301905;opacity:var(--shade);}
+.hand {
+  position:absolute;
+  width:var(--hand);
+  aspect-ratio:420/887;
+  bottom:-2px;
+  background:url(/art/hands.webp) left bottom/422.38% 100% no-repeat;
+  filter:drop-shadow(0 3px 3px #3d281c42);
+  transform-origin:50% 98%;
+}
+.hand.left {left:calc((100vw - var(--book)) * .5 - var(--hand) * (1 - var(--overlap)))}
+.hand.right {right:calc((100vw - var(--book)) * .5 - var(--hand) * (1 - var(--overlap)));background-position:right bottom;}
+.map-head {
+  display:flex;align-items:center;gap:1em;flex:none;
+  border-bottom:1px solid #67482277;
+  padding-bottom:.48em;
+}
+.map-head h2 {
+  display:flex;align-items:center;gap:.21em;
+  font:3.06em/.92 Dokdo,serif;
+  letter-spacing:-.04em;
+  margin:0 auto 0 0;
+}
+.map-head .seal {font-size:.29em;width:1.5em;height:2.35em;}
+.map-head .close {position:static;width:2.5em;height:2.5em;background:none;box-shadow:none;}
+.map-head .close svg {width:1.3em;height:1.3em;}
+.tabs {display:flex;gap:.8em;}
+.tabs button {padding:.5em .66em;white-space:nowrap;min-height:38px;}
+.tabs button[aria-pressed=true],.land [aria-pressed=true] {
+  background:#993421;
+  color:#fff3d9;
+  box-shadow:inset 0 0 0 1px #892412,inset 0 0 0 2px #fae2be90;
+  border-radius:3% 7% 3% 5%;
+}
+.map-content {
+  flex:auto;min-height:0;
+  display:grid;
+  grid-template-columns:57fr 43fr;
+  grid-template-rows:100%;
+}
+.cartography { position:relative;container-type:size;display:grid;place-items:center;min-height:0; }
+.land {
+  position:absolute;
+  width:min(103cqw,99cqh);
+  aspect-ratio:1;
+  background:center/100% 100% no-repeat;
+  mix-blend-mode:multiply;
+}
+.land button,.land>span {position:absolute;translate:-50% -50%;white-space:nowrap;}
+.land button {
+  font-size:1.04em;
+  color:#342519;
+  border:1px solid #896c4a90;
+  font-weight:bold;
+  letter-spacing:.02em;
+  padding:.22em .43em;
+  min-height:2.15em;
+  border-radius:.13em;
+  background:#fffdf4;
+  box-shadow:0 2px 5px #4a39251a;
+}
+.land [aria-pressed=true] {border-color:var(--red);}
+.land .north {left:13%;top:3%;font:1.12em Ink,serif;}
+.land .sea-name {left:86%;top:49%;writing-mode:vertical-rl;color:#246678;letter-spacing:.42em;font:1.25em Ink,serif;}
+.land .focus {
+  background:#ac4027;
+  border-radius:50%;
+  width:.61em;height:.61em;
+  outline:.18em solid #fff7dc;
+  box-shadow:0 0 0 .27em #b03e20;
+  pointer-events:none;
+}
+.spot-name {position:absolute;top:.88em;white-space:nowrap;left:50%;translate:-50% 0;color:var(--red);font-size:.87em;font-weight:bold;background:#fffaeeed;padding:0 .25em;}
+.register {
+  display:flex;flex-direction:column;
+  padding:3% 5% 1% 8%;
+  margin:7% 0 4%;
+  border-left:1px solid #8e68424f;
+  min-height:0;
+}
+.district { display:flex;gap:1em;align-items:center; }
+.district i {font:1.37em Ink,serif;color:#986137;letter-spacing:.14em;}
+.district h3 {font:2.85em/.98 Dokdo,serif;margin:0;letter-spacing:-.04em;}
+.verse {margin:.45em 0 1.15em;letter-spacing:.03em;color:#6a513d;font-size:.94em;}
+.entries {
+  border-block:1px solid #79543588;
+  flex:1;min-height:0;
+  display:grid;
+  grid-template-rows:repeat(5,1fr);
+  overflow-y:auto;
+  touch-action:pan-y;
+  overscroll-behavior:contain;
+  scrollbar-color:#865c3866 transparent;
+  scrollbar-width:thin;
+}
+.entries button {
+  padding:.15em .32em;gap:.58em;
+  min-height:2.5em;
+  justify-content:flex-start;
+  border-bottom:1px dashed #876a474c;
+  line-height:1.22;
+  text-align:left;
+}
+.entries button:last-child {border-bottom:none;}
+.entries button:is(:hover,:focus-visible,.selected) {color:var(--red);background:#b57c3f1c;}
+.entries b {font-size:1.07em;min-width:3em;white-space:nowrap;}
+.entries span {font-size:.87em;color:#654c37;word-break:keep-all;}
+.entries i {color:var(--red);font:1.36em Batang,serif;font-style:normal;margin-left:auto;white-space:nowrap;}
+.entries .visited {font:1.1em Ink,serif;outline:1px solid var(--red);padding:.08em;rotate:-6deg;}
+.entries .now {font: .75em Batang,serif;}
+.atlas-hint {color:#745538;font-size:.81em;text-align:center;margin:1.2em 0 0;}
+.atlas-hint span {color:#194948;}
+.detail .register {padding-left:4%;padding-right:2%;}
+.entries.short {grid-template-columns:repeat(2,1fr);grid-template-rows:none;grid-auto-rows:minmax(2.65em,1fr);}
+.entries.short button {gap:.34em;min-width:0;}
+.entries.short b {font-size:.9em;white-space:normal;word-break:keep-all;}
+.entries.short i,.land .local-point {font-size:.8em;color:var(--red);width:1.8em;height:1.8em;display:grid;place-items:center;border-radius:50%;border:1px solid #85321c9c;margin:0;flex:none;}
+.entries.short small {color:var(--red);font-size:.74em;white-space:nowrap;}
+.land .local-point {background:#fff8e4;min-height:0;font-size:.89em;}
+.land .local-point.selected {color:var(--paper);background:var(--red);z-index:1;}
+@media (max-aspect-ratio:1/1),(max-width:650px) and (min-height:520px) {
+  #mapDialog {
+    --book:min(92vw,63dvh);
+    --height:min(91dvh,175vw);
+    --type:clamp(13px,min(3.64vw,1.88dvh),18px);
+    --hand:min(39vw,22dvh);
+    --overlap:.235;
+  }
+  .folio {padding:6% 5.3% 7%;}
+  .map-head {gap:.4em;}
+  .map-head h2 {font-size:2.3em;}
+  .map-head .seal {display:none;}
+  .map-head .close {width:2.3em;}
+  .tabs {gap:.15em;}
+  .tabs button {padding:.39em;font-size:.91em;}
+  .map-content {grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) min(46%,20em);}
+  .land button {min-height:2.2em;font-size:1em;}
+  .register,.detail .register {
+    padding:2% 5.5% 0;
+    margin:0;
+    display:grid;
+    grid-template-columns:auto 1fr;
+    grid-template-rows:auto 1fr;
+    column-gap:.8em;
+    border-left:none;
+  }
+  .entries {grid-column:1/-1;background:linear-gradient(100deg,#fff6e04d,#fff6e000);}
+  .land [data-province="0"],.land [data-province="2"],.land [data-province="3"] {left:23% !important;}
+  .land [data-province="5"] {left:12% !important;top:36% !important;}
+  .land [data-province="4"] {left:75% !important;}
+  .district h3 {font-size:2.15em;}
+  .district {gap:.5em;padding-bottom:.42em;}
+  .district i {font-size:1em;}
+  .verse {font-size:.87em;margin:0;align-self:center;text-align:right;}
+  .atlas-hint { display:none; }
+  .entries button {min-height:2.58em;padding-inline:.62em;}
+  .entries b {font-size:1.1em;}
+  .entries span {font-size:.98em;}
+  .entries.short {grid-auto-rows:minmax(2.54em,1fr);}
+}
+@media (max-height:540px) and (min-aspect-ratio:1/1) {
+  #mapDialog {--book:min(94vw,162dvh);--height:94dvh;--hand:38dvh;--type:clamp(12px,3.59dvh,16px);}
+  .folio {padding:2.2% 4.1% 3%;}
+  .map-head h2 {font-size:2.46em;}
+  .map-head { padding-bottom:.2em; }
+  .register {margin:4% 0 1%;padding:0 5% 1% 6%;}
+  .district h3 {font-size:2.19em;}
+  .verse {margin:0 0 .34em;}
+  .atlas-hint {display:none;}
+  .land button {font-size:1em;}
+}
+@media (max-width:370px),(max-height:660px) and (max-aspect-ratio:1/1) {
+  .map-head h2 {font-size:2em;}
+  .map-head {gap:.12em;}
+  .district i {display:none;}
+  .map-content {grid-template-rows:minmax(0,1fr) min(46%,18.5em);}
+  .land button {font-size:.87em;}
+  .entries button {min-height:2.34em;}
+}
+
+@media (hover:hover){ .land [data-province]:hover {outline:1px solid var(--red);} }

@@ -1,76 +1,9 @@
 // Mouse, keyboard, touch stick and map navigation.
-import { bridges, isWaterBlock, places, start, area } from './places.js';
-
+import { atlas } from './atlas.js';
 const $ = (i) => document.querySelector(i);
 const clamp = (i, e, t) => Math.min(t, Math.max(e, i));
 
-function makeMap({ blocks, trees }, teleport) {
-  const mapX = (s) => 70 + s * 2.1;
-  const mapZ = (s) => 135.6 + s * 2.1;
-  $('#mapBridges').innerHTML = bridges
-    .map(
-      (s) =>
-        '<rect x="' +
-        mapX(s.x - s.half) +
-        '" y="47.9" width="' +
-        s.half * 4.2 +
-        '" height="24.3" rx=".9" fill="#dccdb5"/>'
-    )
-    .join('');
-  $('#mapBuildings').innerHTML = blocks
-    .slice(0, -4)
-    .filter((s) => !isWaterBlock(s) && (s[2] - s[0] > 1.65 || s[3] - s[1] > 1.85))
-    .map(
-      ([s, a, o, l]) =>
-        '<rect x="' +
-        mapX(s) +
-        '" y="' +
-        mapZ(a) +
-        '" width="' +
-        2.1 * (o - s) +
-        '" height="' +
-        2.1 * (l - a) +
-        '" rx=".4"/>'
-    )
-    .join('');
-  $('#mapTrees').innerHTML = trees
-    .filter(([s, a]) => Math.abs(s) < 25 && a < 22 && a > -62)
-    .map(
-      ([s, a, o, l]) =>
-        '<circle cx="' +
-        mapX(s) +
-        '" cy="' +
-        mapZ(a) +
-        '" r="' +
-        o * 0.31 +
-        '" ' +
-        (l ? 'fill="#b46850"' : '') +
-        '/>'
-    )
-    .join('');
-  for (const { name: s, x: a, z: o, arrival: l } of places) {
-    const c = document.createElement('button');
-    c.textContent = s;
-    c.style.left = mapX(a) / 1.4 + '%';
-    c.style.top = mapZ(o) / 1.87 + '%';
-    c.onclick = () => teleport(l);
-    $('#destinations').appendChild(c);
-  }
-  return (s) => {
-    $('#you').setAttribute(
-      'transform',
-      'translate(' + mapX(s.x) + ' ' + mapZ(s.z) + ') rotate(' + (s.yaw * 180) / Math.PI + ')'
-    );
-    Array.from($('#destinations').children).forEach((a, o) => {
-      const l = places[o];
-      const c = Math.abs(s.x - l.x) < 8.2 && Math.abs(s.z - l.z) < 5.2;
-      const h = s.z < l.z && l.z < 10 ? 12 : -12;
-      a.style.top = (mapZ(l.z) + (c ? h : 0)) / 1.87 + '%';
-    });
-  };
-}
-
-export function controls(town, player, audio, refresh) {
+export function controls(town, player, audio, refresh, record, travel) {
   const view = $('#view');
   const hud = $('#hud');
   const joystick = $('#joystick');
@@ -101,7 +34,7 @@ export function controls(town, player, audio, refresh) {
   };
   const close = () => {
     menu.close();
-    map.close();
+    if(map.open)book.hide();
     sky.close();
   };
   const teleport = (C) => {
@@ -112,7 +45,7 @@ export function controls(town, player, audio, refresh) {
     turnDelta = 0;
     refresh(true);
   };
-  const updateMap = makeMap(town, teleport);
+  const book = atlas(map, town, player, audio, record, travel, teleport);
   const open = (C) => {
     const q = C.open;
     close();
@@ -121,18 +54,18 @@ export function controls(town, player, audio, refresh) {
         document.exitPointerLock();
       }
       stop();
-      updateMap(player);
+
       hud.classList.remove('hidden');
-      C.showModal();
+      if(C===map) book.present();else C.showModal();
     }
   };
   $('#skyButton').onclick = () => open(sky);
   $('#menu').onclick = () => open(menu);
   $('#atlas').onclick = () => open(map);
-  $('#reset').onclick = () => teleport(start);
+  $('#reset').onclick = () => teleport(town.start);
   for (let C of [map, menu, sky]) {
-    C.querySelector('.close').onclick = () => C.close();
-    C.onclick = (q) => {
+    if(C!==map) C.querySelector('.close').onclick = () => C.close();
+    if(C!==map) C.onclick = (q) => {
       const j = C.getBoundingClientRect();
       if (
         q.target === C &&
@@ -164,8 +97,17 @@ export function controls(town, player, audio, refresh) {
     buttonElement.title = label;
     buttonElement.setAttribute('aria-label', label);
   }
+  const volume=()=>{
+    audio.volume(Number($('#music').value)/100,Number($('#nature').value)/100);
+    if(!audio.enabled)$('#sound').click();
+  };
+  $('#music').onchange=$('#nature').onchange=volume;
   $('#sound').onclick = async () => {
-    await audio.toggle();
+    try{await audio.toggle();}
+    catch {
+      button('#sound','mute','이 브라우저에서는 소리를 재생할 수 없습니다');
+      return;
+    }
     const C = audio.enabled;
     button('#sound', C ? 'volume' : 'mute', C ? '소리 끄기' : '소리 켜기');
     $('#sound').setAttribute('aria-pressed', C);
@@ -330,7 +272,7 @@ export function controls(town, player, audio, refresh) {
   const needle = $('#needle');
   const location = $('#location');
   return {
-    settings,
+    settings, teleport,
     get paused() {
       return paused || menu.open || map.open;
     },
@@ -367,7 +309,7 @@ export function controls(town, player, audio, refresh) {
         }
         lastTurn = player.yaw;
       }
-      const name = area(player);
+      const name = town.stop.name+' · '+town.area(player);
       if (location.textContent !== name) {
         location.textContent = name;
       }

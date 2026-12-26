@@ -2,7 +2,7 @@
 import { Painting } from './renderer.js';
 import { loadArt } from './art.js';
 import { createTown, walk } from './town.js';
-import { start, elevation } from './places.js';
+import { journal } from './journal.js';
 import { Ambience } from './audio.js';
 import { controls } from './ui.js';
 import { weather } from './weather.js';
@@ -10,10 +10,13 @@ import { breeze } from './breeze.js';
 
 async function init() {
   const scene = new Painting(document.querySelector('#view'), await loadArt());
+  let storage;
+  try {storage=window.localStorage;} catch {}
+  const record=journal(storage);
   const town = createTown(scene);
   scene.prepare();
   const player = {
-    ...start
+    ...town.start
   };
   const state = {
     journey: 0,
@@ -23,14 +26,15 @@ async function init() {
     strength: 1,
     time: 0
   };
-  const ambience = new Ambience(state, player);
+  const ambience = new Ambience(state, player, town);
   let dirty = true;
   let restart = false;
   const refresh = (reset) => {
     dirty = true;
     restart = restart || !!reset;
   };
-  const ui = controls(town, player, ambience, refresh);
+  const travel=s=>{ui.teleport(town.start);};
+  const ui = controls(town, player, ambience, refresh, record, travel);
   const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
   if (reduce) {
     state.intro = 0;
@@ -62,7 +66,7 @@ async function init() {
   });
   function draw() {
     const bob = ui.settings.bob ? Math.sin(steps * 2) * stride * 0.021 : 0;
-    scene.camera.position.set(player.x, 1.605 + bob + elevation(player), player.z);
+    scene.camera.position.set(player.x, 1.605 + bob + town.elevation(player), player.z);
     scene.camera.rotation.set(player.pitch, -player.yaw, 0);
     for (const figure of town.figures)
       figure.rotation.y = Math.atan2(player.x - figure.position.x, player.z - figure.position.z);
@@ -160,7 +164,7 @@ async function init() {
     draw();
     dirty = false;
   }
-  if (import.meta.env.DEV) window.debug = { scene, town, player, draw, state, refresh, ui, soft };
+  if (import.meta.env.DEV) window.debug = { scene, town, player, draw, state, refresh, ui, soft, record, travel };
   if (soft) {
     state.intro = 0;
   }
