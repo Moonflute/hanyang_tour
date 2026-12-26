@@ -1,6 +1,7 @@
 import { livelihood } from './livelihoods.js';
 import { coastNotes } from './coast.js';
 import { galleryNotes } from './galleries.js';
+import { monumentNotes } from './monuments.js';
 import { districtNotes, welcome } from './district.js';
 import { roadside } from './roadside.js';
 import { palace, palaceNotes } from './palace.js';
@@ -15,6 +16,7 @@ import { PI, TAU, sin, cos } from '../geometry.js';
 export const explanations = {
   ...palaceNotes,
   ...districtNotes,
+  ...monumentNotes,
   ...coastNotes,
   ...galleryNotes,
   gate:['숭례문','한양도성의 남쪽 큰 문이다. 무지개 모양으로 낸 통로 위에 두 층의 나무 문루가 올라선다. 조선 사람들은 해가 지면 문을 닫고 새벽에 다시 여는 시간을 종소리로 알았다.'],
@@ -202,6 +204,7 @@ export function createStop(painting,stop=capital) {
     const {x,z,code}=town.reading;
     add(s,'note',x,z,null,explanations[code][0],{code});
   }
+  for(const {x,z,code} of town.insights??[])add(s,'note',x,z,null,explanations[code][0],{code});
   livelihood(s,add);
   roadside(s);
   if(!painting.survey)beginDay(town,painting,painting.eye);

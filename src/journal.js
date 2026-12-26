@@ -41,7 +41,14 @@ export function journal(storage) {
       if (seen.has(data.last)) last = data.last;
       const mark = data.mark;
       if (typeof mark?.id === 'string' && /^[a-z]{1,30}$/.test(mark.id) && validCount(mark.index)) {
-        bookmark = { id: mark.id, index: mark.index };
+        let index = mark.index;
+        // The original river and stars walks used an index before the
+        // temple, seowon and iron flagpole were added to their routes.
+        if (data.routes === undefined) {
+          if (mark.id === 'river' && index >= 3) index++;
+          if (mark.id === 'stars' && index >= 2) index += index === 2 ? 1 : 2;
+        }
+        bookmark = { id: mark.id, index };
       }
     }
   } catch {
@@ -58,6 +65,7 @@ export function journal(storage) {
           notes: [...notes],
           lamp,
           last,
+          routes: 2,
           mark: bookmark
         })
       );

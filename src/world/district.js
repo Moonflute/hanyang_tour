@@ -4,6 +4,7 @@ import { lampPost } from '../river.js';
 import { paintedHall, passage } from './palace.js';
 import { plaque } from './lettering.js';
 import { rock, dryWall, plant } from './terrain.js';
+import { historicYards, historicKeepers, buildYard, mandaeHeight } from './monuments.js';
 import { lookout } from './workshop.js';
 
 const both = [-1, 1],
@@ -13,6 +14,7 @@ const both = [-1, 1],
   teal = '42635d',
   ochre = 'cf9757';
 export const districts = {
+  ...historicYards,
   suwon: [
     '화홍문',
     '華虹門',
@@ -71,6 +73,7 @@ export function districtSurface(town) {
     const { x, z } = p;
     if (x < 21 || z >= 23) return level(p);
     const r = Math.abs(x - axis);
+    if (id === 'andong') return mandaeHeight(r, z);
     if (id === 'suwon') {
       if (Math.abs(z + 6.3) < 2.22 && r < 10.31) return 1.488;
       if (r > 10.284 && r < 13.18 && z < -0.695 && z >= -8.52) return 1.488 * bound((-z - 0.695) / 3.49);
@@ -553,10 +556,11 @@ export function district(s) {
     patch(21.91, -24, axis - 10.281, 22.22);
     patch(axis + 10.281, -24, 58, 22.22);
     patch(axis - 10.281, 3.39, axis + 10.281, 22.22);
-  } else patch(21.91, depth - 1.222, 57, 22.4);
+  } else patch(21.91, depth - 1.222, 57, id === 'andong' ? 18.086 : 22.4);
   for (let k = 0; k < 303; k++) {
     const x = 22.7 + s.rand() * 31.2,
       z = depth + s.rand() * (21 - depth);
+    if (id === 'andong' && z>17.904) continue;
     if (sluices && z < 3.681 && Math.abs(x - axis) < 10.512) continue;
     const w = s.rand() * 0.128;
     g.tri(
@@ -603,6 +607,7 @@ export function district(s) {
   lantern(signB, -1.438, 2.251, 0.391, 0.184);
   s.flush();
   if (sluices) sluice(s);
+  else if (Object.hasOwn(historicYards,id)) buildYard(s,axis,place);
   else if (id === 'jeju' || id === 'tongyeong') openHall(s);
   else if (id === 'hamheung') courtyard(s);
   else townGate(s);
@@ -613,9 +618,9 @@ export function district(s) {
     tongyeong:[1.55,10.2,4.38,'stone'],
     hamheung:[5.58,4.81,2.26,'stone']
   };
-  town.roofShade.push([axis,...(covered[id]??[town.special.z,1.98,id==='pyeongyang'?3.37:2.57,'stone'])]);
+  if (!Object.hasOwn(historicYards,id)) town.roofShade.push([axis,...(covered[id]??[town.special.z,1.98,id==='pyeongyang'?3.37:2.57,'stone'])]);
   s.flush();
-  for (let k = -3; k <= 3; k++) {
+  if (id!=='andong') for (let k = -3; k <= 3; k++) {
     s.frame();
     rock(s, axis + k * 4.81, -0.425, 26.94, 3.941 + s.rand() * 1.54, 2.48 + s.rand() * 4.21, 'mound', 7);
   }
@@ -631,7 +636,7 @@ export function district(s) {
   }
   s.flush();
   for (const q of both) {
-    if (id !== 'suwon')
+    if (id !== 'suwon' && id !== 'andong')
       plant(
         s,
         axis + q * 13.91,
@@ -646,7 +651,7 @@ export function district(s) {
   }
   // Tall trees and drystone garden walls close the gap between a
   // village and its hill. Leave the river side open to the water.
-  for (const d of both) {
+  if (id!=='andong') for (const d of both) {
     const k = axis + d * 7.37;
     plant(
       s,
@@ -683,6 +688,7 @@ export function district(s) {
 // The route and a conversation refer to a detail that can be seen from
 // the same yard. Coordinates are relative to the axis of the hall.
 const keepers = {
+  ...historicKeepers,
   suwon: [
     8,
     '물길을 살피는 정길',

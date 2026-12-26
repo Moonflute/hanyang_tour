@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { Painting } from '../src/renderer.js';
-import { createStop } from '../src/world/visits.js';
+import { createStop, approach } from '../src/world/visits.js';
 import { clearAt } from '../src/world/workshop.js';
 import { byId,provinces,stops } from '../src/world/gazetteer.js';
 import { journal,offer } from '../src/journal.js';
@@ -109,6 +109,31 @@ test('every location is walkable and previous geometry is disposed when leaving'
       const keepers=town.figures.filter(f=>f.actor.venue===town.special.name+'에서 만난 사람');
       check(keepers.length===1 && keepers[0].end===keepers[0].actor.beat,'keeper route');
       check(town.actors.find(a=>a.code===town.reading.code),'district note');
+      for(const point of town.insights??[]){
+        const actor=town.actors.find(c=>c.code===point.code);
+        check(actor,'missing detail '+point.code);
+        if(!actor)continue;
+        const selected=town.places.some(({arrival})=>[0,1,-1].some(q=>{
+          const p={...arrival,x:arrival.x+q*.3};
+          const pitch=Math.atan2(town.elevation(actor)-town.elevation(p)-.385,Math.hypot(actor.x-p.x,actor.z-p.z));
+          const yaw=Math.atan2(actor.x-p.x,p.z-actor.z);
+          return clearAt(town,p.x,p.z,.294)&&pick(town,{...p,pitch,yaw},0,390,820,{x:195,y:410})===actor;
+        }));
+        if (!selected) {
+          const ideal=approach(town,actor,0,2.03);
+          check(ideal && pick(town,ideal,0,390,820,{x:195,y:410})===actor,'tap '+point.code);
+        }
+      }
+      if(stop.id==='andong'){
+        const x=town.extension.x;
+        let level=0;
+        for(let z=5;z>-5;z-=.077){
+          const y=town.elevation({x,z});
+          check(clearAt(town,x,z,.34)&&Math.abs(y-level)<.052,'pavilion slope');
+          if(Math.abs(z)<2)check(y>1.2,'pavilion deck');
+          level=y;
+        }
+      }
       if(stop.id==='suwon'){
         const x=town.extension.x;
         for(const q of [-1,1]){
@@ -245,6 +270,13 @@ test('a scenic bookmark can be kept, cleared or ignored in an old journal',()=>{
   saved.mark(null);
   assert.equal(journal(store).bookmark,null);
   const restored=JSON.parse(data);
+  for (const [id,index,moved] of [['river',2,2],['river',4,5],['stars',1,1],['stars',2,3],['stars',3,5]]){
+    data=JSON.stringify({...restored,routes:undefined,mark:{id,index}});
+    const updated=journal(store);
+    assert.deepEqual(updated.bookmark,{id,index:moved});
+    updated.visit(byId.get('andong'));
+    assert.deepEqual(journal(store).bookmark,{id,index:moved});
+  }
   for(const mark of [undefined, 'evil',{id:'constructor',index:-1},{id:'royal',index:NaN},{id:35,index:3}]){
     data=JSON.stringify({...restored,mark});
     assert.equal(journal(store).bookmark,null);

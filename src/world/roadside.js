@@ -175,7 +175,16 @@ function trail(s, edge) {
       // Keep the outer slope beyond the village wall, even on a
       // projecting headland. The same envelope is used on both approaches.
       const width = 10 + ease((a - 14) / 22) * 3.65 + ease((a - 54) / 17) * 13;
-      return [u, level(edge, u) + dy, Math.max(-width, Math.min(width, c + v))];
+      // Both views of this hill must leave the same space for the river
+      // below Mandaeru. Ease the outer edge behind the opposite bank.
+      const bank = link.a === 'andong' && link.b === 'danyang'
+        ? ease((u - 11) / 10) * ease((71 - u) / 16) : 0;
+      const left = -width + bank * (width - 7.421);
+      const z = Math.max(left, Math.min(width, c + v));
+      // A thin open end used to show daylight beneath the hillside
+      // when seen from the yard (the road itself can be 2 m higher).
+      const y = Math.abs(v) > 28 ? -1.202 : level(edge, u) + dy;
+      return [u, y, z];
     };
     for (let k = 0; k < 16; k++) {
       const u = start + (31 * k) / 16,

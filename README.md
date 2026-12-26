@@ -10,6 +10,7 @@
 
 - [경복궁의 일곱 자리](https://moonflute.github.io/hanyang_tour/#walk/royal)와 [한양 골목](https://moonflute.github.io/hanyang_tour/#walk/alley)은 고을도에 걸을 길을 그립니다. 지명 위 숫자는 서서 보는 위치입니다.
 - [관동의 누마루](https://moonflute.github.io/hanyang_tour/#walk/east) · [제주로 가는 길](https://moonflute.github.io/hanyang_tour/#walk/sea) · [서해의 두 물때](https://moonflute.github.io/hanyang_tour/#walk/island) · [황해의 풍류](https://moonflute.github.io/hanyang_tour/#walk/mask)처럼 먼 길은 대동여지도 위에 고을을 이어 표시합니다. 붉은 점선은 육로, 푸른 점선은 뱃길입니다. 유람을 위해 만든 경로라 실제 역로나 항로와 차이가 있습니다.
+- [안동에서 경주로](https://moonflute.github.io/hanyang_tour/#walk/stars) 가는 길에 병산서원과 불국사를 들르거나 [두 강 사이로](https://moonflute.github.io/hanyang_tour/#walk/river) 걸으며 청주의 활자와 철당간을 견주어 보세요.
 - 명소마다 멈춥니다. **해설**을 누르면 눈여겨볼 곳과 배경을 읽고, **다음**을 누르면 길을 이어 갑니다. 지도를 펴면 쉬었다가 접을 때 안내가 이어집니다. 직접 걸으면 안내가 멈춥니다. 다시 안내가 필요하면 **이어 걷기**를 누르세요.
 - **봇짐 → 유람길 책갈피**에 최근 선택한 자리 한 곳이 남습니다. 창을 닫았다 열어도 **여기부터 다시 보기**로 그 자리에서 둘러볼 수 있습니다. 길 위의 좌표는 저장하지 않습니다.
 
@@ -19,10 +20,13 @@
 
 중건 이후 경복궁을 참고해 유람에 맞게 거리와 배치를 바꿨습니다. 1861년 대동여지도와 궁궐의 재건 시기는 서로 다릅니다.
 
-## 고을 동쪽의 명소 여덟 곳
+## 고을 동쪽의 명소 열한 곳
 
 큰길에서 동쪽 담장으로 걸어가 작은 기와문을 지나세요. **팔도 지도 → 고을도**에서 명소를 찍으면 길을 그려 줍니다. 바로 보고 싶을 때는 아래에서 고르거나 걷는 중에 **봇짐 → 명소 이름**을 누르세요.
 
+- [경주 불국사](https://moonflute.github.io/hanyang_tour/#gyeongju/hall)에는 대웅전 앞과 양쪽 탑이 있습니다. 네 계단 위 돌사자, 세 지붕 아래 층층 받침을 찾아보세요. 다보탑과 석가탑 가까이 가면 각각의 해설이 열립니다.
+- [안동 병산서원](https://moonflute.github.io/hanyang_tour/#andong/hall)에서는 누마루 양쪽 계단을 오르내리며 입교당과 산을 번갈아 볼 수 있습니다. 책상을 살펴보고 물가에 내려가면 나룻배가 보입니다.
+- [청주 용두사지 철당간](https://moonflute.github.io/hanyang_tour/#cheongju/hall) 둘레로 돌지주와 옛 절터의 주춧돌, 책상과 탁본 이야기를 담았습니다.
 - [수원 화홍문](https://moonflute.github.io/hanyang_tour/#suwon/hall) 양쪽 계단을 올라 수원천을 건너고 [개성 남대문](https://moonflute.github.io/hanyang_tour/#gaeseong/hall)의 처마 아래 연복사종을 찾아보세요.
 - [공주 공북루](https://moonflute.github.io/hanyang_tour/#gongju/hall), [전주 풍남문](https://moonflute.github.io/hanyang_tour/#jeonju/hall), [평양 대동문](https://moonflute.github.io/hanyang_tour/#pyeongyang/hall)은 문 아래를 지나 반대편에서 문루와 성벽을 볼 수 있습니다.
 - [통영 세병관](https://moonflute.github.io/hanyang_tour/#tongyeong/hall)과 [제주 관덕정](https://moonflute.github.io/hanyang_tour/#jeju/hall)은 돌계단을 올라 기둥 안쪽으로 들어갑니다. [함흥본궁](https://moonflute.github.io/hanyang_tour/#hamheung/hall)은 대문 안뜰과 정전 앞까지 걸을 수 있습니다.

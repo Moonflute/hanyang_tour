@@ -597,7 +597,59 @@ function paintVillage(town, size, night,far) {
       building(center-w0/2,depth-h/2,w0,h);
       if(stack) tiles(center-w0*.361,depth-.85*h,w0*.722,h*.61);
     }
-    if(id==='suwon') {
+    if(id==='gyeongju') {
+      road([[24.13,3.47],[27.49,4.87],[x,8.62],[x,18.85]],.79);
+      road([[x,8.62],[x,-10.36]],.91);
+      hall(...coord(x,-13.71),14.58,7.87);
+      for(const q of [-1,1]){
+        const [p,f]=coord(x+5.236*q,z),[u,a]=coord(x+13.249*q,-2.8);
+        rectangle(u-1.19*unit,a-13.22*unit,2.38*unit,26.44*unit,'#ddc6a2',ink,.109);
+        for(let j=-5;j<=5;j++)line(u-unit,a+2.66*j*unit,u+unit,a+2.66*j*unit,.114,red);
+        rectangle(p-2.36*unit,f-1.34*unit,4.72*unit,3.11*unit,'#d4bf94',ink,.16);
+        for(let j=0;j<3;j++){
+          const w=unit*(2.1-.36*j), y=f-(.26+1.567*j)*unit;
+          rectangle(p-.63*w,y-.95*unit,w*1.26,1.17*unit,'#eee1bf',ink,.13);
+          const top=q===1?y-1.01*unit:y-.729*unit;
+          for(const k of [-1,1]){
+            line(p+k*w,y,p,top,.294,ink);
+            if(q===1)line(p+k*.88*w,y,p+k*.89*w,y-.961*unit,.098,ink);
+          }
+          line(p-w,y,p+w,y,.197,ink);
+        }
+        line(p,f-3.39*unit,p,f-(q>0?5.84:4.49)*unit,.172,ink);
+      }
+    } else if(id==='andong'){
+      const [,water]=coord(x,18.028);
+      rectangle(l,water,r-l,v-water,'#9bb9ae','#416359',.137);
+      for(let j=0;j<20;j++){
+        const u=range(l+.24,r-2.13),d=range(water+.11,v-.062);
+        line(u,d,u+range(.54,1.964),d-.06,.097,j%3?'#ebf5d8':'#557267');
+      }
+      boat(cx-3.092*unit,water+2.91*unit,.71);
+      road([[24.13,3.47],[26.41,5.438],[x,8.87],[x,16.473]],.71);
+      road([[x,8.87],[x,-13.761]],.74);
+      hall(...coord(x,-14.15),12.862,5.49);
+      for(const q of [-1,1]){
+        hall(...coord(x+q*11.904,-9.284),4.84,7.52);
+        for(let j=0;j<7;j++)line(cx-1.27*unit,cy+(2.21+j*.36)*q*unit,cx+1.27*unit,cy+(2.21+j*.36)*q*unit,.108,fold);
+      }
+      rectangle(cx-9.58*unit,cy-2.19*unit,19.16*unit,4.38*unit,'#d5ad81',ink,.122);
+      for(let j=-3.5;j<=3.5;j++)line(cx+2.72*j*unit,cy-1.84*unit,cx+2.72*j*unit,cy+1.98*unit,.29,'#794932');
+      tiles(cx-10.542*unit,cy-3.37*unit,21.08*unit,3.84*unit);
+    } else if(id==='cheongju'){
+      road([[24.13,3.47],[32.57,4.41],[x,6.43],[x,17.421]],.634);
+      road([[x,6.43],[x,-1.611]],.71);
+      for(let j=-3;j<=3;j++)for(let k=-1;k<=1;k++){
+        if(j===1&&k===1)continue;
+        ellipse(...coord(x+j*2.689,-14.31+k*2.737),.454*unit,.391*unit,'#b8a786',ink,.073);
+      }
+      for(const q of [-1,1]){
+        hall(...coord(x+q*12.176,-5.831),5.31,12.765);
+        rectangle(cx+q*.744*unit-.27*unit,cy-2.479*unit,.54*unit,3.79*unit,'#d1bd9f',ink,.151);
+      }
+      rectangle(cx-.337*unit,cy-8.121*unit,.674*unit,9.442*unit,'#544034',ink,.097);
+      for(let j=0;j<20;j++)line(cx-.319*unit,cy+(1.28-j*.468)*unit,cx+.319*unit,cy+(1.28-j*.468)*unit,.072,'#ecd0a4');
+    } else if(id==='suwon') {
       const [u,a]=coord(x-10.31,-22.91),[w,c]=coord(x+10.31,3.403);
       rectangle(u,a,w-u,c-a,'#9dbbb0','#31574b',.171);
       for(let i=0;i<162;i++){

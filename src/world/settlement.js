@@ -290,7 +290,7 @@ function nearShore(s) {
       const type=['garden','azalea','lotus','lagoon'].includes(theme)?theme==='garden'?'blossom':theme==='azalea'?'azalea':'willow':
         town.coast?'pine':d===-1?'maple':'pine';
       plant(s,d*(6.07+s.rand()*2.54),-4.78,5.9+s.rand()*2.5,type,-d*.18);
-      if(d===1&&theme==='village')field(s,12.1,1,10,9);
+      if(d===1&&theme==='village')field(s,12.1,-2.3,10,7);
     }
     if(['rapids','ferry','tower','fortress','bluff'].includes(theme)){
       s.frame(-11,-1,.73);
