@@ -184,6 +184,13 @@ export class Ambience {
     for(const [l,t,r,b] of this.town.pools??[]){
       near=Math.max(near,.61-.086*Math.hypot(Math.max(l-x,0,x-r),Math.max(t-z,0,z-b)));
     }
+    if(this.town.trail && x<-21){
+      const proximity=(u,v,range)=>Math.max(0,1-Math.hypot(x-u,z-v)/range);
+      if(this.town.cascade) near+=.86*proximity(-41.71,-7.61,30);
+      if(stop.id==='damyang')near+=.512*proximity(-37,3.79,13);
+      if(stop.id==='hwangju')near=Math.max(near,.86*proximity(-44.51,0,21));
+      if(stop.id==='gapsan')near*=.311;
+    }
     const under=this.state.aloft?0:shelter(this.player,this.town.roofShade);
     const {rain,night,dusk}=this.state;
     const crowd=stall?Math.max(0,1-Math.hypot(x-stall.x,z-stall.z)/13):0;
@@ -237,6 +244,36 @@ export class Ambience {
     }
     setTimeout(() => this.sing(), 4000 + Math.random() * 9700);
   }
+  // A short dry contact, followed by the low resonance of the wooden mallet.
+  mill() {
+    if (!this.enabled || this.muted || this.nature===0) return;
+    const d = Math.hypot(this.player.x+40.862,this.player.z-1.238,this.state.altitude||0);
+    if (d>=18) return;
+    const ctx=this.context, t=ctx.currentTime;
+    const near=(1-d/18)**1.5;
+    const tap=(source,level,length)=>{
+      const envelope=ctx.createGain();
+      envelope.gain.setValueAtTime(0,t);
+      envelope.gain.linearRampToValueAtTime(level*near,t+.004);
+      envelope.gain.exponentialRampToValueAtTime(.0001,t+length);
+      source.connect(envelope).connect(this.surroundings);
+    };
+    const wood=ctx.createOscillator();
+    wood.frequency.setValueAtTime(199,t);
+    wood.frequency.exponentialRampToValueAtTime(69,t+.114);
+    tap(wood,.24,.284);
+    wood.start(t);
+    wood.stop(t+.286);
+    const hit=ctx.createBufferSource();
+    hit.buffer=this.noise;
+    const filter=ctx.createBiquadFilter();
+    filter.type='lowpass';
+    filter.frequency.value=1421;
+    hit.connect(filter);
+    tap(filter,.47,.14);
+    hit.start(t,Math.random());
+    hit.stop(t+.144);
+  }
   step() {
     if (!this.enabled || this.muted) return;
     const ctx = this.context;
@@ -246,15 +283,16 @@ export class Ambience {
     ):this.town.crossings.some(([l,a,r,b])=>this.player.x>l&&this.player.x<r&&this.player.z>a&&this.player.z<b)?{kind:this.town.bridgeKind}:null;
     const hall=this.town.roofShade?.find(([x,z,w,h])=>Math.abs(this.player.x-x)<w&&Math.abs(this.player.z-z)<h);
     const wood=hall?hall[4]==='timber':span?.kind==='timber';
+    const snow=!!this.town.snow && !wood && !hall && !span;
     const noise = ctx.createBufferSource();
     noise.buffer = this.noise;
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime((span || hall ? (wood ? 650 : 2120) : 1170) + Math.random() * 520, time);
+    filter.frequency.setValueAtTime((span || hall ? (wood ? 650 : 2120) : snow ? 710 : 1170) + Math.random() * 520, time);
     filter.frequency.exponentialRampToValueAtTime(150, time + (span || hall ? 0.066 : 0.115));
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0, time);
-    gain.gain.linearRampToValueAtTime(0.28, time + 0.018);
+    gain.gain.linearRampToValueAtTime(snow?.186:.28, time + (snow?.038:.018));
     gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.192);
     noise.connect(filter).connect(gain).connect(this.surroundings);
     noise.start(time, Math.random());

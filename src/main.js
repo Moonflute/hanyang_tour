@@ -1,6 +1,7 @@
 // Initialize the scene and advance movement, ink and weather in the animation loop.
 import { Painting } from './renderer.js';
 import { loadArt } from './art.js';
+import { hasTrail, hammerFalls } from './world/trails.js';
 import { residents } from './world/actors.js';
 import { createStop } from './world/visits.js';
 import { byId, provinces } from './world/gazetteer.js';
@@ -36,6 +37,7 @@ async function init() {
       : null;
   const districtLink = () => {
     const [id, here] = location.hash.slice(1).split('/');
+    if(here==='trail'&&hasTrail(id))return {stop:byId.get(id),place:'trail'};
     if (here === 'lamp' && byId.has(id)) return { stop: byId.get(id), place: 'lantern' };
     if (here === 'pass' && byId.has(id))
       return { stop: byId.get(id), place: byTown.get(id).some((e) => !e.water) ? 'pass' : 'road' };
@@ -187,7 +189,11 @@ async function init() {
       poems.hide();
       return;
     }
-    if (!reduce) state.time += Math.min(elapsed, 0.35);
+    if (!reduce) {
+      const before=state.time;
+      state.time += Math.min(elapsed, 0.35);
+      if (town.stop.id==='hwangju' && hammerFalls(before,state.time)) ambience.mill();
+    }
     if (activity.checked) state.peopleTime = (state.peopleTime || 0) + Math.min(elapsed, 0.47);
     const flight = state.aloft ? 9.6 : 0;
     if (state.altitude !== flight) {
@@ -227,6 +233,11 @@ async function init() {
           draw();
           return;
         }
+      }
+      if(!reduce && scene.machineVisible && now-lastRipple>(soft?510:53)){
+        draw();
+        lastRipple=now;
+        return;
       }
       if (!soft && !reduce && (scene.showRiver || state.rain > 0.01) && now - lastRipple > 48) {
         scene.render(state, true);

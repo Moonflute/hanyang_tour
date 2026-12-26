@@ -11,6 +11,7 @@ const view = (id, look) => stop(id, 'first', byId.get(id).landmark, look);
 const hall = (id, label, look) => stop(id, 'special', label, look, 'court-' + id);
 const deck = (id, label, look) => stop(id, 'gallery', label, look, 'view-' + id);
 const shore = (id, label, look) => stop(id, 'haven', label, look, 'port-' + id);
+const trail = (id, label, look) => stop(id, 'trail', label, look, 'trail-' + id);
 const royal = (at, label, look, code) => stop('hanyang', at, label, look, code);
 
 export const outings = [
@@ -397,6 +398,49 @@ export const outings = [
       ),
       view('gapsan', '솔가지에 눈이 얹힌 곳을 찾아보세요. 흰 종이 한쪽을 남겨 둔 것처럼 숲이 밝습니다.'),
       view('myohyang', '먼 길 끝에 솔숲 아래 절집이 보입니다. 숲에서 향을 담는 이를 찾아가 보셔도 좋아요.')
+    ]
+  },
+  {
+    id: 'trails',
+    title: '팔도의 여덟 샛길',
+    headline: '백두산에서 남해를 돌아 금강산까지',
+    visits: [
+      trail(
+        'gapsan',
+        '백두산 천지',
+        '하늘을 품은 물그릇에도 작은 틈이 있습니다. 건너편 능선이 물가까지 낮아지는 자리를 찾아보세요.'
+      ),
+      trail(
+        'yeongbyeon',
+        '약산동대',
+        '눈밭에서 봄으로 왔습니다. 꽃 사이로 난 흙길을 내려다보고 다시 서쪽 벼랑으로 돌아서 보세요.'
+      ),
+      trail('hwangju', '들녘 물레방아', '나무 바퀴 오른쪽을 보세요. 긴 막대가 공이를 들어 올리고 놓습니다.'),
+      trail(
+        'ganghwa',
+        '부근리 고인돌',
+        '돌 사이의 빈틈을 통해 반대편 풍경을 바라보세요. 가까이 다가서면 돌의 너비가 짐작됩니다.'
+      ),
+      trail(
+        'damyang',
+        '소쇄원 광풍각',
+        '징검다리에서 담장 아래로 눈을 옮겨 보세요. 담을 가로질러 개울이 안으로 들어옵니다.'
+      ),
+      trail(
+        'dongnae',
+        '동래읍성 북문',
+        '문 앞에서 한 바퀴 돌아보세요. 둥근 옹성 너머로 바다에서 온 바람이 넘어옵니다.'
+      ),
+      trail(
+        'danyang',
+        '단양 석문',
+        '강물이 바위 사이로 어른거립니다. 돌기둥 사이로 먼 곳의 배를 찾아보세요.'
+      ),
+      trail(
+        'geumgang',
+        '구룡폭포',
+        '폭포를 따라 눈길을 천천히 내려 보세요. 금강산 바위가 가장 짙어지는 곳에서 여행을 마칩니다.'
+      )
     ]
   }
 ];

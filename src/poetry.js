@@ -15,10 +15,12 @@ const specialPlaces = new Set([
   'sheet',
   'thread',
   'hands',
-  ...roads
+  ...roads,
+  ...roads.map((_,i)=>'path'+i)
 ]);
 const tiedToScene = new Set(['bridge', 'market', 'river', 'sea', ...specialPlaces]);
 function placeAt(town, { x, z }) {
+  if(town.trail && x<-33 && z<20)return 'path'+town.stop.province;
   if (z > 24) {
     const road = branch(town, { x, z });
     if (road) {

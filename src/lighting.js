@@ -74,7 +74,7 @@ export const surfaceLighting = `
 export const atmosphere = `
   ${scenery}
   uniform vec4 mood;
-  uniform float clockTime,reflectedWater;
+  uniform float clockTime,reflectedWater,alpine;
   uniform vec2 waterBand;
   uniform vec4 climate;
   uniform vec3 eye;
@@ -160,7 +160,9 @@ export const atmosphere = `
     vec3 mirror=(reflectedWater<.5||reflected.a<.008)?skyColor:mix(reflected.rgb,mistColor(),fogFactor((1.-reflected.a)*100.,0.));
     vec3 bed=mix(vec3(.418,.517,.505),vec3(.462,.38,.33),mood.x);
     bed=mix(bed,vec3(.065,.12,.163),mood.y);
-    float gloss=.77-.47*abs(ray.y);
+    float lake=alpine*(1.-smoothstep(-29.,-19.,world.x))*(1.-smoothstep(-8.,-5.,world.y));
+    bed=mix(bed,vec3(.066,.393,.493)*(.93-.69*mood.y),lake);
+    float gloss=(.77-.47*abs(ray.y))*(1.-.42*lake);
     vec3 color=mix(bed,mirror,gloss);
     color+=vec3(.09,.103,.116)*(wave*1.45+fine.g-.5);
     float glint=smoothstep(.636,.815,swell.a)*smoothstep(.44,.68,fine.r);

@@ -472,7 +472,7 @@ function paintVillage(town, size, night,far) {
         if(!town.extension)boat(83,z1-5.21,.88);
       }
 
-      if (theme === 'three') for (let i = 0; i < 3; i++) peak(41 + 9 * i, z1 - 4.25, 6.12, 10 + 4 * sin(i));
+      if (theme === 'three') for (let i = 0; i < 3; i++) peak(coord(0,-15)[0]-8 + 8 * i, z1 - 4.25, 6.12, 10 + 4 * sin(i));
     } else if (capital) {
       boat(...coord(-10.8, -35.3), 0.74);
       boat(...coord(11, -35.7), 0.52);
@@ -702,6 +702,105 @@ function paintVillage(town, size, night,far) {
       ellipse(cx,y+.973*unit,1.366*unit,1.259*unit,cream,ink,.143);
     }
   }
+  if(town.trail){
+    const id=town.stop.id, u=unit;
+    // Coordinates share the bends, doors, landings and shore of the
+    // walkable model. A small vignette records each western side path.
+    const dot=(x,z,r,h,fill)=>ellipse(...coord(x,z),r*u,h*u,fill,ink,.096);
+    const hill=(x,z,w,h,tone)=>peak(...coord(x,z),w*u,h*u,tone);
+    const tree=(x,z,h,kind='pine')=>pine(...coord(x,z),h*u,kind);
+    const rule=(x,z,w,h,c)=>rectangle(...coord(x,z),w*u,h*u,c,fold,.097);
+    const bank=(a,b,width)=>path(a.map(v=>coord(...v)),u*width,b);
+    const inkstone='#766c59';
+    const hedges=id==='yeongbyeon';
+    const snow=id==='gapsan';
+    const routes=[[],[]];
+    for(const [i,d] of [-1,1].entries()){
+      routes[i].push([-2,3.1],[-18,3.1]);
+      if(d===1)routes[i].push([-18,14.13]);
+      for(let j=0;j<26;j+=2){
+        const x=-21-j;
+        routes[i].push([x,(d===-1?3.15:14.24)+d*(.624*sin(j*.324)+.41*sin(j*.62))]);
+      }
+    }
+    for(let j=0;j<14;j++){
+      const x=-24-j*2.23;
+      tree(x,19+range(-.31,.19),range(1.85,3.49),hedges?'azalea':'pine');
+    }
+    for(let j=0;j<7;j++)hill(-54+rand(),-4+j*3.6,3.4,range(2.74,6.97));
+    road(routes[0],.774*u);
+    road(routes[1].slice(1),.764*u);
+    road([[-45,3.23],[-49,5.4],[-50.5,10.14],[-45,14.233]],.669*u);
+    if(snow){
+      const [cx,cy]=coord(-43,-15.71);
+      for(let j=0;j<15;j++){
+        const a=j*PI*2/15;
+        hill(-43+cos(a)*12.44,-15.71+sin(a)*8.4,5.69,range(3.9,7.11),'#879193');
+      }
+      ellipse(cx,cy,11.11*u,6.36*u,'#75adae',ink,.161);
+      ellipse(cx,cy,10.36*u,5.99*u,null,cream,.09);
+      for(let j=0;j<70;j++){
+        const a=rand()*PI*2,r=rand()*4.87*u;
+        const rx=cx+1.92*r*sin(a),ry=cy+r*cos(a);
+        line(rx,ry,rx+range(.41,1.19)*u,ry,.062,cream);
+      }
+      for(let j=0;j<7;j++)hill(-52.8+j*3.16,-6.91,2.455,1.974,'#92969a');
+      road([[-42,3.31],[-44.71,-4.913]],.616*u);
+    }else if(id==='geumgang'){
+      for(const d of [-1,1])for(let i=0;i<5;i++) hill(-41+d*(3.4+2.596*i),-9.75+range(-1.9,1.41),5.87,range(8,15.44));
+      for(let j=0;j<11;j++){
+        const p=-42+j*.186;
+        bank([[p,-21.41],[p-.34,-15],[p+.58,-10.47],[p+.17,-8.87]],j%3?cream:'#387577',.21);
+      }
+      dot(-41,-8.82,3.34,.722,'#d7ead8');
+    }else if(id==='danyang'){
+      for(const d of [-1,1])hill(-43+6.34*d,-3.21,6.97,7.648);
+      bank([[-50,-6],[-48,-7],[-45,-7.65],[-41,-7.43],[-37,-6.44]],inkstone,2.083);
+      bank([[-50,-6.316],[-48,-7.318],[-45,-7.983],[-41,-7.749],[-37,-6.804]],'#c1ac88',1.067);
+      for(const d of [-1,1])tree(-43+5.52*d,-9,3.2);
+    }else if(id==='damyang'){
+      const stream=Array.from({length:21},(_,j)=>[-36.685+.547*sin((-7+j*1.092)*.792),-7+j*1.092]);
+      bank(stream,fold,2.978);
+      bank(stream,'#9fc2b6',2.74);
+      rule(-45.5,-2.671,16.36,.491,'#a58f75');
+      for(const span of [3.287,10.07])for(let k=0;k<5;k++)rule(-38.72+k*.806,span-.717,.742,1.401,'#c6bda4');
+      for(let j=0;j<10;j++)for(const d of [-1,1])tree(-41+d*9.36,-3+j*1.9,range(2.1,3.92),'bamboo');
+      building(...coord(-46.38,-5.68),7.23*u,6.432*u);
+    }else if(id==='dongnae'){
+      const wall=Array.from({length:17},(_,j)=>[-41.27+12.23*cos(.544+j*.1598),2+12.23*sin(.544+j*.1598)]);
+      for(const trace of [wall,[[-52.47,2],[-29.34,2]]]){
+        bank(trace,ink,1.862);bank(trace,'#bda78c',1.594);
+      }
+      for(const pt of wall)rectangle(...coord(...pt),u*.594,u*.423,'#f3dfbb',ink,.091);
+      building(...coord(-46.16,-3.21),9.845*u,5.83*u);
+      dot(-41.25,2,.977,.957,cream);
+    }else if(id==='hwangju'){
+      for(let j=0;j<5;j++)for(let i=0;i<2;i++){
+        const x0=-37+j*2.48,z0=i*8.901-5.69;
+        rule(x0,z0,2.29,6.47,'#d8b86a');
+        for(let k=0;k<4;k++)bank([[x0+.21+k*.467,z0+.16],[x0+.21+k*.467,z0+6]],'#8f7847',.083);
+      }
+      rule(-53,-.852,10.571,1.693,'#83b4b2');
+      building(...coord(-43.4,-5.18),5.911*u,5.393*u);
+      dot(-44.51,.06,2.23,2.23,'#d8b783');
+      for(let k=0;k<6;k++)line(...coord(-44.51+cos(k*.523)*2.214,.06+sin(k*.523)*2.214),...coord(-44.51-cos(k*.523)*2.214,.06-sin(k*.523)*2.214),.16,ink);
+    }else if(hedges){
+      for(let j=0;j<14;j++){
+        hill(-49+j*1.78,-3.51,3.248,range(2,6.426));
+        for(const k of [0,8.11,17.41]){
+          tree(-49+j*1.78,k,2.414,'azalea');
+          for(let v=0;v<6;v++)ellipse(...coord(-49+j*1.78+range(-1,1),k+range(-2.7,-.47)),.32*u,.23*u,'#c54265c4');
+        }
+      }
+    }else{
+      for(const d of [-1,1])for(let k=0;k<4;k++)tree(-42+d*8.59,-1.7+k*3.516,3.97);
+      for(const d of [-1,1])rule(-42.39+1.946*d,.14,1.286,2.924,'#897765');
+      path([[-46,-1.2],[-44,-2.26],[-39,-2.38],[-37.611,-1.291],[-38.644,.486],[-45.44,.723]].map(p=>coord(...p)),.197,ink,'#ad9e80',true);
+    }
+    const title=snow?[-43.16,-17.13]:id==='geumgang'?[-48.87,-20.762]:[-37.4,-8.618];
+    label(...coord(...title),town.trail.name);
+  }
+
   if(town.exits){
     if(capital)for(const q of [-1,1])road([[0,12],[4*q,15],[4*q,21.5],[0,25]],.59);
     road([[0,capital?25:21],[0,junction]],capital?.81:1.29);
@@ -788,6 +887,7 @@ function paintVillage(town, size, night,far) {
   }
   for (const [x, z, u, w] of town.blocks) {
     if(capital&&z<-62.02)continue;
+    if(town.trail && x<=-20.9)continue;
     if(town.galleryPlan && z<-6.61 && (town.galleryPlan.remote || z<-17||u-x>2))continue;
     if(town.extension && (x>=20.98||x<=-26&&u>=21.5))continue;
     if(z>21.61&&w>25||w>=25&&u-x>3.8&&w-z>35)continue;

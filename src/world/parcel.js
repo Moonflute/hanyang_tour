@@ -4,6 +4,7 @@ import { byId, capital } from './gazetteer.js';
 import { workshop } from './workshop.js';
 import { palaceSurface } from './palace.js';
 import { districtSurface } from './district.js';
+import { trailSurface, animateTrail } from './trails.js';
 import { regionalSurface } from './settlement.js';
 import { roadSurface, ferryPosition } from './roadside.js';
 import { area, elevation } from '../places.js';
@@ -58,6 +59,7 @@ export function unpack(source, { town, lamps, meshes }, eye) {
     geometry.boundingSphere = new THREE.Sphere().copy(sphere);
     const part = new THREE.Mesh(geometry, userData.shade ? source.shade : source.ink);
     part.userData = userData;
+    if(userData.machine)animateTrail(part,0);
     scene.add(part);
   }
   town.stop = byId.get(town.stop.id);
@@ -67,6 +69,7 @@ export function unpack(source, { town, lamps, meshes }, eye) {
   } else {
     regionalSurface(town);
     districtSurface(town);
+    trailSurface(town);
   }
   roadSurface(town);
   for (const berth of town.boats ?? []) {

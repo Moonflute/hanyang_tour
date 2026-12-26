@@ -25,7 +25,7 @@ test('each original verse fits two columns and is safe to reopen from the journa
       assert.ok(poemPlace(id));
     }
   }
-  assert.equal(words.size, 100);
+  assert.equal(words.size, 108);
   for (const id of ['constructor', 'bogus', 'rain--2', 'rain-80', 'rain-constructor', '__proto__-4'])
     assert.ok(!poemById(id));
 });

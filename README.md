@@ -12,7 +12,7 @@
 
 ## 함께 걷는 유람길
 
-[**유람길 펼치기**](https://moonflute.github.io/hanyang_tour/#walk) 또는 **팔도 지도 → 유람길**에서 열세 가지 길을 고릅니다. 지도 아래나 오른쪽에서 길 이름을 누르면 목록이 펼쳐집니다. 번호와 지명을 눌러 먼저 위치를 살펴보세요. **걷기**는 현재 위치에서 출발하고 **바로 가기**는 고른 명소 앞에서 시작합니다.
+[**유람길 펼치기**](https://moonflute.github.io/hanyang_tour/#walk) 또는 **팔도 지도 → 유람길**에서 열네 가지 길을 고릅니다. 지도 아래나 오른쪽에서 길 이름을 누르면 목록이 펼쳐집니다. 번호와 지명을 눌러 먼저 위치를 살펴보세요. **걷기**는 현재 위치에서 출발하고 **바로 가기**는 고른 명소 앞에서 시작합니다.
 
 - [경복궁의 일곱 자리](https://moonflute.github.io/hanyang_tour/#walk/royal)와 [한양 골목](https://moonflute.github.io/hanyang_tour/#walk/alley)은 고을도에 걸을 길을 그립니다. 지명 위 숫자는 서서 보는 위치입니다.
 - [관동의 누마루](https://moonflute.github.io/hanyang_tour/#walk/east) · [제주로 가는 길](https://moonflute.github.io/hanyang_tour/#walk/sea) · [서해의 두 물때](https://moonflute.github.io/hanyang_tour/#walk/island) · [황해의 풍류](https://moonflute.github.io/hanyang_tour/#walk/mask)처럼 먼 길은 대동여지도 위에 고을을 이어 표시합니다. 붉은 점선은 육로, 푸른 점선은 뱃길입니다. 유람을 위해 만든 경로라 실제 역로나 항로와 차이가 있습니다.
@@ -25,6 +25,21 @@
 [광화문](https://moonflute.github.io/hanyang_tour/#palace)에서 시작해 흥례문, 영제교, 근정문을 차례로 지납니다. [근정전](https://moonflute.github.io/hanyang_tour/#throne) 월대를 올라 어좌 뒤의 일월오봉도를 보고, 서쪽 행각을 돌아 [경회루](https://moonflute.github.io/hanyang_tour/#pond) 돌기둥 사이로 들어가거나 북쪽 [향원정](https://moonflute.github.io/hanyang_tour/#fragrance)에서 연못에 비친 육각 지붕을 살펴보세요. 한양 고을도와 봇짐에서도 찾아갈 수 있습니다.
 
 중건 이후 경복궁을 참고해 유람에 맞게 거리와 배치를 바꿨습니다. 1861년 대동여지도와 궁궐의 재건 시기는 서로 다릅니다.
+
+## 서쪽으로 난 여덟 샛길
+
+[팔도의 여덟 샛길](https://moonflute.github.io/hanyang_tour/#walk/trails)에서 한 곳씩 골라 둘러보세요. 고을에 들어선 다음 서쪽 돌담 사이로 들어가면 다른 길로 돌아올 수 있습니다. **봇짐 → 명소 이름**으로 한 번에 가거나 **팔도 지도 → 고을도**를 펼쳐 걸어갈 수 있습니다.
+
+| 권역 | 길 끝의 풍경 |
+| --- | --- |
+| 경기 | [강화 부근리 고인돌](https://moonflute.github.io/hanyang_tour/#ganghwa/trail) 받침돌 사이로 보이는 풀밭 |
+| 강원 | [금강산 구룡폭포](https://moonflute.github.io/hanyang_tour/#geumgang/trail) 물줄기와 폭포 가까이서 들리는 물소리 |
+| 충청 | [단양 석문](https://moonflute.github.io/hanyang_tour/#danyang/trail) 너머 돛단배 |
+| 전라 | [담양 소쇄원](https://moonflute.github.io/hanyang_tour/#damyang/trail) 개울에서 광풍각 마루까지 |
+| 경상 | [동래읍성 북문](https://moonflute.github.io/hanyang_tour/#dongnae/trail) 앞의 둥근 옹성 |
+| 황해 | [황주 물레방아](https://moonflute.github.io/hanyang_tour/#hwangju/trail) 굴대와 방아채가 엇갈려 도는 모습 |
+| 평안 | [영변 약산동대](https://moonflute.github.io/hanyang_tour/#yeongbyeon/trail) 진달래 오솔길 |
+| 함경 | [갑산에서 백두산 천지](https://moonflute.github.io/hanyang_tour/#gapsan/trail) 물빛과 눈 덮인 능선 |
 
 ## 고을 동쪽의 명소 열한 곳
 
@@ -78,11 +93,11 @@
 
 ## 풍경에 스미는 시
 
-고을에 도착해 잠시 둘러보면 세로 붓글씨가 오른쪽 줄부터 나타납니다. 물가에 서거나, 차를 마시거나, 날씨가 달라져도 가끔 새 구절이 찾아옵니다. 고을마다 쓴 40편과 상황에 따라 쓴 60편은 이 유람을 위한 창작시입니다. **봇짐 → 시첩**에서 지나간 구절을 다시 읽고 **산책 설정 → 풍경에 시구 띄우기**에서 표시를 끌 수 있습니다.
+고을에 도착해 잠시 둘러보면 세로 붓글씨가 오른쪽 줄부터 나타납니다. 물가에 서거나, 차를 마시거나, 날씨가 달라져도 가끔 새 구절이 찾아옵니다. 고을마다 쓴 40편과 상황에 따라 쓴 68편은 이 유람을 위한 창작시입니다. **봇짐 → 시첩**에서 지나간 구절을 다시 읽고 **산책 설정 → 풍경에 시구 띄우기**에서 표시를 끌 수 있습니다.
 
 ## 길에서 만나는 것들
 
-선비가 부채를 흔들고, 해금잡이가 활을 켜고, 행인이 장터를 오갑니다. 옆이나 뒤에서도 옷자락과 지게를 볼 수 있습니다. 길동무와 상인은 같은 자리에서 기다립니다. **산책 설정 → 거리의 사람들 움직이기**에서 움직임을 조절합니다. 기기의 동작 줄이기가 켜져 있으면 기본으로 멈춥니다.
+선비가 부채를 흔들고, 해금잡이가 활을 켜고, 행인이 장터를 오갑니다. 옆이나 뒤에서도 옷자락과 지게를 볼 수 있습니다. 출발지 안내인과 상인은 같은 자리에서 기다립니다. **산책 설정 → 거리의 사람들 움직이기**에서 움직임을 조절합니다. 기기의 동작 줄이기가 켜져 있으면 기본으로 멈춥니다.
 
 가까이 있는 사람이나 물건을 누르면 두루마리가 열립니다. **봇짐**에서 길동무를 찾거나 고을 해설과 견문록을 읽습니다. 장터에서 물건을 사고 이웃 고을에서 팔아 보세요. 방문한 고을, 물건, 엽전, 읽은 기록과 등불은 사용 중인 브라우저에 저장합니다. 저장을 차단해도 그동안의 산책은 계속됩니다.
 

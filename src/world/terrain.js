@@ -82,7 +82,10 @@ export function mountainRange(s,profile,near=-32) {
   const narrow=profile==='peaks'||profile==='forest';
   const n=narrow?25:17;
   for(let j=0;j<n;j++){
-    const x=74*(j/(n-1)-.5);
+    let x=74*(j/(n-1)-.5);
+    // Leave the lake basin clear. Keep the same series of random draws
+    // for the town, and spend the surplus crags on its far right bank.
+    if(s.town.stop.id==='gapsan'&&x<-18.5)x=22-x*.56;
     if(j%6===0)s.flush();
     const height=narrow?10+rand()*16:6+rand()*11;
     rock(s,x,-2,near-rand()*10,narrow?2.5+rand()*3:5.5+rand()*4,height,'peak');

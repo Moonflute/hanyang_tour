@@ -264,7 +264,7 @@ function rice(b, x, y, z, t, rng) {
   }
 }
 
-function bamboo(b, x, y, z, d, rng) {
+export function bamboo(b, x, y, z, d, rng) {
   const h = 5.4 + 3.5 * rng(),
     x1 = x + 0.622 * (rng() - 0.5),
     z1 = z - d * (0.61 + rng() * 1.84);
@@ -309,7 +309,7 @@ function bamboo(b, x, y, z, d, rng) {
   }
 }
 
-function blossoms(b, x, y, z, h, rng) {
+export function blossoms(b, x, y, z, h, rng) {
   const p = [x, y + h * 0.7, z];
   b.stick([x, y - 0.13, z], p, 0.167, '553723', 0.058, 5, 'timber');
   for (let j = 0; j < 6; j++) {
@@ -333,10 +333,10 @@ function blossoms(b, x, y, z, h, rng) {
         u + cos(k * 2.1) * 0.95,
         t + 0.45 * sin(k * 2.1),
         v + 0.218,
-        0.28,
-        0.24,
-        k % 2 ? 'fde7d9' : 'f56c8e',
-        'disc'
+        0.174,
+        0.155,
+        k % 2 ? 'e38ca0' : 'e87899',
+        'maple'
       );
     }
   }

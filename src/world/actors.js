@@ -341,7 +341,7 @@ function putFeet(town, f) {
   const source = town.printTemplate;
   for (let i = j; i < j + 24; i += 3) {
     attr.array[i] = source[i] + x;
-    attr.array[i + 1] = f.actor.kind==='wayfarer'?
+    attr.array[i + 1] = f.actor.kind==='wayfarer'||(town.trail && x < -21)?
       town.elevation({x:x+source[i],z:z+source[i+2]})+.034:y+.021;
     attr.array[i + 2] = source[i + 2] + z;
   }

@@ -10,6 +10,7 @@ import { rock, plant, mountainRange, dryWall, shore, field, lotus, ferns } from 
 import { pagoda, observatory, fortress, lectureHall, thatch, harubang, rest, guardian } from './structures.js';
 import { gallery, galleryPlan, gallerySurface, moonBridge, ojak, sealRiver } from './galleries.js';
 import { shoreline } from './coast.js';
+import { trails, hasTrail } from './trails.js';
 import { district, hasDistrict } from './district.js';
 import { racks, loom, printer, paperVat, marketStage } from './trades.js';
 
@@ -27,7 +28,7 @@ function ground(s) {
   const tint=town.snow?'faf9f5':theme==='dunes'?'fce1ae':fieldThemes.includes(theme)?'dfd1ad':'f8efd9';
   const east=hasDistrict(town.stop.id)?2:5;
   const patch=(a,c)=>{
-    for(let i=-5;i<east;i++)for(let z=a;z<c;z+=10){
+    for(let i=hasTrail(town.stop.id)?-2:-5;i<east;i++)for(let z=a;z<c;z+=10){
       const d=Math.min(10,c-z);
       b.flat((i+.5)*11,0,z+d/2,11,d,tint,town.snow?'paper':'earth');
     }
@@ -43,7 +44,7 @@ function ground(s) {
     if(town.water&&z>town.water[0]&&z<town.water[1])continue;
     const r=.012+rand()*.094;
     const color=pick(town.snow?['a1a7a8','b6b4ab','cec9c4']:['776452','a79b80','c9814b','c0af93','877454','887e73']);
-    if(x<east*11-.16)b.tri([x,.004,z],[x+r,.005,z-r*.47],[x+r*1.56,.005,z+.034],color);
+    if((x>=-22||!hasTrail(town.stop.id))&&x<east*11-.16)b.tri([x,.004,z],[x+r,.005,z-r*.47],[x+r*1.56,.005,z+.034],color);
   }
   s.flush();
 }
@@ -443,5 +444,6 @@ export function settlement(painting,stop) {
   town.south=[-27,21.62,27,27];
   town.blocks.push([-27,min-5,town.shoreX??27,min],town.south,[-26,-35,-21.14,27],[21.14,-35,26,27]);
   district(s);
+  trails(s);
   return town;
 }

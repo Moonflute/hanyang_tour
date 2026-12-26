@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { surfaceLighting, atmosphere, lightField } from './lighting.js';
 import { river } from './places.js';
 import {branch,advance,frameFor,ease} from './world/connections.js';
+import { animateTrail } from './world/trails.js';
 import { InkTime } from './ink-time.js';
 
 const inkVertex = `
@@ -270,6 +271,7 @@ export class Painting {
       },
       mood, waterBand, climate,track,pass,
       reflectedWater:{value:0},
+      alpine:{value:0},
       clockTime: {
         value: 0
       },
@@ -377,6 +379,7 @@ export class Painting {
       this.waterBounds.max.z=hi+.05;
       this.settings.waterBand.value.set(lo,hi);
       this.settings.climate.value.set(+!!town.snow,+!!town.coast, town.stop.number*1.583, town.haze??1);
+      this.settings.alpine.value=town.stop.id==='gapsan'?1:0;
       this.extraWater=(town.pools??[]).map(([x,z,u,w])=>new THREE.Box3(new THREE.Vector3(x,river.level,z),new THREE.Vector3(u,river.level,w)));
       this.hasWater=!!town.water;
     }
@@ -416,7 +419,17 @@ export class Painting {
       uniforms.climate.value.set(town.snow?1-t:0,(town.coast?1-t:0)+(edge?.water?t:0),town.stop.number*1.583,
         (town.haze??1)*(1-t)+(edge?.water?1.13:1.34)*t);
       const a = state.fog > 0.8 ? 39 : 62;
+      this.machineVisible=false;
       for (const o of this.scene.children) {
+        if(o.userData.machine){
+          const {x,y,z}=o.userData.machine;
+          o.visible=(x-s.x)**2+(z-s.z)**2<34*34;
+          if(o.visible){
+            animateTrail(o,state.time);
+            if((x-s.x)**2+(z-s.z)**2<22*22)this.machineVisible=true;
+          }
+          continue;
+        }
         const l = o.geometry.boundingBox;
         if(distance>54&&o.userData.road!==edge.index){
           o.visible=false;

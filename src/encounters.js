@@ -205,6 +205,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
         `<h3>${local()}</h3>` +
         (town.palace?group(action('walk.palace','경복궁 · 광화문','vermilion'),action('walk.throne','근정전'),action('walk.pond','경회루'),action('walk.fragrance','향원정')):'')+
         group(
+          ...(town.trail?[action('walk.trail',town.trail.name,'vermilion'),action('note.trail-'+s.id,'샛길 해설')]:[]),
           ...(town.bay?[action('walk.haven','물가에서 보기','vermilion'),action('note.'+town.bay.code,town.bay.name)]:[]),
           ...(town.gallery?[action('walk.gallery',town.galleryPlan.name+' 오르기','vermilion'),action('note.view-'+s.id,town.galleryPlan.name+' 해설')]:[]),
           ...(town.special?[action('walk.special',town.special.name+' 찾아가기','vermilion'),action('note.court-'+s.id,town.special.name+' 해설')]:[]),
@@ -308,7 +309,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
     record.remember(code);
     const [heading, text] = explanations[code];
     draw(
-      Object.hasOwn(palaceNotes,code)?'한양 · 경복궁':code.startsWith('port-')?byId.get(code.slice(5)).name+' · 물길 기행':/^(court|view)-/.test(code)?byId.get(code.slice(code.indexOf('-')+1)).name+' · 건축 기행':town.stop.name + ' · 생활사',
+      code.startsWith('trail-')?byId.get(code.slice(6)).name+' · 서쪽 샛길':Object.hasOwn(palaceNotes,code)?'한양 · 경복궁':code.startsWith('port-')?byId.get(code.slice(5)).name+' · 물길 기행':/^(court|view)-/.test(code)?byId.get(code.slice(code.indexOf('-')+1)).name+' · 건축 기행':town.stop.name + ' · 생활사',
       heading,
       `<p>${text}</p>` +
         group(

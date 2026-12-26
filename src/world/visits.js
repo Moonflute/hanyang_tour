@@ -1,3 +1,4 @@
+import { trailNotes, fellow } from './trails.js';
 import { livelihood } from './livelihoods.js';
 import { coastNotes } from './coast.js';
 import { galleryNotes } from './galleries.js';
@@ -15,6 +16,7 @@ import { capital } from './gazetteer.js';
 import { PI, TAU, sin, cos } from '../geometry.js';
 
 export const explanations = {
+  ...trailNotes,
   ...palaceNotes,
   ...districtNotes,
   ...monumentNotes,
@@ -206,6 +208,11 @@ export function createStop(painting,stop=capital) {
     add(s,'note',x,z,null,explanations[code][0],{code});
   }
   for(const {x,z,code} of town.insights??[])add(s,'note',x,z,null,explanations[code][0],{code});
+  if(town.trailNote){
+    const {x,z,code}=town.trailNote;
+    add(s,'note',x,z,null,town.trail.name,{code});
+    fellow(s,add);
+  }
   livelihood(s,add);
   roadside(s);
   lanternKeeper(s,add);
