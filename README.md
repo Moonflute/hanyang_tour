@@ -4,6 +4,12 @@
 
 조선 팔도에서 영감을 얻은 1인칭 수묵화 산책입니다. 고개를 돌리거나 걸음을 옮기면 멀리 있는 풍경부터 먹선과 담채가 서서히 채워집니다. WebGL 2를 지원하는 PC와 모바일 브라우저에서 실행합니다. 이동에 엽전이나 임무가 필요하지 않습니다.
 
+## 가게 앞에서 물산 구경
+
+[제주 귤밭](https://moonflute.github.io/hanyang_tour/#jeju/market) · [원산 덕장](https://moonflute.github.io/hanyang_tour/#wonsan/market) · [한양 바람집](https://moonflute.github.io/hanyang_tour/#hanyang/market) · [평양 버들부채](https://moonflute.github.io/hanyang_tour/#pyeongyang/market) · [안동 웃는나무](https://moonflute.github.io/hanyang_tour/#andong/market) · [통영 자개함](https://moonflute.github.io/hanyang_tour/#tongyeong/market)
+
+**봇짐 → 장터 상인 찾기**를 누르거나 고을도에서 **장터 상인**까지 걸어가세요. 가게마다 다른 한글 현판과 물건, 맞은편 처마 밑의 진열도 살펴보세요. **장 보기**에서 물건 이름 옆 **해설**을 누르면 사고팔지 않고도 두루마리를 읽을 수 있습니다. 읽은 글은 **봇짐 → 견문록**에 남습니다. 현판과 주인, 대화는 유람을 위해 지어냈습니다.
+
 ## 낮과 밤, 골목에서 만나는 사람들
 
 [제주의 귤](https://moonflute.github.io/hanyang_tour/#jeju/goods) · [통영의 나전함](https://moonflute.github.io/hanyang_tour/#tongyeong/goods) · [안동의 하회탈](https://moonflute.github.io/hanyang_tour/#andong/goods) · [원산의 북어](https://moonflute.github.io/hanyang_tour/#wonsan/goods)

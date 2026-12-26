@@ -30,7 +30,8 @@ def build():
     cartography = set(re.findall('[一-龥]',text))-hanja
     names = subprocess.check_output(['node','--input-type=module','-e',
         "import {provinces,stops} from './src/world/gazetteer.js';"
-        "console.log([...provinces,...stops].map(x=>x.name).join(''))"]).decode()
+        "import {shopSign} from './src/world/shops.js';"
+        "console.log([...provinces,...stops].map(x=>x.name).join('')+stops.map(x=>shopSign(x.id)).join(''))"]).decode()
     titles = '팔도유람길대동여지도고을수선전도해좌팔도유람한양팔도여도여정봇짐그림밤벗호롱불기록산책여행견문록'
     common = '--unicodes=U+0020-007E,U+00B7'
     subset(options.batang, 'batang', text, common)

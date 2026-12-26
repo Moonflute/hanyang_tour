@@ -12,6 +12,7 @@ import { gallery, galleryPlan, gallerySurface, moonBridge, ojak, sealRiver } fro
 import { shoreline } from './coast.js';
 import { trails, hasTrail } from './trails.js';
 import { district, hasDistrict } from './district.js';
+import { counter,opposite } from './storefronts.js';
 import { racks, loom, printer, paperVat, marketStage } from './trades.js';
 
 const ocean=['harbour','basalt','port','dunes','bay','tide'];
@@ -312,20 +313,25 @@ function returnPath(s){
   const z=9.36+(number%3)*.59;
   const w=6.84+(number%3)*.45;
   s.frame(side*6.68,z,-side*PI/2);
-  house(s,w,stalls[number],3.18+rand()*.52,5,{
-    double:!forest,pots:!forest,side,shade:forest?null:['9c5b3f','687774','b19869'][number%3],
-    cloth:stalls[number]==='布'||stalls[number]==='綿'
+  const height=3.18+rand()*.52;
+  house(s,w,stalls[number],height,5,{
+    double:!forest,pots:!forest,side,...counter(town.stop,side,w,height,!forest)
   });
   town.shop=[side*4.18,z];
   s.flush();
-  if(village)thatch(s,-side*9.41,9.75,side*PI/2,theme==='basalt');
+  if(village){
+    thatch(s,-side*9.41,9.75,side*PI/2,theme==='basalt');
+    opposite(s.b,town.stop,'cottage');
+  }
   else if(forest){
     s.frame(-side*10.3,9.37,side*PI/2);
     pavilion(s,false);
+    opposite(s.b,town.stop,'pavilion');
     plant(s,-side*6.37,6.8,7.18,'pine',side*.245);
   }else{
     s.frame(-side*7.1,10.12,side*PI/2);
-    house(s,7.8,theme==='port'||theme==='harbour'?'酒':'茶',3.26,5.4,{double:true,board:town.coast?'酒家':'茶房',pots:true});
+    house(s,7.8,theme==='port'||theme==='harbour'?'酒':'茶',3.26,5.4,{double:true,board:town.coast?'酒家':'茶房',pots:true,simple:'street'});
+    opposite(s.b,town.stop,'tea');
   }
   s.flush();
   rest(s,-side*4.27,4.53,side*PI/2);
@@ -337,7 +343,7 @@ function returnPath(s){
     if(d===side&&theme!=='tea')lampPost(s,d*4.18,4.6,2.9,-d,.23);
     if(city){
       s.frame(10.74*d,18,PI);
-      house(s,7.97,number%2?'布':'客',3.63,5.61,{pots:false,double:true,plain:true});
+      house(s,7.97,number%2?'布':'客',3.63,5.61,{pots:false,double:true,plain:true,simple:true});
     }else if(!forest)thatch(s,14.7*d,19,-d*PI*.81,theme==='basalt');
     else plant(s,9*d,17.26,8.1,'maple',-d*.16);
     s.flush();

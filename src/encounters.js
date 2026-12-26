@@ -1,3 +1,4 @@
+import { greeting } from './world/shops.js';
 import { sampleLine, whereTo } from './world/bundles.js';
 import { lanternWalk } from './world/lamplighter.js';
 import { handwork } from './world/handwork.js';
@@ -163,11 +164,11 @@ export function encounters({ town, player, record, state, audio, stop, release, 
     const s = town.stop;
     reading = 'shop';
     draw(
-      s.name + (actor.parcel?' · 길 위의 장꾼':' 장터'),
+      s.name + (actor===town.runner?' · 길 위의 장꾼':' 장터'),
       actor.name,
       (message
         ? ''
-        : quotation(actor.parcel?sampleLine(s.id):'어서 오세요. 이 고을 물산인 ' + s.item + ', 품에 담아 가시겠소?')) +
+        : quotation(actor===town.runner?sampleLine(s.id):actor===town.stall?greeting(s.id):'어서 오세요. 이 고을 물산인 ' + s.item + ', 품에 담아 가시겠소?')) +
         money() +
         `<div aria-live="polite" class="receipt">${message}</div>` +
         `<div class="trade-row"><div>${s.item}${meta('봇짐에 ' + record.quantity(s.id) + '개')}</div>
@@ -178,8 +179,8 @@ export function encounters({ town, player, record, state, audio, stop, release, 
         meta(
           '산 곳에서는 같은 값에, 같은 도의 다른 고을에서는 한 냥, 다른 도에서는 세 냥을 더 쳐 줍니다. 물산과 값은 유람을 위해 정했습니다.'
         ) +
-        group(action('note.money', '엽전 이야기'), action('note.stall', '시전과 장시')),
-      actor.job||actor.parcel?null:actor.art,
+        group(action('note.wares-'+s.id, s.item+' 해설'),action('note.money', '엽전 이야기'), action('note.stall', '시전과 장시')),
+      actor.job||actor===town.runner?null:actor.art,
       !!message
     );
   }
@@ -317,7 +318,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
     record.remember(code);
     const [heading, text] = explanations[code];
     draw(
-      code.startsWith('trail-')?byId.get(code.slice(6)).name+' · 서쪽 샛길':Object.hasOwn(palaceNotes,code)?'한양 · 경복궁':code.startsWith('port-')?byId.get(code.slice(5)).name+' · 물길 기행':/^(court|view)-/.test(code)?byId.get(code.slice(code.indexOf('-')+1)).name+' · 건축 기행':town.stop.name + ' · 생활사',
+      code.startsWith('wares-')?'팔도 장터 · 물산 이야기':code.startsWith('trail-')?byId.get(code.slice(6)).name+' · 서쪽 샛길':Object.hasOwn(palaceNotes,code)?'한양 · 경복궁':code.startsWith('port-')?byId.get(code.slice(5)).name+' · 물길 기행':/^(court|view)-/.test(code)?byId.get(code.slice(code.indexOf('-')+1)).name+' · 건축 기행':town.stop.name + ' · 생활사',
       heading,
       `<p>${text}</p>` +
         group(

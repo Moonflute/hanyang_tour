@@ -14,6 +14,8 @@ export function roof(batch, width, depth, base, rise, monument = false, simple =
   const flare = Math.min(0.74, width * 0.068) * (monument ? 1.19 : 1);
   const ridge = Math.max(width * 0.45, width - depth * 0.67) / 2;
   const col = monument ? '8b9094' : tile;
+  // A street roof keeps each exposed round end on its front edge.
+  // The less visible slopes use the same outline and a smaller tile grid.
   const edges = [];
   const corner = (_, m) => {
     const f = _ === 0 || _ === 3 ? -1 : 1;
@@ -22,7 +24,8 @@ export function roof(batch, width, depth, base, rise, monument = false, simple =
   };
   for (let _ = 0; _ < 4; _++) {
     const m = _ % 2 ? depth : width;
-    const f = Math.max(4, Math.round(m / (simple ? 1.24 : 0.98)));
+    const plain = simple === 'street' ? _ !== 0 : simple;
+    const f = Math.max(4, Math.round(m / (plain ? 1.24 : 0.98)));
     const E = (v, b, A = 0) => {
       const R = corner(_, b);
       const D = corner((_ + 1) % 4, b);
@@ -33,7 +36,7 @@ export function roof(batch, width, depth, base, rise, monument = false, simple =
     for (let v = 0; v < f; v++) {
       const b = v / f;
       const A = (v + 1) / f;
-      const R = simple ? 3 : 6;
+      const R = plain ? 3 : 6;
       for (let D = 0; D < R; D++) {
         const S = D / R;
         const M = (D + 1) / R;
@@ -58,7 +61,7 @@ export function roof(batch, width, depth, base, rise, monument = false, simple =
         '3d362e',
         'boards'
       );
-      if (!simple || monument)
+      if (!plain || monument)
         for (let D = 0; D < 4; D++) {
           const S = (v + D * 0.25 + 0.08) / f;
           const M = E(S, 0, -0.02);
@@ -221,7 +224,7 @@ function awning(batch, x, y, width, col) {
 }
 
 export function crock(batch, x, y, z, height, radius, col) {
-  const sides = radius < .19 ? 8 : radius < .31 ? 10 : 12;
+  const sides = radius < 0.19 ? 8 : radius < 0.31 ? 10 : 12;
   const profile = [
     [0.6, 0],
     [0.81, 0.17],
@@ -240,7 +243,8 @@ export function crock(batch, x, y, z, height, radius, col) {
     profile.map(([l, c]) => [radius * l, height * c]),
     col,
     'paper',
-    sides, false
+    sides,
+    false
   );
   batch.turn(
     x,
@@ -343,7 +347,7 @@ function basket(scene, x, y, z, radius, mark) {
   }
 }
 
-function marketTable(scene, x, z, width, mark) {
+function marketTable(scene, x, z, width, mark, display) {
   const { b: batch, rand, pick, block, shadow } = scene;
   batch.box(x, 0.76, z, width, 0.125, 0.79, 'aa896a', 'boards');
   batch.box(x, 0.626, z, width * 0.91, 0.157, 0.68, timber, 'timber');
@@ -352,6 +356,20 @@ function marketTable(scene, x, z, width, mark) {
       batch.box(x + h * (width * 0.43), 0.35, z + d * 0.31, 0.115, 0.7, 0.115, warm, 'timber');
   shadow(x, z, width * 1.75, 2.28, 0.62);
   block(x, z, width, 0.82);
+  if (display) {
+    // Replacing the three old baskets must not move trees, doorways or
+    // paths generated from the same town seed later in the walk.
+    const rolls = ['書', '布', '紙', '綿', '墨'].includes(mark)
+      ? 24
+      : mark === '米'
+        ? 0
+        : mark === '酒' || mark === '油'
+          ? 6
+          : 108;
+    for (let i = 0; i < rolls; i++) rand();
+    display(batch);
+    return;
+  }
   for (let h = 0; h < 3; h++) {
     const d = x + (h - 1) * width * 0.317;
     if (['書', '布', '紙', '綿', '墨'].includes(mark))
@@ -406,7 +424,16 @@ export function house(scene, width, mark, height = 3.18, depth = 5.6, options = 
   const shop = !!mark;
   block(0, -depth / 2, span + 0.08, depth + 0.47);
   batch.box(0, 0.206, -depth / 2, span + 0.47, 0.412, depth + 0.52, 'b0a697', 'stone', false);
-  batch.box(0, (height + 0.21) * 0.5, -depth / 2, span, height - 0.21, depth, plaster, 'paper');
+  batch.box(
+    0,
+    (height + 0.21) * 0.5,
+    -depth / 2,
+    span,
+    height - 0.21,
+    depth,
+    options.lime ?? plaster,
+    'paper'
+  );
   batch.box(0, 0.373, 0.18, span + 0.26, 0.175, 0.92, '8f7d64', 'boards');
   for (let v of [-1, 1]) {
     const b = v * (span / 2 + 0.013);
@@ -437,6 +464,10 @@ export function house(scene, width, mark, height = 3.18, depth = 5.6, options = 
       batch.panel(A, R * 0.55 + 0.49, 0.063, bayWidth - 0.18, R * 0.74, '37322d', 'paper');
       for (let S of [0.86, 1.39, 1.94]) {
         batch.box(A, S, 0.088, bayWidth, 0.073, 0.11, timber);
+        if (options.display) {
+          if (mark !== '酒' && mark !== '茶') for (let j = 0; j < 3; j++) rand();
+          continue;
+        }
         for (let M = -1; M <= 1; M++) {
           const P = A + M * bayWidth * 0.26;
           if (mark === '酒' || mark === '茶') {
@@ -486,7 +517,7 @@ export function house(scene, width, mark, height = 3.18, depth = 5.6, options = 
   if (shop) {
     const v = options.side || 1;
     const b = v * (span * 0.5 - 0.328);
-    banner(batch, b, height - 0.84, mark);
+    banner(batch, b, height - 0.84, options.sign ?? mark);
     if (options.shade) {
       awning(batch, -v * 0.39, height - 0.43, span * 0.61, options.shade);
       for (let R of [-1, 1]) block(-v * 0.39 + R * span * 0.305, 1.95, 0.11, 0.11);
@@ -499,7 +530,7 @@ export function house(scene, width, mark, height = 3.18, depth = 5.6, options = 
         lantern(batch, D, height - 0.786, 0.954, options.double ? 0.204 : 0.23);
       }
     if (options.table !== false) {
-      marketTable(scene, 0, 1.11, min(2.81, span * 0.58), mark);
+      marketTable(scene, 0, 1.11, min(2.81, span * 0.58), mark, options.display);
     }
     if (options.pots) {
       jars(scene, b - 0.33, 0.81);
@@ -674,7 +705,7 @@ function hall(batch, base, width, depth, height, upper) {
   }
 }
 
-export function pavilion(scene,plaque=true) {
+export function pavilion(scene, plaque = true) {
   const { b: batch, block, shadow } = scene;
   batch.box(0, 0.23, 0, 6.2, 0.46, 4.88, 'd3cdbd', 'stone', false);
   batch.box(0, 0.507, 0, 6.3, 0.14, 4.95, warm, 'boards', false);
@@ -702,7 +733,7 @@ export function pavilion(scene,plaque=true) {
     batch.box(2.77 * r, 1.17, 0, 0.084, 0.12, 4.13, '8a4335', 'timber');
     for (let s = 0; s < 14; s++) batch.box(r * 2.77, 0.89, -1.9 + s * 0.29, 0.069, 0.58, 0.089, '784438');
   }
-  if(plaque)batch.panel(0, 3.08, 2.23, 1.37, 0.49, 'ffffff', '明月亭');
+  if (plaque) batch.panel(0, 3.08, 2.23, 1.37, 0.49, 'ffffff', '明月亭');
   roof(batch, 8.44, 6.44, 3.64, 2.21, true);
   shadow(0, 0, 11, 9, 0.62);
   block(0, 0, 6.32, 4.93);

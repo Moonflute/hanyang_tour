@@ -36,6 +36,17 @@ test('The market, tea and lamplight rounds all run after a worker transfer', () 
       if (!ok) faults.push(id + ' ' + why);
     };
     const city = id === 'hanyang';
+    check(town.market.x === town.stall.x && town.market.z === town.stall.z, 'wrong shop');
+    check(town.stall !== town.runner, 'shopkeeper and carrier');
+    for (const [w, h] of [
+      [320, 568],
+      [1366, 768]
+    ])
+      for (const night of [0, 1])
+        check(
+          pick(town, town.market.arrival, night, w, h) === town.stall,
+          'market at ' + w + ' night=' + night
+        );
     check(visiting.length === (city ? 14 : 5), 'schedules');
     const a = town.runner,
       face = town.goods.arrival;

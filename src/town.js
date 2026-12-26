@@ -1,6 +1,7 @@
 // The same footprints are used for collisions and the map.
 import { random } from './art.js';
 import { InkBatch, PI } from './geometry.js';
+import { counter } from './world/storefronts.js';
 import { capital } from './world/gazetteer.js';
 import { start, area, elevation, places, bridges, river } from './places.js';
 import { gate, wall, pavilion, house } from './architecture.js';
@@ -92,7 +93,7 @@ export function createTown(painting) {
     {
       side: -1,
       pots: true,
-      board: '茶房',
+      ...counter(capital,-1,6.9,3.28,false),
       double: true
     },
     0.03

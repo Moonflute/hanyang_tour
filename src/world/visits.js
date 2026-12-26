@@ -1,3 +1,4 @@
+import { shopkeeper,shopNotes } from './shops.js';
 import { carrier } from './bundles.js';
 import { dailyLife } from './daily.js';
 import { trailNotes, fellow } from './trails.js';
@@ -18,6 +19,7 @@ import { capital } from './gazetteer.js';
 import { PI, TAU, sin, cos } from '../geometry.js';
 
 export const explanations = {
+  ...shopNotes,
   ...trailNotes,
   ...palaceNotes,
   ...districtNotes,
@@ -93,7 +95,8 @@ function plaque(s,x,z,code) {
 function capitalWalk(s){
   const {town}=s;
   const guide=add(s,'guide',-5.1,-30.04,1);
-  town.stall=add(s,'shop',2.92,6.59,6,'장터의 금례');
+  const keeper=shopkeeper(town.stop);
+  town.stall=add(s,'shop',2.92,6.59,keeper.art,keeper.name,keeper);
   add(s,'shop',-14.23,-27.87,2,'봇짐장수 길수');
   add(s,'neighbour',-1.76,-16.24,8);
   add(s,'neighbour',2.06,11.2,9);
@@ -139,8 +142,8 @@ function regionalWalk(s) {
   const x=start.x+sin(start.yaw)*4.2+cos(start.yaw)*offset;
   const z=start.z-cos(start.yaw)*4.2+sin(start.yaw)*offset;
   town.guide=add(s,'guide',x,Math.max(-6.15,z),guide);
-  town.stall=add(s,'shop',...shop,guide===2?0:2,'보부상 길수');
-  if(guide===2)town.stall.name='물산을 파는 순덕';
+  const keeper=shopkeeper(stop);
+  town.stall=add(s,'shop',...shop,keeper.art,keeper.name,keeper);
   town.guard=add(s,'guardian',-2.3,17.17,null,'천하대장군');
   add(s,'guardian',2.3,17.17,null,'지하여장군');
   town.seat=add(s,'seat',...bench,null,'찻상이 놓인 평상');
@@ -197,6 +200,7 @@ export function createStop(painting,stop=capital) {
   };
   point(town.guide,'길동무',0);
   point(town.stall,'장터 상인',town.stall.x<0?PI/2:-PI/2);
+  town.market=town.places.at(-1);
   point(town.guard,'장승 한 쌍',PI);
   point(town.seat,'찻상',town.seat.x<0?PI/2:-PI/2);
   point(town.route,town.route.water?'나룻배':'고갯길',town.route.water?0:PI);
