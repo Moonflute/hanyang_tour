@@ -1407,7 +1407,256 @@ const hands = [
   ]
 ];
 
-function dyes(i, variant) {
+// Tools share the same pivots and bones as the worker's fingers. Where
+// one object is held by both hands both arms follow the same movement.
+const wet = [
+  [-0.245, 1.041, 0.448],
+  [0.245, 1.041, 0.448]
+];
+const working = [
+  [-0.167, 1.064, 0.404],
+  [0.167, 1.014, 0.418]
+];
+const striking = [
+  [-0.197, 1.138, 0.417],
+  [0.076, 1.074, 0.425]
+];
+const flowing = [
+  [-0.399, 1.207, 0.226],
+  [0.399, 1.207, 0.226]
+];
+function reach(job, i) {
+  if (!job) return hands[i];
+  if (job === 'bongsan' || job === 'sandae') return flowing;
+  return ['paper', 'grain', 'salt', 'tea'].includes(job)
+    ? wet
+    : ['stone', 'mask', 'bamboo', 'raft', 'inkstone'].includes(job)
+      ? striking
+      : working;
+}
+function masque(b, role, variant, far) {
+  const bongsan = role === 'bongsan';
+  const bright = variant ? ivoryMask : bongsan ? 'ad3520' : 'c6552e';
+  b.joint = 1;
+  b.cloth(
+    [
+      [1.329, 0.022, 0.024, 0, 0.127, 0.73],
+      [1.353, 0.115, 0.051, 0, 0.114],
+      [1.473, 0.162, 0.097, 0, 0.089],
+      [1.577, 0.156, 0.107, 0, 0.089],
+      [1.667, 0.133, 0.107, 0, 0.066],
+      [1.712, 0.047, 0.047, 0, 0.069]
+    ],
+    bright,
+    far ? 8 : 14
+  );
+  b.bead(0, 1.474, 0.21, 0.056, 0.086, 0.069, variant ? 'edad80' : red, 8);
+  for (const q of sides) {
+    b.bead(0.103 * q, 1.462, 0.172, 0.043, 0.049, 0.028, variant ? red : gold, 5);
+    b.stroke(
+      [
+        [q * 0.037, 1.539, 0.202],
+        [q * 0.086, 1.559, 0.191],
+        [q * 0.13, 1.542, 0.149]
+      ],
+      0.018,
+      ink,
+      0.006
+    );
+    b.stroke(
+      [
+        [0, 1.402, 0.202],
+        [q * 0.041, 1.409, 0.195],
+        [q * 0.098, 1.432, 0.171]
+      ],
+      0.016,
+      ink,
+      0.006
+    );
+    if (!far) {
+      b.stroke(
+        [
+          [q * 0.02, 1.584, 0.205],
+          [q * 0.075, 1.621, 0.186],
+          [q * 0.12, 1.608, 0.146]
+        ],
+        0.014,
+        ink,
+        0.005
+      );
+      b.stroke(
+        [
+          [q * 0.029, 1.628, 0.179],
+          [q * 0.09, 1.65, 0.167],
+          [q * 0.111, 1.643, 0.139]
+        ],
+        0.009,
+        variant ? red : white,
+        0.003
+      );
+      b.bead(q * 0.075, 1.525, 0.191, 0.026, 0.008, 0.011, white, 5);
+      b.bead(q * 0.122, 1.598, 0.141, 0.019, 0.02, 0.014, white, 5);
+    }
+  }
+  b.cloth(
+    [
+      [1.591, 0.132, 0.113, 0, -0.031],
+      [1.693, 0.162, 0.143, 0, -0.022],
+      [1.725, 0.144, 0.127],
+      [1.744, 0.14, 0.115, 0, 0, 1, bongsan ? gold : red],
+      [1.781, 0.089, 0.09],
+      [1.813, 0, 0]
+    ],
+    ink,
+    8
+  );
+  for (const q of sides) {
+    b.joint = q < 0 ? 2 : 3;
+    let p = [q * 0.411, 1.223, 0.249],
+      prev = [p[0], p[1] - 0.084, p[2]];
+    for (let j = 1; j <= 6; j++) {
+      const t = j / 6;
+      const next = [
+        q * (0.416 + 0.318 * t),
+        1.217 - (bongsan ? 0.621 : 0.361) * t * t,
+        0.26 + 0.105 * t + 0.033 * sin(t * 7)
+      ];
+      const fold = [next[0] + q * (0.016 + 0.081 * t), next[1] - 0.124 + 0.072 * t, next[2] + 0.058];
+      b.quad(p, next, fold, prev, tint(white, 1 + 0.092 * sin(j * 1.76)), 'weave');
+      p = next;
+      prev = fold;
+    }
+  }
+}
+const ivoryMask = 'f4d6a3';
+
+function tools(b, job, l, r, variant, far = false) {
+  const [x, y, z] = l;
+  if (job === 'bongsan' || job === 'sandae') return masque(b, job, variant, far);
+  b.joint = 2;
+  if (['stone', 'mask', 'inkstone'].includes(job)) {
+    b.stick([x - 0.07, y + 0.011, z - 0.069], [x + 0.127, y - 0.04, z + 0.137], 0.024, log, 0.021, 7);
+    b.box(
+      x + 0.127,
+      y - 0.057,
+      z + 0.137,
+      0.089,
+      0.196,
+      0.104,
+      job === 'stone' ? '45403e' : 'a57143',
+      'timber'
+    );
+    b.joint = 3;
+    b.stick(
+      [r[0] - 0.028, r[1] + 0.083, r[2] + 0.018],
+      [r[0] - 0.011, r[1] - 0.139, r[2] + 0.067],
+      0.018,
+      ink,
+      0.014,
+      6
+    );
+  } else if (['fan', 'round', 'paint', 'ledger', 'lacquer', 'shell', 'stars'].includes(job)) {
+    b.stick([x - 0.066, y + 0.237, z - 0.012], [x + 0.025, y - 0.104, z + 0.059], 0.013, gold, 0.011, 5);
+    b.stick([x + 0.025, y - 0.104, z + 0.059], [x + 0.049, y - 0.179, z + 0.066], 0.023, ink, 0.003, 7);
+    if (!far) b.stick([x - 0.082, y + 0.201, z - 0.004], [x - 0.086, y + 0.259, z - 0.014], 0.017, ink);
+  } else if (job === 'paper' || job === 'grain' || job === 'salt' || job === 'tea') {
+    const strainer = job === 'paper';
+    const w = strainer ? 0.344 : 0.277,
+      h = y - 0.012;
+    for (const q of sides) {
+      b.box(q * w, h, z + 0.169, 0.047, 0.046, 0.512, log, 'timber');
+      b.box(0, h, z + 0.168 + q * 0.229, w * 2, 0.038, 0.038, log);
+    }
+    b.box(
+      0,
+      h - 0.008,
+      z + 0.159,
+      w * 2 - 0.023,
+      0.019,
+      0.433,
+      strainer ? white : job === 'tea' ? '788740' : 'cfa954',
+      strainer ? 'paper' : 'weave'
+    );
+    if (strainer && !far)
+      for (let j = -7; j <= 7; j++) b.box(j * 0.042, h + 0.004, z + 0.164, 0.004, 0.005, 0.427, 'ceb087');
+  } else if (job === 'loom' || job === 'hemp' || job === 'silk') {
+    b.stick([x - 0.164, y, z + 0.011], [x + 0.107, y, z + 0.034], 0.029, log, 0.014, 7);
+    b.turn(
+      x + 0.042,
+      y - 0.033,
+      z + 0.032,
+      [
+        [0.048, 0],
+        [0.047, 0.066]
+      ],
+      white,
+      'weave',
+      7
+    );
+  } else if (job === 'type' || job === 'print') {
+    b.box(x, y - 0.056, z + 0.03, 0.111, 0.069, 0.221, '8a5128', 'timber');
+    b.box(x, y - 0.096, z + 0.04, 0.128, 0.028, 0.233, job === 'print' ? 'dfc89b' : ink);
+  } else if (job === 'pot' || job === 'cap' || job === 'sachet') {
+    b.bead(
+      x + 0.058,
+      y + 0.014,
+      z + 0.045,
+      0.073,
+      0.063,
+      0.069,
+      job === 'pot' ? 'b87a58' : job === 'sachet' ? red : '6c4e39',
+      6
+    );
+  } else if (job === 'net' || job === 'kelp' || job === 'fish') {
+    b.stick([x - 0.056, y - 0.132, z + 0.013], [x + 0.08, y + 0.166, z + 0.042], 0.016, log, 0.009, 6);
+    b.stroke([[x, y, z], [0, y - 0.17, z + 0.032], r], 0.008, job === 'kelp' ? jade : gold, 0.007, 3);
+  } else if (['citrus', 'honeycake', 'chestnut', 'garlic', 'clam'].includes(job)) {
+    const orange = job === 'citrus';
+    b.bead(
+      x + 0.048,
+      y + 0.046,
+      z + 0.03,
+      0.063,
+      0.061,
+      0.059,
+      orange ? 'fd8c16' : job === 'garlic' ? white : 'ae6c36',
+      7
+    );
+    if (orange)
+      b.tri(
+        [x + 0.049, y + 0.092, z],
+        [x + 0.063, y + 0.11, z + 0.071],
+        [x + 0.137, y + 0.139, z + 0.048],
+        jade
+      );
+  } else {
+    b.stick(
+      [x - 0.156, y + 0.028, z + 0.043],
+      [x + 0.229, y - 0.018, z + 0.038],
+      0.024,
+      job === 'herbs' ? jade : gold,
+      0.013,
+      6
+    );
+    b.joint = 3;
+    b.stick(
+      [r[0] - 0.079, r[1] - 0.046, r[2] + 0.048],
+      [r[0] + 0.093, r[1] + 0.094, r[2]],
+      0.025,
+      log,
+      0.013,
+      7
+    );
+  }
+}
+
+function dyes(i, variant, job) {
+  if (job === 'bongsan' || job === 'sandae')
+    return variant
+      ? ['e8dcb9', 'ddd0ad', '665449']
+      : job === 'bongsan'
+        ? [red, white, jade]
+        : ['49737d', 'd6a660', red];
   let [body, lower, ribbon] = fabric[i];
 
   if (variant && i < 16 && i !== 8) {
@@ -1418,7 +1667,7 @@ function dyes(i, variant) {
   return [body, lower, ribbon];
 }
 
-export function costume(i, variant = 0) {
+export function costume(i, variant = 0, job) {
   const b = new Tailor();
   if (i === 20) tiger(b);
   else {
@@ -1426,19 +1675,20 @@ export function costume(i, variant = 0) {
       lady = [0, 3, 6, 9, 13, 15, 19, 21].includes(i);
     const elder = [5, 17, 21].includes(i);
     const skin = skinColors[i];
-    const [body, lower, ribbon] = dyes(i, variant);
+    const [body, lower, ribbon] = dyes(i, variant, job);
     tailoring(b, i, body, lower, ribbon, skin, lady, goblin);
     head(b, i, skin, lady, i >= 16, elder, goblin);
-    const [l, r] = hands[i];
+    const [l, r] = reach(job, i);
     arm(b, i, -1, body, ribbon, skin, l);
     arm(b, i, 1, body, ribbon, skin, r);
-    belonging(b, i, l, r);
+    if (job) tools(b, job, l, r, variant);
+    else belonging(b, i, l, r);
   }
   return b.finish();
 }
 // At village scale the eyes, buttons, rice grains and folds are narrower
 // than one pixel. A second tailored shape uses the identical pivot palette.
-export function distantCostume(i, variant = 0) {
+export function distantCostume(i, variant = 0, job) {
   const b = new Tailor();
   if (i === 20) {
     b.bead(0, 0.55, 0.04, 0.429, 0.59, 0.343, 'c38232');
@@ -1451,7 +1701,7 @@ export function distantCostume(i, variant = 0) {
     }
     return b.finish();
   }
-  const [coat, pants, band] = dyes(i, variant);
+  const [coat, pants, band] = dyes(i, variant, job);
   const lady = [0, 3, 6, 9, 15, 19, 21].includes(i);
   const long = [1, 5, 8, 10, 12, 14, 17, 18, 22].includes(i);
   const skin = skinColors[i];
@@ -1488,7 +1738,7 @@ export function distantCostume(i, variant = 0) {
     if (!lady) b.stick([d * 0.104, 0.43, 0], [d * 0.103, 0.084, 0], 0.111, pants, 0.053, 6);
     b.bead(d * 0.1, 0.071, 0.047, 0.073, 0.079, 0.135, ink, 5);
     b.joint = d < 0 ? 2 : 3;
-    const hand = hands[i][d < 0 ? 0 : 1];
+    const hand = reach(job, i)[d < 0 ? 0 : 1];
     b.stick([d * 0.195, 1.312, 0], [d * 0.265, 1.046, 0.037], 0.105, coat, 0.121, 6);
     b.stick([d * 0.265, 1.046, 0.037], hand, 0.126, coat, 0.08, 6);
     b.bead(...hand, 0.065, 0.054, 0.068, skin, 5);
@@ -1521,6 +1771,10 @@ export function distantCostume(i, variant = 0) {
       10
     );
   } else if (i !== 10) b.bead(0, 1.634, -0.044, 0.098, 0.094, 0.121, hair, 6);
+  if (job) {
+    tools(b, job, ...reach(job, i), variant, true);
+    return b.finish();
+  }
   if (i === 2) b.box(0, 1.355, -0.344, 0.427, 0.582, 0.386, 'af7746');
   if (i === 8) {
     b.joint = leftArm;

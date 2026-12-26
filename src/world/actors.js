@@ -41,6 +41,86 @@ const scales = [
 const rotation = new THREE.Euler(),
   delta = new THREE.Matrix4();
 
+function dance(turn, t, role, partner, glance) {
+  // Knees, shoulders and turning head answer one another. The loose white
+  // cuffs sweep outwards, and a single foot takes the weight at a time.
+  const stamp = (role === 'bongsan' ? 3.08 : 2.47) * t + (partner ? PI : 0.12);
+  const rock = sin(stamp * 0.5);
+  turn(0, 0.128 + 0.121 * cos(stamp), rock * 0.31, rock * 0.132);
+  turn(1, 0.113 * sin(stamp - 0.7), 0.373 * cos(stamp * 0.5) + glance * 0.43, -rock * 0.167);
+  for (const q of [-1, 1]) {
+    const k = q < 0 ? 4 : 5;
+    const lift = Math.max(0, q * rock);
+    const arm = sin(stamp + q * 1.18);
+    turn(k, -0.344 * lift - 0.048, 0.12 * q, -0.061 * q, k);
+    turn(k + 2, 0.45 * lift + 0.053, 0, 0, k);
+    turn(
+      q < 0 ? 2 : 3,
+      -0.451 + arm * 0.857,
+      q * (0.474 + 0.356 * rock),
+      q * (0.737 + 0.329 * cos(stamp * 0.5 + q * 0.65))
+    );
+  }
+  turn(8);
+  turn(9, 0.055, 0.161 * rock, 0);
+  turn(10);
+}
+
+function workingPose(turn, f, t, speed, look, pitch) {
+  const { actor } = f,
+    { job } = actor;
+  const dx = actor.x - f.home.x,
+    dz = actor.z - f.home.z;
+  const atEnd = f.end && Math.hypot(f.end.x - actor.x, f.end.z - actor.z) < 0.09;
+  const duty = atEnd ? f.end.heading : actor.heading;
+  const bend = 1 - speed;
+  const stationed = atEnd || Math.hypot(dx, dz) < 0.09;
+  const active = stationed ? bend * Math.max(0, cos(duty - f.yaw)) ** 5 : 0;
+  const w = active * (atEnd ? 0.47 : 1);
+  const beat = sin(t * 2.93),
+    wave = sin(t * 1.44),
+    slow = sin(t * 0.785);
+  const tap = job === 'stone' || job === 'inkstone' || job === 'mask';
+  const water = job === 'paper' || job === 'grain' || job === 'salt' || job === 'tea';
+  const painting = ['paint', 'fan', 'round', 'ledger', 'stars', 'shell', 'lacquer'].includes(job);
+  const loom = job === 'loom' || job === 'hemp' || job === 'silk';
+  const dip = tap ? 0.5 + 0.5 * beat : water ? 0.5 + 0.5 * wave : 0.5 + 0.5 * slow;
+  const gait = cos(f.gait) * speed;
+  const focus = look ? Math.max(0.15, 1 - Math.abs(look)) : 1;
+  const bow = (actor.art === 4 ? 0.025 + 0.041 * dip : 0.124 + (water ? 0.14 : 0.084) * dip) * w;
+  turn(0, bow + 0.024, wave * (water ? 0.124 : 0.043) * w + gait * 0.082, slow * 0.024);
+  turn(1, pitch + (actor.art === 4 ? 0.042 : 0.21) * w * focus, look * 0.76 + slow * 0.124, beat * 0.037);
+  const right = 0.108 * gait + 0.023 * slow;
+  const left = -0.102 * gait + 0.021 * wave;
+  if (water) {
+    const tilt = (-0.182 + 0.478 * dip) * w + 0.05 * slow;
+    turn(2, tilt);
+    turn(3, tilt);
+  } else if (tap) {
+    turn(2, left + (-0.81 + 0.935 * dip) * w, 0.271 * w, 0);
+    turn(3, right + 0.042 * w, -0.067 * w, 0);
+  } else if (painting) {
+    turn(2, left + (0.064 * wave - 0.081) * w, (0.28 + 0.327 * sin(1.79 * t)) * w, beat * 0.057);
+    turn(3, right + 0.083 * w, -0.141 * w, 0);
+  } else if (loom) {
+    turn(2, left + (0.085 + 0.131 * beat) * w, (0.308 + 0.499 * wave) * w, -0.041);
+    turn(3, right + 0.036 * w, -0.122 * w, -0.123 * beat);
+  } else if (job === 'type' || job === 'print') {
+    turn(2, left + (0.045 + 0.074 * wave) * w, (0.265 + 0.319 * beat) * w, 0);
+    turn(3, right + 0.083 * w, -0.167 * w, 0);
+  } else if (job === 'pot') {
+    turn(2, left + (0.099 + 0.116 * wave) * w, 0.096 * w, 0.079 * beat);
+    turn(3, right + (0.037 + 0.137 * wave) * w, -0.129 * w, 0);
+  } else if (['fish', 'net', 'kelp', 'light'].includes(job)) {
+    turn(2, left + (-0.56 + 0.416 * beat) * w, 0.121 * wave * w, 0);
+    turn(3, right - 0.309 * w, -0.162 * w, 0.199 * beat);
+  } else {
+    turn(2, left + (-0.211 + 0.29 * beat) * w, (0.15 + 0.18 * wave) * w, 0);
+    turn(3, right + (-0.168 - 0.191 * wave) * w, -0.131 * w, 0);
+  }
+  turn(8);
+}
+
 function pose(f, gait, time, speed, look, pitch, near) {
   const { bones, actor } = f,
     i = actor.art;
@@ -56,49 +136,55 @@ function pose(f, gait, time, speed, look, pitch, near) {
   const gesture = sin(time * (i === 7 ? 3.63 : i === 9 ? 3.23 : 1.38));
   const work = relaxed * (near ? 0.6 : 1);
   const walk = cos(gait) * speed;
-  const bends = i === 7 || i === 15 || i === 11;
-  turn(
-    0,
-    0.015 + 0.011 * breath + (bends ? 0.074 * (1 - gesture) * work : 0),
-    walk * 0.067 + sin(0.513 * time) * 0.027,
-    0.016 * walk
-  );
-  turn(
-    1,
-    pitch + 0.031 * breath + (bends ? 0.12 * work : 0),
-    look * 0.84 + 0.093 * endedLook(time, look),
-    0.036 * sin(0.796 * time)
-  );
-  const fan = [1, 3, 18].includes(i);
-  const p = sin(time * 2.713 + 0.23);
+  if (actor.job === 'bongsan' || actor.job === 'sandae')
+    return dance(turn, time, actor.job, actor.variant, look);
   const lift = sin(time * 1.12);
-  const basket = [0, 5, 6, 10, 13, 15, 19].includes(i);
-  const swaying = [2, 8, 17].includes(i);
-  const raised = fan
-    ? (0.19 * p - 0.066) * work
-    : i === 21 || i === 22
-      ? 0.104 * lift
-      : i === 12
-        ? 0.184 * walk
-        : i === 8
-          ? 0.011
-          : walk * 0.071;
-  turn(3, basket ? 0.057 * lift : raised, fan ? 0.092 * p * work : 0, basket ? 0 : 0.023 * lift);
-  turn(8, basket ? 0.057 * lift : 0, 0, i === 20 ? 0.037 * lift : 0);
-  const pounding = i === 7 || i === 16 || i === 23;
-  const write = i === 14 || i === 9;
-  turn(
-    2,
-    basket
-      ? 0.057 * lift
-      : pounding
-        ? (0.097 + gesture * 0.61) * work
-        : write
-          ? 0.084 * gesture * work
-          : -0.11 * walk,
-    write ? -0.277 * gesture * work : i === 4 ? 0.088 * lift : 0,
-    swaying ? 0 : write ? -0.126 * gesture * work : -0.018 * lift
-  );
+  if (actor.job) workingPose(turn, f, time, speed, look, pitch);
+  else {
+    const bends = i === 7 || i === 15 || i === 11;
+    turn(
+      0,
+      0.015 + 0.011 * breath + (bends ? 0.074 * (1 - gesture) * work : 0),
+      walk * 0.067 + sin(0.513 * time) * 0.027,
+      0.016 * walk
+    );
+    turn(
+      1,
+      pitch + 0.031 * breath + (bends ? 0.12 * work : 0),
+      look * 0.84 + 0.093 * endedLook(time, look),
+      0.036 * sin(0.796 * time)
+    );
+    const fan = [1, 3, 18].includes(i);
+    const p = sin(time * 2.713 + 0.23);
+
+    const basket = [0, 5, 6, 10, 13, 15, 19].includes(i);
+    const swaying = [2, 8, 17].includes(i);
+    const raised = fan
+      ? (0.19 * p - 0.066) * work
+      : i === 21 || i === 22
+        ? 0.104 * lift
+        : i === 12
+          ? 0.184 * walk
+          : i === 8
+            ? 0.011
+            : walk * 0.071;
+    turn(3, basket ? 0.057 * lift : raised, fan ? 0.092 * p * work : 0, basket ? 0 : 0.023 * lift);
+    turn(8, basket ? 0.057 * lift : 0, 0, i === 20 ? 0.037 * lift : 0);
+    const pounding = i === 7 || i === 16 || i === 23;
+    const write = i === 14 || i === 9;
+    turn(
+      2,
+      basket
+        ? 0.057 * lift
+        : pounding
+          ? (0.097 + gesture * 0.61) * work
+          : write
+            ? 0.084 * gesture * work
+            : -0.11 * walk,
+      write ? -0.277 * gesture * work : i === 4 ? 0.088 * lift : 0,
+      swaying ? 0 : write ? -0.126 * gesture * work : -0.018 * lift
+    );
+  }
   for (const d of [-1, 1]) {
     const k = d === -1 ? 4 : 5;
     const knee = Math.max(0, d * sin(gait)) * speed;
@@ -120,8 +206,11 @@ export function drawActor(s, actor) {
   if (painting.survey) return;
   const index = town.figures.length;
   // Only the distant outfit is made eagerly. The detailed one is fitted on approach.
-  const mesh = new THREE.Mesh(distantCostume(art, actor.variant), painting.figment?.[+night] ?? painting.ink);
-  mesh.position.set(x, town.elevation({ x, z }) + 0.007, z);
+  const mesh = new THREE.Mesh(
+    distantCostume(art, actor.variant, actor.job),
+    painting.figment?.[+night] ?? painting.ink
+  );
+  mesh.position.set(x, town.elevation({ x, z }) + (actor.platform ?? 0) + 0.007, z);
   mesh.scale.setScalar(scales[art] * (actor.scale ?? 1));
   mesh.userData = { night, actor: art };
   const phase = (index * 6.854 + town.stop.number * 0.471) % TAU;
@@ -163,19 +252,21 @@ export function drawActor(s, actor) {
 // Give each passer-by a small beat along a real, unobstructed street. Keep
 // map hosts and sellers at the places where their services are signposted.
 function canWalk(town, start, end) {
-  const n = Math.ceil(Math.hypot(end.x-start.x,end.z-start.z)/.18);
-  if(n===0)return false;
-  for(let j=0;j<=n;j++){
-    const t=j/n,x=start.x+(end.x-start.x)*t,z=start.z+(end.z-start.z)*t;
-    if(!clearAt(town,x,z,.352))return false;
+  const n = Math.ceil(Math.hypot(end.x - start.x, end.z - start.z) / 0.18);
+  if (n === 0) return false;
+  for (let j = 0; j <= n; j++) {
+    const t = j / n,
+      x = start.x + (end.x - start.x) * t,
+      z = start.z + (end.z - start.z) * t;
+    if (!clearAt(town, x, z, 0.352)) return false;
   }
   return true;
 }
 function errand(town, f) {
   const { home, actor, phase } = f;
-  if (actor.kind !== 'neighbour') return null;
+  if (actor.platform || actor.kind !== 'neighbour') return null;
   const { x, z } = home;
-  if(actor.beat && canWalk(town,home,actor.beat)) return actor.beat;
+  if (actor.beat && canWalk(town, home, actor.beat)) return actor.beat;
   const radius = [7, 8, 9, 5, 5, 5, 6, 3, 12, 4, 9, 7, 5, 4, 6, 4][actor.art];
   let end = null,
     score = -1;
@@ -189,7 +280,8 @@ function errand(town, f) {
         v = z + sz * d;
       if (
         !clearAt(town, u, v, 0.393) ||
-        (town.water && u<(town.shoreX??Infinity) &&
+        (town.water &&
+          u < (town.shoreX ?? Infinity) &&
           v > town.water[0] &&
           v < town.water[1] &&
           !town.crossings.some(([a, c, b, e]) => u > a + 0.33 && u < b - 0.33 && v > c && v < e))
@@ -206,16 +298,16 @@ function errand(town, f) {
   return end;
 }
 
-export function beginDay(town, painting, eye=town.start) {
+export function beginDay(town, painting, eye = town.start) {
   const b = new InkBatch();
   for (const f of town.figures) {
     f.end = errand(town, f);
     if (f.end) {
       f.yaw = f.mesh.rotation.y = Math.atan2(f.end.x - f.home.x, f.end.z - f.home.z);
       f.wait = f.actor.art === 7 ? 3.7 : f.phase * 0.77;
-      if(f.actor.beat===f.end && f.actor.heading!=null){
-        f.wait=1.18+f.phase*.71;
-        f.yaw=f.mesh.rotation.y=f.actor.heading;
+      if (f.actor.beat === f.end && f.actor.heading != null) {
+        f.wait = (f.actor.job ? 9.23 : 1.18) + f.phase * 0.71;
+        f.yaw = f.mesh.rotation.y = f.actor.heading;
       }
     }
     if (f.actor.night) continue;
@@ -256,11 +348,11 @@ function step(town, f, dt, player, distance) {
   const remaining = Math.hypot(dx, dz);
   let advance = 0;
   f.wait = Math.max(0, f.wait - dt);
-  if(f.wait>0 && end===actor.beat) {
+  if (f.wait > 0 && end === actor.beat) {
     const heading = f.target ? end.heading : actor.heading;
-    if(heading!=null)f.yaw+=clamp(diff(heading-f.yaw),dt*1.726);
+    if (heading != null) f.yaw += clamp(diff(heading - f.yaw), dt * 1.726);
   }
-  if (distance >= 1.52 && f.wait <= 0) {
+  if (distance >= (actor.job ? 1.87 : 1.52) && f.wait <= 0) {
     const angle = diff(Math.atan2(dx, dz) - f.yaw);
     f.yaw += clamp(angle, dt * 2.18);
     if (Math.abs(angle) < 0.65 && remaining > 0.025) {
@@ -289,7 +381,9 @@ function step(town, f, dt, player, distance) {
       }
     } else if (remaining <= 0.025) {
       f.target ^= 1;
-      f.wait = (1.88 + 0.41 * f.phase) * (actor.art === 7 || actor.art === 14 ? 1.57 : 1);
+      f.wait = actor.job
+        ? (f.target ? 4.22 : 11.21) + 0.49 * f.phase
+        : (1.88 + 0.41 * f.phase) * (actor.art === 7 || actor.art === 14 ? 1.57 : 1);
     }
   }
   f.walk += ((advance > 0 ? 1 : 0) - f.walk) * (1 - Math.exp(-9 * dt));
@@ -309,7 +403,7 @@ export function residents(town, player, state, dt, force = false) {
     const distance = Math.hypot(dx, dz);
     const close = distance < (mesh.geometry === f.far ? 7.75 : 9.35);
     if (close && mesh.geometry === f.far) {
-      f.detail = costume(a.art, a.variant);
+      f.detail = costume(a.art, a.variant, a.job);
       f.detail.computeBoundingBox();
       mesh.geometry = f.detail;
     } else if (!close && f.detail) {
@@ -332,7 +426,7 @@ export function residents(town, player, state, dt, force = false) {
     if ((!visible && !force) || (!force && lapse < (distance < 5 ? 1 / 31 : distance < 13 ? 0.065 : 0.146)))
       continue;
     const working = f.walk < 0.04;
-    const near = distance < (f.end ? 1.69 : a.kind === 'guide' ? 5.7 : 3.84);
+    const near = distance < (a.job ? 2.285 : f.end ? 1.69 : a.kind === 'guide' ? 5.7 : 3.84);
     const face = diff(Math.atan2(dx, dz) - f.yaw);
     // A visitor can circle someone and get a genuine rear and profile view.
     // Only the face follows a nearby traveller, within a human neck's range.
@@ -342,6 +436,7 @@ export function residents(town, player, state, dt, force = false) {
     mesh.rotation.y = f.yaw + (working ? 0.053 * sin(0.81 * t) : 0);
     mesh.position.y =
       town.elevation(a) +
+      (a.platform ?? 0) +
       0.007 +
       0.034 * f.walk * sin(f.gait) ** 2 +
       (a.night ? 0.02 * (1 + sin(1.72 * t)) : 0);

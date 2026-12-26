@@ -77,3 +77,81 @@ test('streets are busy, anchored hosts work in place, walkers respect walls, lig
   }
   console.log('Walkers observed in seven settlements', walkers);
 });
+test('38 workshops run a complete work cycle and two troupes perform on raised stages', () => {
+  const world = Object.assign(Object.create(Painting.prototype), {
+    scene: new THREE.Scene(),
+    ink: new THREE.ShaderMaterial({ uniforms: { lights: { value: null } }, side: THREE.DoubleSide }),
+    shade: new THREE.ShaderMaterial(),
+    lamps: []
+  });
+  const stories = new Set();
+  let live = 0,
+    crafts = 0;
+  for (const stop of byId.values()) {
+    const town = createStop(world, stop);
+    world.prepare(town);
+    const actor = town.worker;
+    assert.ok(actor?.job, stop.id);
+    const f = town.figures.find((x) => x.actor === actor);
+    assert.ok(actor.lines.length === 4 && actor.lines[2].length > 42, stop.id);
+    stories.add(actor.lines[0]);
+    const player = town.workplace.arrival;
+    const stage = actor.platform;
+    const sight = new THREE.Vector3(player.x, 1.605 + town.elevation(player), player.z);
+    const face = new THREE.Vector3(f.home.x, 1.527 * f.mesh.scale.y + f.mesh.position.y, f.home.z);
+    const ray = new THREE.Raycaster(
+      sight,
+      face.clone().sub(sight).normalize(),
+      0.004,
+      sight.distanceTo(face) - 0.245
+    );
+    const props = world.scene.children.filter(
+      (m) =>
+        m.material === world.ink &&
+        m.userData.actor == null &&
+        m.geometry.boundingBox.distanceToPoint(sight) < 4.3
+    );
+    world.scene.updateMatrixWorld();
+    assert.equal(ray.intersectObjects(props, false).length, 0, stop.id + ' view of face');
+    const hands = f.bones[2].clone();
+    if (stage) {
+      assert.equal(town.figures.filter((q) => q.actor.platform).length, 3);
+      assert.equal(f.end, null);
+      live++;
+    } else {
+      assert.equal(f.end, actor.beat, stop.id);
+      crafts++;
+    }
+    let reached = false,
+      returned = false;
+    // A virtual visitor standing across the workbench should be able to see
+    // the worker finish a piece, take it to the side and return on foot.
+    for (let frame = 1; frame <= 245; frame++) {
+      const dt = 0.132;
+      residents(town, player, { night: 0, time: dt * frame }, dt);
+      assert.ok(
+        f.bones.every((b) => b.elements.every(Number.isFinite)),
+        stop.id
+      );
+      if (frame === 1) {
+        assert.ok(f.detail && f.far);
+        for (const g of [f.detail, f.far]) {
+          assert.ok(g.attributes.position.array.every(Number.isFinite), stop.id);
+          assert.equal(g.attributes.joint.count, g.attributes.position.count);
+          assert.ok(g.attributes.joint.array.every((i) => i < pivots.length));
+        }
+      }
+      if (stage) {
+        assert.ok(Math.abs(f.mesh.position.y - 0.427) < 0.005);
+        continue;
+      }
+      assert.ok(clearAt(town, actor.x, actor.z, 0.29), stop.id);
+      if (Math.hypot(f.end.x - actor.x, f.end.z - actor.z) < 0.085) reached = true;
+      if (reached && Math.hypot(f.home.x - actor.x, f.home.z - actor.z) < 0.085) returned = true;
+    }
+    assert.ok(!f.bones[2].equals(hands), stop.id);
+    if (!stage) assert.ok(reached && returned, stop.id);
+    world.clear();
+  }
+  assert.deepEqual([crafts, live, stories.size], [38, 2, 40]);
+});

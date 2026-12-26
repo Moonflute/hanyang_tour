@@ -1,3 +1,4 @@
+import { handwork } from './world/handwork.js';
 import { palaceNotes } from './world/palace.js';
 import { approach, explanations } from './world/visits.js';
 import { byId, provinces } from './world/gazetteer.js';
@@ -50,7 +51,7 @@ export function pick(town, player, night, width, height, tap = null) {
     if (distance > range + (tap ? 3.5 : 0)) continue;
     const ahead = dx * sy - dz * cy;
     if (ahead < 0.05) continue;
-    const ground=town.elevation(a);
+    const ground=town.elevation(a)+(a.platform??0);
     if(Math.abs(eye-ground-1.605)>1.82)continue;
     const up =
       ground +
@@ -75,7 +76,9 @@ export function pick(town, player, night, width, height, tap = null) {
     // Ignore the actor's feet and low furniture. Don't talk through houses.
     let obstructed = false;
     if (distance > 1)
-      for (const [l, t, r, b] of town.blocks) {
+      for (const block of town.blocks) {
+        if(town.lowFixtures?.includes(block))continue;
+        const [l,t,r,b]=block;
         if (r - l < 1.5 || b - t < 1.5 || (a.x >= l && a.x <= r && a.z >= t && a.z <= b)) continue;
         const x1 = (l - x) / (dx || 0.00001),
           x2 = (r - x) / (dx || 0.00001);
@@ -152,7 +155,7 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
       actor.name,
       (message
         ? ''
-        : quotation('어서 오세요. ' + s.name + '에서 가져온 ' + s.item + ', 품에 담아 가시겠소?')) +
+        : quotation('어서 오세요. 이 고을 물산인 ' + s.item + ', 품에 담아 가시겠소?')) +
         money() +
         `<div aria-live="polite" class="receipt">${message}</div>` +
         `<div class="trade-row"><div>${s.item}${meta('봇짐에 ' + record.quantity(s.id) + '개')}</div>
@@ -164,7 +167,7 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
           '산 곳에서는 같은 값에, 같은 도의 다른 고을에서는 한 냥, 다른 도에서는 세 냥을 더 쳐 줍니다. 물산과 값은 유람을 위해 정했습니다.'
         ) +
         group(action('note.money', '엽전 이야기'), action('note.stall', '시전과 장시')),
-      actor.art,
+      actor.job?null:actor.art,
       !!message
     );
   }
@@ -190,6 +193,7 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
           ...(town.bay?[action('walk.haven','물가에서 보기','vermilion'),action('note.'+town.bay.code,town.bay.name)]:[]),
           ...(town.gallery?[action('walk.gallery',town.galleryPlan.name+' 오르기','vermilion'),action('note.view-'+s.id,town.galleryPlan.name+' 해설')]:[]),
           ...(town.special?[action('walk.special',town.special.name+' 찾아가기','vermilion'),action('note.court-'+s.id,town.special.name+' 해설')]:[]),
+          action('walk.workplace', town.workplace.name, 'vermilion'),
           action('region', '고을 해설'),
           action('walk.guide', '길동무 만나기'),
           action('walk.seat', '찻상 찾기'),
@@ -238,12 +242,17 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
   function journal() {
     reading = 'book';
     const seen = record.visited.slice().reverse();
+    const people = record.entries.filter(id=>id.startsWith('worker:')&&byId.has(id.slice(7))).reverse();
     const rows = record.entries.filter((id) => Object.hasOwn(explanations, id)).reverse();
     const tales = record.entries.filter((id) => id.startsWith('tale') && moonTales[Number(id.slice(4)) - 16]);
     draw(
       '나의 길동무',
       '견문록',
       group(action('bag', '봇짐으로 돌아가기')) +
+        (people.length ? '<h3>다시 듣는 일터 이야기</h3>' + group(...people.map(key=>{
+          const id=key.slice(7);
+          return action('again.'+id,byId.get(id).name+' · '+handwork[id][0].split(' ').at(-1));
+        })): '') +
         '<h3>걸어 본 고을</h3>' +
         meta('지명을 눌러 해설을 읽거나 다시 찾아갑니다.') +
         seen
@@ -331,11 +340,34 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
         )
     );
   }
+  function artisan(id,more=false,revisit=false) {
+    const s=byId.get(id);
+    if(!s)return;
+    const [name,,job,title,voice,detail,reply]=handwork[id];
+    const stage=job==='sandae'||job==='bongsan';
+    const trade=['fan','mat','ginseng','honeycake','kelp','chestnut','garlic','salt','loom','paper','bamboo','lacquer','citrus','tea','mask','shell','grain','clam','honey','round','sachet','silk','herbs','hemp','cap','pot','oil','fish'].includes(job);
+    record.remember('worker:'+id);
+    reading=revisit?'book':'neighbour';
+    draw(s.name+(stage?' 놀이마당':'의 손길')+' · 창작 대화',name,
+      quotation(more?reply:voice)+paragraph(title,detail)+
+      (revisit?quotation(reply):
+        more?meta('봇짐 속 견문록에서 이 이야기를 다시 읽을 수 있어요.'):
+        '')+
+      group(
+        ...(revisit?[action('book','견문록으로'),
+         id===town.stop.id?action('walk.workplace','다시 만나기','vermilion'):action('return.'+id,s.name+'에서 다시 만나기','vermilion')]:
+         [more?action('region','이 고을 이야기'):action('reply','한마디 더 듣기'),
+          ...(stage?[action('rhythm','장단 청하기')]:trade?[action('browse',s.item+' 값 묻기')]:[action('walk.stall','장터 둘러보기')]),
+          action('leave','인사하고 가기','vermilion')])
+      )
+    );
+  }
   function talk(target, more = false) {
     if (!target) return;
     actor = target;
     const { art, name, kind, code } = actor;
     const s = town.stop;
+    if(actor===town.worker)return artisan(s.id,more);
     reading = kind;
     if (kind === 'guide') {
       draw(
@@ -345,6 +377,7 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
           locationNote(s) +
           group(
             action('work', '하시는 일은요?'),
+            action('walk.workplace', town.workplace.name),
             action('walk.stall', '장터 가는 길'),
             action('leave', '길 떠나기', 'vermilion')
           ),
@@ -367,7 +400,7 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
             more ? action('region', '이 고을 이야기') : action('reply', '한마디 더 듣기'),
             action('leave', '인사하고 가기', 'vermilion')
           ),
-        art
+        actor.job ? null : art
       );
     } else if (kind === 'note') {
       reading = '';
@@ -491,6 +524,13 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
       );
     }
     if (choice === 'reply') talk(actor, true);
+    if (choice === 'again') artisan(id,false,true);
+    if (choice === 'browse'&&actor===town.worker)market();
+    if (choice === 'rhythm'&&actor===town.worker){
+      close();
+      audio.requestDrum();
+    }
+    if (choice === 'return'){close();travel(id,'workplace');}
     if (choice === 'work') talk({ ...actor, kind: 'neighbour' });
     if (choice === 'buy' && record.buy(s.id)) {
       audio.effect('coin');

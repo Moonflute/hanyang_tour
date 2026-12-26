@@ -89,6 +89,16 @@ export class Ambience {
     }
     return this.samples.get(name);
   }
+  requestDrum(){
+    if(this.enabled)return this.effect('drum',.82);
+    // An explicit request for this short drum phrase leaves music and
+    // ambient sound off. Reuse the sample without starting the other layers.
+    if(this.muted)return;
+    const take=this.drum??=new Audio(files.drum);
+    take.volume=this.nature*.54;
+    take.currentTime=0;
+    take.play().catch(()=>{});
+  }
   async effect(name,strength=1) {
     if(!this.enabled||this.muted||!(name in files))return;
     const ctx=this.context,start=ctx.currentTime;
@@ -190,6 +200,7 @@ export class Ambience {
   }
   pause(muted) {
     this.muted = muted;
+    if(muted)this.drum?.pause();
     if(this.context){
       if(muted)this.context.suspend().catch(()=>{});
       else if(this.enabled)this.context.resume().catch(()=>{});

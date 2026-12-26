@@ -32,6 +32,7 @@ async function init() {
   const palaceLink = () => ['palace','throne','pond','fragrance','road'].includes(location.hash.slice(1)) ? location.hash.slice(1):null;
   const districtLink=()=>{
     const [id,here]=location.hash.slice(1).split('/');
+    if(here==='work'&&byId.has(id))return {stop:byId.get(id),place:'workplace'};
     if(hasBay(id)&&here==='shore')return {stop:byId.get(id),place:'haven'};
     if(hasGallery(id)&&here==='view')return {stop:byId.get(id),place:'gallery'};
     if(hasDistrict(id)&&here==='hall')return {stop:byId.get(id),place:'special'};

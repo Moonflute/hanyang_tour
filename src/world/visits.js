@@ -1,3 +1,4 @@
+import { livelihood } from './livelihoods.js';
 import { coastNotes } from './coast.js';
 import { galleryNotes } from './galleries.js';
 import { districtNotes, welcome } from './district.js';
@@ -60,7 +61,7 @@ export function approach(town,actor,preferred=0,distance=2.77) {
 }
 function add(s,kind,x,z,art,name,more={}) {
   const {town}=s;
-  if(art!=null)[x,z]=nearby(town,x,z);
+  if(art!=null&&!more.job&&!more.platform)[x,z]=nearby(town,x,z);
   const actor={kind,x,z,art,name:name??occupations[art],...more};
   if(art!=null){
     s.frame();
@@ -201,6 +202,7 @@ export function createStop(painting,stop=capital) {
     const {x,z,code}=town.reading;
     add(s,'note',x,z,null,explanations[code][0],{code});
   }
+  livelihood(s,add);
   roadside(s);
   if(!painting.survey)beginDay(town,painting,painting.eye);
   return town;

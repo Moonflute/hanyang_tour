@@ -44,6 +44,10 @@ export const localVerses = {
 };
 
 export const occasions = {
+  hands: ['거친 손금 사이로/고운 꽃이 피었네','손끝 따라 눈길도/한 바퀴 돌아온다'],
+  sheet: ['물 위에 뜬 종이 한 장/볕에 말려 봄을 쓴다','먹 한 방울 옮겨 앉아/흰 들에 길을 내네'],
+  thread: ['한 올은 나의 길/한 올은 그대의 길','베틀 북이 오가는 사이/달빛 한 자 짰구나'],
+  dance: ['허공에 뿌린 소매/웃음 한 줌 걷어 오네','장단이 멎은 뒤에도/어깨엔 남은 가락'],
   courtyard: ['문턱 한 치 넘으니/하늘이 한 뼘 넓다','뜨락의 빈자리에/처마 끝이 먼저 앉네','옛 기둥 손에 짚고/오늘 볕을 쬐어 본다'],
   gallery: ['마루 끝에 발을 두고/마음만 물에 띄우네','기둥 사이 한 칸마다/다른 산이 들었네','물결이 처마를 쓸고/돌아가는 저녁'],
   pass: ['고개를 하나 넘으니/구름이 먼저 와 있네','소나무 그늘 한 자/짚신에 묻혀 간다','저 등성이 다 넘도록/새 한 마리 길동무'],
@@ -84,6 +88,7 @@ export function poemById(id) {
 
 export function poemPlace(id) {
   return {
+    hands:'일터',sheet:'종이 한 장',thread:'베틀 앞',dance:'탈춤판',
     gallery:'누마루', courtyard:'문 안의 뜰',
     pass:'팔도길', crossing:'나룻배',
     palace:'궁궐의 뜰', garden:'궁궐 연못',

@@ -122,9 +122,14 @@ export function paperVat(s,x,z,yaw=0){
     const u=s.rand()*2-1,v=s.rand()-.5;
     b.flat(u,.69+1e-4*j,v,.09+s.rand()*.34,.145,'ece8cf','disc');
   }
-  b.box(0,.77,0,1.62,.049,1.1,'b6a277','weave');
-  for(let j of [-1,1])b.box(j*.819,.82,0,.073,.09,1.51,dark,'timber');
-  s.block(0,0,2.81,1.74);s.shadow(0,0,4,2.9);
+  // A dry screen is laid across the near lip. The worker dips a second one.
+  b.box(-.842,.793,.057,.744,.049,1.584,'cca675','weave');
+  for(let j of [-1,1])b.box(-.842+j*.373,.828,.057,.054,.076,1.883,dark,'timber');
+  for(let j=-5;j<6;j++)b.box(-.842+j*.061,.825,.057,.013,.023,1.576,'855b37');
+  s.block(0,0,2.81,1.74);
+  // The vat keeps feet out but is below the line of sight.
+  (s.town.lowFixtures??=[]).push(s.town.blocks.at(-1));
+  s.shadow(0,0,4,2.9);
 }
 
 export function marketStage(s,x,z,mask=false) {

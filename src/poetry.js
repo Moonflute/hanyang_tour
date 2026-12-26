@@ -17,6 +17,13 @@ function placeAt(town, { x, z }) {
     if(Math.abs(p.x-x)<p.half&&Math.abs(p.z-z)<p.d*.5+.397)return 'gallery';
   }
   if(town.extension&&x>22.21&&z<21.63)return town.extension.id==='suwon'&&Math.abs(z+6.3)<2.26?'bridge':'courtyard';
+  if(town.workplace && Math.hypot(x-town.workplace.x,z-town.workplace.z)<3.65){
+    const job=town.worker.job;
+    if(job==='bongsan'||job==='sandae')return 'dance';
+    if(['paper','type','print'].includes(job))return 'sheet';
+    if(['loom','mat','silk','hemp','sachet'].includes(job))return 'thread';
+    return 'hands';
+  }
   if (town.crossings.some(([a, b, c, d]) => x >= a && x <= c && z > b && z < d)) return 'bridge';
   if (town.water && x<(town.shoreX??Infinity) && z > town.water[0] - 3 && z < town.water[1] + 3) return town.coast ? 'sea' : 'river';
   if (Math.hypot(x - town.stall.x, z - town.stall.z) < 4.3) return 'market';
@@ -46,7 +53,7 @@ export function passages() {
       const arrived = at !== stop;
       if (arrived) {
         reset();
-        if(['palace','garden','pass','crossing','gallery','courtyard'].includes(here))schedule(here,4.8,40,15);
+        if(['palace','garden','pass','crossing','gallery','courtyard','dance','sheet','thread','hands'].includes(here))schedule(here,4.8,40,15);
         else if (!spoken.has(at)) schedule(at, 4.8, 40, 15);
       } else if (state.tea) {
         schedule('tea', 1.6, 24, 14);
@@ -75,7 +82,7 @@ export function passages() {
         (clock > pending.until ||
           (pending.id === 'flight' && !aloft) ||
           (pending.id === 'lamp' && !lamp) ||
-          (['bridge', 'market', 'river', 'sea','garden','palace','pass','crossing','gallery','courtyard'].includes(pending.id) && pending.id !== here))
+          (['bridge', 'market', 'river', 'sea','garden','palace','pass','crossing','gallery','courtyard','dance','sheet','thread','hands'].includes(pending.id) && pending.id !== here))
       )
         pending = null;
       if (!pending && clock - last > 62 && clock - since > 27) {

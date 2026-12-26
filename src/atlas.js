@@ -76,6 +76,10 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
     showProvince:id=>choose(id,true)
   });
   const title=name=>{$('h2').firstChild.nodeValue=name;};
+  const highlights={
+    hanyang:'버들냇가와 경복궁',suwon:'화성 화홍문',gaeseong:'선죽교와 남대문',jeonju:'한지와 풍남문',gongju:'공산성 공북루',
+    jeju:'관덕정과 돌담길',tongyeong:'세병관과 판옥선',pyeongyang:'대동문과 부벽루',chuncheon:'소양강의 뗏목',anju:'백상루와 명주'
+  };
   function choose(id,move) {
     province=id;
     const p=provinces[id];
@@ -88,7 +92,7 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
       <div class="entries">${destinations.map(s=>`
         <div class="town-line">
           <button class="inspect" title="${s.name} 위치 보기" aria-label="${s.name} 위치 보기"><svg><use href="#pin"/></svg></button>
-          <button data-stop="${s.id}"><b>${s.name}</b><span>${s.number===0?'버들냇가와 경복궁':s.landmark}</span>${town.stop===s?'<i class="now">여기</i>':record.has(s.id)?'<i class="visited">遊</i>':'<i>›</i>'}</button>
+          <button data-stop="${s.id}"><b>${s.name}</b><span>${highlights[s.id]??s.landmark}</span>${town.stop===s?'<i class="now">여기</i>':record.has(s.id)?'<i class="visited">遊</i>':'<i>›</i>'}</button>
           <button data-hike="${s.id}" title="${s.name}까지 길 따라 걷기" aria-label="${s.name}까지 길 따라 걷기"><svg><use href="#walk"/></svg>걷기</button>
         </div>`).join('')}</div>
       <p class="atlas-hint">핀은 위치 보기 · 지명은 바로 가기<br>걷기를 누르면 길과 나루를 따라갑니다</p>`;
@@ -140,7 +144,8 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
   function village(){
     title(town.stop.name+' 고을도');
     const locations=town.places.filter(p=>!p.night||document.body.dataset.hour==='night');
-    if(town.palace)locations.sort((a,b)=>+!!b.palace-+!!a.palace);
+    const priority=p=>p===town.workplace?2:p.palace||p.district||p===town.haven||p===town.gallery?1:0;
+    locations.sort((a,b)=>priority(b)-priority(a));
     const chart=neighbourhood(town,player,locations);
     const route=state.sailing?()=>null:routeFinder(town,player);
     register.innerHTML=`
