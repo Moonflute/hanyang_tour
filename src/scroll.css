@@ -654,3 +654,32 @@
   margin-left:7px;
 }
 #scrollDialog .scroll-body:focus-visible {outline-offset:-6px;outline:1px dashed #70431c99}
+
+.two-roads{
+  display:grid;
+  grid-template-columns:1.05fr 1fr;
+  border-block-end:1px dashed #80583475;
+  min-height:68px;
+}
+.two-roads .entry.walking-sign{
+  border:0;
+  padding:5px 0;
+  justify-content:start;
+  gap:8px;
+  text-align:left;
+}
+.two-roads .walking-sign i {width:2.94em;text-align:center;}
+.two-roads .walking-sign small{margin:0;display:block;font-size:12.5px;line-height:1.42;font-weight:400}
+.two-roads .walking-sign span{color:var(--red);margin-left:auto;font-size:21px}
+.two-roads button+button{color:#8a3623;padding:6px 3px 6px 11px;gap:.36em;font-size:14px;line-height:1.52;word-break:keep-all}
+.two-roads button+button:hover{background:#ae743d1f;}
+.two-roads button+button svg{flex:none;width:1.13em}
+@media(max-width:389px){
+  .two-roads .entry.walking-sign{gap:5px}
+  .two-roads .walking-sign i{font-size:13px}
+  .two-roads .walking-sign small{font-size:11px}
+  .two-roads .walking-sign span{display:none}
+  .two-roads .walking-sign i{width:2.61em}
+  .two-roads button+button svg{display:none}
+  .two-roads button+button{font-size:13px;padding-left:6px}
+}

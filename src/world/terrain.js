@@ -1,3 +1,4 @@
+import { cragInk } from './lettering.js';
 import { PI, TAU, sin, cos, tint, mix } from '../geometry.js';
 import { tree, grass } from '../nature.js';
 import { bamboo, willow } from '../river.js';
@@ -31,8 +32,10 @@ export function rock(s,x,y,z,r,h,kind='granite',sides=9) {
       const p=previous[i],q=previous[j],u=ring[i],v=ring[j];
       let tone=kind==='mound'?'a1a06b':c;
       if(s.town.snow&&up>.76)tone='eae9e2';
-      b.quad(u,v,q,p,tint(tone,colors[i]+.08*up),kind==='mound'?'paper':large?'stone':'paper');
+      b.quad(u,v,q,p,tint(tone,colors[i]+.08*up),'paper');
       if(large&&kind!=='mound'){
+        const brush=(i+Math.abs(Math.floor(29*x+13*z)))%4;
+        cragInk(b,brush,shape[level-1][1],up,i%2);
         // Long, dry "axe-cut" strokes follow the face of a crag.
         for(let k=0;k<3;k++) {
           const t=rand()*.83;

@@ -26,12 +26,30 @@ import { stroll } from '../src/routes.js';
 import { clearAt } from '../src/world/workshop.js';
 import { courses, checkVisits } from './outings.mjs';
 import { wayStory } from '../src/world/waysides.js';
+import { roadsideNotes, isSpan } from '../src/world/waybook.js';
+import { scenicRoute } from '../src/world/traveller.js';
 import { pick } from '../src/encounters.js';
 
 test('40 places are connected and the 54 passages preserve position, direction and height', () => {
   const nearly = (a, b) => assert.ok(Math.abs(a - b) < 1e-8, a + ' vs ' + b);
   assert.equal(roads.length, 54);
   assert.equal(roads.filter((e) => e.water).length, 4);
+  assert.equal(new Set(roads.map((e) => e.name)).size, 54);
+  assert.equal(new Set(roads.map((e) => e.text)).size, 54);
+  for (const link of roads) {
+    assert.ok(
+      roadsideNotes[link.kind]?.every((t) => t.length > 4),
+      link.name
+    );
+    for (const e of link.ends) {
+      assert.equal(e.title, link.name);
+      if (isSpan(link.kind))
+        for (let x = 62.32; x < 81.68; x += 0.071) {
+          nearly(level(e, x), level(e, 72));
+          nearly(bend(e, x), 0);
+        }
+    }
+  }
   for (const a of stops) {
     const keys = new Set();
     for (const e of byTown.get(a.id)) {
@@ -78,7 +96,19 @@ const makeWorld = () =>
     lamps: []
   });
 test('town made on a background thread can be walked, animated and released', () => {
-  for (const id of ['hanyang', 'gaeseong', 'jeju', 'suwon', 'pyeongyang', 'haeju', 'jeonju', 'yangju','gyeongju','andong','cheongju']) {
+  for (const id of [
+    'hanyang',
+    'gaeseong',
+    'jeju',
+    'suwon',
+    'pyeongyang',
+    'haeju',
+    'jeonju',
+    'yangju',
+    'gyeongju',
+    'andong',
+    'cheongju'
+  ]) {
     const world = makeWorld();
     const { body, buffers } = survey(id);
     const copy = structuredClone(body, { transfer: buffers });
@@ -114,7 +144,7 @@ test('town made on a background thread can be walked, animated and released', ()
 
 test('outward and inward journeys at the walking speed work on both ends of all roads', () => {
   courses();
-  let exhibits=0;
+  let exhibits = 0;
   const failures = [];
   const world = makeWorld();
   let journeys = 0,
@@ -125,7 +155,7 @@ test('outward and inward journeys at the walking speed work on both ends of all 
     const check = (ok, e, s) => {
       if (!ok) failures.push(stop.id + ' / ' + e.to + ' ' + s);
     };
-    exhibits+=checkVisits(town,failures);
+    exhibits += checkVisits(town, failures);
     const friends = town.figures.filter((f) => f.actor.kind === 'wayfarer');
     assert.equal(friends.length, town.exits.filter((e) => !e.water).length);
     assert.equal(new Set(friends.map((f) => f.actor.name)).size, friends.length);
@@ -137,7 +167,48 @@ test('outward and inward journeys at the walking speed work on both ends of all 
         for (const w of [320, 938]) assert.equal(pick(town, town.pass.arrival, 0, w, 778), actor, stop.id);
       }
     }
+    for (const marker of town.actors.filter((a) => a.kind === 'mile')) {
+      const { edge: e, face } = marker;
+      check(clearAt(town, face.x, face.z, 0.299), e, 'sign viewpoint blocked');
+      for (const [w, h] of [
+        [320, 568],
+        [1100, 700]
+      ])
+        check(pick(town, face, 1, w, h) === marker, e, 'sign cannot be read');
+    }
     for (const e of town.exits) {
+      if (!e.water) {
+        const stop = town['way-' + e.to];
+        assert.ok(stop?.arrival && stop.name === e.title);
+        check(clearAt(town, stop.x, stop.z, 0.297), e, 'vista blocked');
+        check(
+          branch(town, stop.arrival) === e && advance(e, stop.arrival) < middle,
+          e,
+          'vista on wrong road'
+        );
+        for (const source of [town.road.arrival, onPath(e, 56), onPath(e, 71.62)]) {
+          const player = { ...source, yaw: 1, pitch: 0 };
+          const route = scenicRoute(town, player, stop);
+          assert.ok(route, stop.name);
+          const control = stroll(
+            player,
+            () => {},
+            () => {},
+            { querySelector: () => ({}) }
+          );
+          control.go(stop, route);
+          for (let j = 0; control.active && j < 760; j++) {
+            const d = control.read(j % 4 ? 0.124 : 0.223, { dx: 0, dz: 0, turn: 0 });
+            walk(player, d.dx, d.dz, town.blocks);
+          }
+          check(
+            !control.active && Math.hypot(player.x - stop.x, player.z - stop.z) < 0.051,
+            e,
+            'missed view from ' + source.x
+          );
+        }
+        check(town.area({ ...stop.arrival, yaw: stop.arrival.yaw }).includes(stop.name), e, 'area');
+      }
       // Leave the incoming trail by a different fork, or return at once.
       for (const next of town.exits) {
         const start = { ...onPath(e, e.water ? 10.66 : 71.79), yaw: 0.8, pitch: 0.04 };
@@ -213,7 +284,7 @@ test('outward and inward journeys at the walking speed work on both ends of all 
     }
     world.clear();
   }
-  console.log(exhibits+' stops on scenic walks');
+  console.log(exhibits + ' stops on scenic walks');
   assert.equal(journeys, 216);
   assert.equal(connectionsTested, 300);
   assert.equal(walkers, 100);

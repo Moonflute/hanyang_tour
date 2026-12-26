@@ -1,4 +1,6 @@
 // Procedural wind, water, rainfall, birds and footfalls.
+import { branch, local, middle, halfSpan } from './world/connections.js';
+import { isSpan } from './world/waybook.js';
 import { river, shelter, bridges } from './places.js';
 
 const files={
@@ -309,7 +311,9 @@ export class Ambience {
     if (!this.enabled || this.muted) return;
     const ctx = this.context;
     const time = ctx.currentTime;
-    const span = this.town.stop.id==='hanyang'?bridges.find(
+    const way=branch(this.town,this.player);
+    const crossing=way&&isSpan(way.kind)&&Math.abs(local(way,this.player)[0]-middle)<halfSpan;
+    const span=crossing?{kind:way.kind==='stone'?'stone':'timber'}:this.town.stop.id==='hanyang'?bridges.find(
       (l) => Math.abs(this.player.x - l.x) < l.half && Math.abs(this.player.z - river.z) < l.span
     ):this.town.crossings.some(([l,a,r,b])=>this.player.x>l&&this.player.x<r&&this.player.z>a&&this.player.z<b)?{kind:this.town.bridgeKind}:null;
     const hall=this.town.roofShade?.find(([x,z,w,h])=>Math.abs(this.player.x-x)<w&&Math.abs(this.player.z-z)<h);

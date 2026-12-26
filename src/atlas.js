@@ -3,6 +3,8 @@ import { neighbourhood } from './cartography.js';
 import { viewer } from './plates.js';
 import { library } from './finder.js';
 import { walks } from './atlas-walks.js';
+import { scenicRoute } from './world/traveller.js';
+import { advance,branch } from './world/connections.js';
 import { routeFinder } from './routes.js';
 const reduced = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 // Six leaves pivot about shared creases. Both wrists track the outer edges.
@@ -155,6 +157,13 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
     const priority = (p) =>
       p === town.workplace ? 2 : p.palace || p.district || p === town.haven || p === town.gallery ? 1 : 0;
     locations.sort((a, b) => priority(b) - priority(a));
+    const here=branch(town,player);
+    const out=here&&advance(here,player)>17&&!state.sailing;
+    if(out){
+      const list=town.exits.map(e=>town['way-'+e.to]).filter(Boolean);
+      list.sort((a,b)=>Number(b.to===here.to)-Number(a.to===here.to));
+      locations.unshift(...list);
+    }
     const chart = neighbourhood(town, player, locations);
     const route = state.sailing ? () => null : routeFinder(town, player);
     register.innerHTML = `
@@ -173,7 +182,7 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
     for (const b of list) b.onclick = () => select(+b.dataset.to);
     function select(i) {
       const dest = locations[i];
-      const path = route(dest.arrival);
+      const path = dest.wayside?scenicRoute(town,player,dest):route(dest.arrival);
       const wide = book.classList.contains('wide');
       if (wide) $('[data-tool="wide"]').click();
       for (const btn of list) btn.classList.toggle('selected', i === +btn.dataset.to);

@@ -1,8 +1,10 @@
 import { InkBatch, PI, sin, cos, tint } from '../geometry.js';
 import { random } from '../art.js';
-import { lantern, roof } from '../architecture.js';
+import { lantern } from '../architecture.js';
 import { inscription } from './lettering.js';
 import { rock } from './terrain.js';
+import { vignette } from './passages.js';
+import { isSpan } from './waybook.js';
 import { landscape, paperLight, passers } from './waysides.js';
 import { byId } from './gazetteer.js';
 import { lookout } from './workshop.js';
@@ -16,6 +18,7 @@ import {
   advance,
   branch,
   level,
+  halfSpan,
   length,
   middle,
   bend,
@@ -40,10 +43,7 @@ const country = [
 ];
 
 export function roadTitle(edge) {
-  if (edge.water) return '바닷길';
-  const a = roads[edge.index];
-  const id = edge.reverse ? a.b : a.a;
-  return country[byId.get(id).province][0];
+  return edge.title;
 }
 function notice(s, x, z, angle, name, dir = 0, addBlock = true, base = 0, back = name) {
   const b = s.frame(x, z, angle, base);
@@ -133,30 +133,11 @@ function roadsideTree(b, x, y, z, h, species, rng, deciduous = false) {
     );
   }
 }
-function wayside(s, edge, u, v, tinting) {
-  const f = frameFor(edge);
-  const [x, z] = s.b.world(u, v);
-  const yaw = f[2] + (v > bend(edge, u) ? PI : 0);
-  const h = level(edge, u);
-  const b = s.frame(x, z, yaw, h);
-  b.box(0, 0.236, 0, 3.792, 0.401, 2.959, 'b5a48b', 'stone', false);
-  b.box(0, 0.457, 0, 3.896, 0.118, 3.039, '795840', 'boards');
-  for (const q of both) {
-    for (const m of both)
-      b.stick([1.704 * q, 0.497, 1.228 * m], [1.704 * q, 2.871, 1.228 * m], 0.104, red, 0.096, 6, 'timber');
-    b.box(1.702 * q, 1.023, 0, 0.106, 0.116, 2.529, wood);
-    b.box(0, 2.792, 1.228 * q, 3.72, 0.211, 0.219, tinting[3]);
-  }
-  roof(b, 5.284, 4.232, 2.936, 1.53, false, true);
-  paperLight(b, 1.283, 2.041, 1.284, 0.161);
-  b.box(0, 1.037, -0.947, 3.231, 0.146, 0.162, wood);
-  s.frame(...f);
-}
-
 // Street lamps are built in the edge's frame. Their absolute coordinates
 // are transformed once per approach, like the vertices and the road signs.
 function trail(s, edge) {
   const link = roads[edge.index];
+  const crossing = isSpan(edge.kind);
   const f = frameFor(edge);
   const rng = random(edge.seed);
   const pa = country[byId.get(link.a).province],
@@ -177,8 +158,8 @@ function trail(s, edge) {
       const width = 10 + ease((a - 14) / 22) * 3.65 + ease((a - 54) / 17) * 13;
       // Both views of this hill must leave the same space for the river
       // below Mandaeru. Ease the outer edge behind the opposite bank.
-      const bank = link.a === 'andong' && link.b === 'danyang'
-        ? ease((u - 11) / 10) * ease((71 - u) / 16) : 0;
+      const bank =
+        link.a === 'andong' && link.b === 'danyang' ? ease((u - 11) / 10) * ease((71 - u) / 16) : 0;
       const left = -width + bank * (width - 7.421);
       const z = Math.max(left, Math.min(width, c + v));
       // A thin open end used to show daylight beneath the hillside
@@ -192,6 +173,8 @@ function trail(s, edge) {
       const style = rng() < ease((u - 45) / 54) ? pb : pa;
       const w = (a) => 3.211 + 0.211 * sin(0.34 * a);
       const low = level(edge, u);
+      const centre = Math.abs(0.5 * (u + t) - middle) < halfSpan;
+      if (centre && crossing) continue;
       b.quad(
         paint(u, -w(u)),
         paint(t, -w(t)),
@@ -208,6 +191,17 @@ function trail(s, edge) {
       );
       for (const d of both) {
         const v = bend(edge, u) + d * w(u);
+        if (centre && edge.kind === 'coast' && d === (edge.index === 34 ? -1 : 1)) {
+          b.quad(
+            paint(u, d * w(u)),
+            paint(t, d * w(t)),
+            paint(t, 3.832 * d),
+            paint(u, 3.832 * d),
+            'ad967a',
+            'earth'
+          );
+          continue;
+        }
         const c = tint(style[1], 0.96 + 0.29 * rng());
         b.quad(
           paint(u, d * w(u)),
@@ -275,9 +269,23 @@ function trail(s, edge) {
           style[1],
           'paper'
         );
-        if ((sector === 1 && k === 10 && d === 1) || (sector === 2 && k === 9 && d === -1))
-          wayside(s, edge, u, bend(edge, u) + d * 7.172, style);
-        else if (
+        if (Math.abs(u - middle) < 14) {
+          const cover = region === 7 ? 'e8f2f4' : style[3];
+          for (let j = 0; j < 4; j++) {
+            const x = u + rng() * 1.919;
+            const y = level(edge, x) + 0.031;
+            const z = bend(edge, x) + d * (w(x) + 0.089 + rng() * 1.413);
+            for (let n = -1; n < 2; n++)
+              b.tri(
+                [x - 0.043, y, z],
+                [x + 0.041, y, z + 0.049],
+                [x + n * rng() * 0.264, y + 0.09 + rng() * 0.276, z + d * 0.216],
+                n ? cover : style[4]
+              );
+          }
+          continue;
+        }
+        if (
           k %
             (region === 0
               ? 4
@@ -341,9 +349,62 @@ function trail(s, edge) {
         level(edge, a + 2),
         byId.get(link.a).name
       );
+      if (sector === (edge.reverse ? 2 : 1)) {
+        const entry = { ...p, kind: 'mile', name: edge.title, edge };
+        townMarker(s.town, edge, entry);
+      }
     }
+    if (sector === 1) vignette(s, edge);
     s.flush();
   }
+}
+function townMarker(town, edge, entry) {
+  const d = edge.reverse ? -1 : 1;
+  const span = isSpan(edge.kind),
+    open = edge.kind === 'coast' || edge.kind === 'falls';
+  const x = middle - d * (span || open ? 8.34 : edge.kind === 'gate' ? 12.772 : 6.62);
+  const side =
+    edge.kind === 'coast'
+      ? edge.index === 34
+        ? -1
+        : 1
+      : edge.kind === 'falls'
+        ? edge.index % 2
+          ? -1
+          : 1
+        : edge.kind === 'pontoon'
+          ? -1
+          : edge.kind === 'timber'
+            ? edge.index % 2
+              ? 1
+              : -1
+            : edge.kind === 'grain' || edge.kind === 'tea' || edge.kind === 'dry' || edge.kind === 'cloth'
+              ? d
+              : 0;
+  const view = world(edge, x, bend(edge, x) + side * (span ? 1.6 : 0.543));
+  const interest = { falls: 10.492, pontoon: 6.02, timber: 5.89, coast: 10.3 };
+  const target = world(edge, middle, bend(edge, middle) + side * (interest[edge.kind] ?? 6.53));
+  const pitch =
+    edge.kind === 'falls'
+      ? 0.18
+      : edge.kind === 'pontoon'
+        ? -0.223
+        : edge.kind === 'gate' || edge.kind === 'crag'
+          ? 0.202
+          : span || open
+            ? -0.177
+            : 0.027;
+  town['way-' + edge.to] = {
+    ...view,
+    name: edge.title,
+    wayside: true,
+    to: edge.to,
+    arrival: lookout(view.x, view.z, target.x, target.z, pitch)
+  };
+  const u = edge.reverse ? 89 : 58;
+  const start = world(edge, u - d * 2.1, bend(edge, u - d * 2.1) - d * 0.922);
+  entry.face = lookout(start.x, start.z, entry.x, entry.z, 0.061);
+  town.actors.push(entry);
 }
 
 export function ferryPosition(sail) {
@@ -444,10 +505,10 @@ function lanes(s, e) {
         // On the tightest bends the back of a bank used to project into
         // the neighbouring walled garden. Keep its road-facing edge and
         // stop the opposite edge in the strip between town and road.
-        if(e.dir){
-          const low=Math.max(c-5.072,23);
-          s.block(a,(low+c+5.072)*.5,4.18,c+5.072-low);
-        } else s.block(a,c,10.144,4.18);
+        if (e.dir) {
+          const low = Math.max(c - 5.072, 23);
+          s.block(a, (low + c + 5.072) * 0.5, 4.18, c + 5.072 - low);
+        } else s.block(a, c, 10.144, 4.18);
       }
     }
   if (e.water) {
@@ -489,7 +550,8 @@ export function roadSurface(town) {
     const e = branch(localTown, p);
     if (!e) return p.z < 30 ? '팔도길' : '팔도 갈림길';
     const outward = e.dir ? sin(p.yaw) * e.dir : -cos(p.yaw);
-    return roadTitle(e) + ' · ' + (outward < -0.15 ? here : byId.get(e.to).name) + ' 쪽';
+    if (Math.abs(outward)<.18) return roadTitle(e);
+    return roadTitle(e) + ' · ' + (outward < 0 ? here : byId.get(e.to).name) + ' 쪽';
   };
   town.elevation = (p) => {
     if (p.z < 25) return oldLevel(p);

@@ -1,3 +1,4 @@
+import { passage, isSpan } from './waybook.js';
 import { byId } from './gazetteer.js';
 import { PI, sin, cos } from '../geometry.js';
 
@@ -70,13 +71,14 @@ export const byTown = new Map([...byId.keys()].map((id) => [id, []]));
 export const roads = [];
 function link(a, b, d, e, water = false) {
   const seed = 9463 + roads.length * 467;
+  const scene = passage(a, b);
   const make = (to, dir, other, reverse) => {
-    return { to, dir, other, reverse, water, seed, index: roads.length };
+    return { to, dir, other, reverse, water, seed, index: roads.length, kind: scene.kind, title: scene.name };
   };
   const ends = [make(b, d, e, false), make(a, e, d, true)];
   byTown.get(a).push(ends[0]);
   byTown.get(b).push(ends[1]);
-  roads.push({ a, b, ends, seed, water });
+  roads.push({ a, b, ends, seed, water, ...scene });
 }
 circuit.forEach((a, i) => link(a, circuit[(i + 1) % circuit.length], 1, -1));
 for (const [a, b] of cross) link(a, b, 0, 0);
@@ -118,17 +120,46 @@ export const ease = (x) => {
   const r = Math.min(1, Math.max(0, x));
   return r * r * (3 - 2 * r);
 };
+// Five cells of the existing 31 m terrain patch on either side of the
+// ridge. Both banks belong to the same path, even through a U-turn.
+export const halfSpan = (31 * 5) / 16;
+export function centreWeight(edge, x) {
+  const across = isSpan(edge.kind) || edge.kind === 'coast';
+  return (
+    1 -
+    ease((Math.abs(x - middle) - (across ? halfSpan : edge.kind === 'gate' ? 6.6 : 4.1)) / (across ? 16 : 13))
+  );
+}
 export function bend(edge, x) {
   if (edge.water) return 0;
   const n = edge.seed % 5;
   const a = sin(x * 0.0734 + n * 2.6) * 3.38 + sin(x * 0.127 + n) * 1.18;
-  return ease((Math.min(x, length - x) - 12) / 22) * a;
+  const straight =
+    isSpan(edge.kind) ||
+    edge.kind === 'gate' ||
+    edge.kind === 'coast' ||
+    edge.kind === 'cloth' ||
+    edge.kind === 'dry';
+  return ease((Math.min(x, length - x) - 12) / 22) * a * (straight ? 1 - centreWeight(edge, x) : 1);
 }
 export function level(edge, x) {
   if (edge.water) return 0;
   const n = edge.seed % 7;
   const t = ease((Math.min(x, length - x) - 16) / 29);
-  return t * (0.77 + (n % 3) * 0.47 + 0.51 * sin(x * 0.129 + n) + 0.194 * cos(x * 0.263 + n * 2));
+  const hill = t * (0.77 + (n % 3) * 0.47 + 0.51 * sin(x * 0.129 + n) + 0.194 * cos(x * 0.263 + n * 2));
+  const crest = centreWeight(edge, x);
+  const flat = isSpan(edge.kind)
+    ? edge.kind === 'pontoon'
+      ? 0.083
+      : 0.628
+    : edge.kind === 'gate'
+      ? 1.61
+      : edge.kind === 'coast'
+        ? 0.395
+        : null;
+  if (flat !== null) return hill + (flat - hill) * crest;
+  const crag = edge.kind === 'crag' || edge.kind === 'snow';
+  return hill + ease((Math.min(x, length - x) - 28) / 43) * (crag ? 3.51 : edge.kind === 'tea' ? 1.69 : 0);
 }
 export function handoff(edge, player) {
   const [u, v] = local(edge, player);

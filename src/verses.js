@@ -43,7 +43,26 @@ export const localVerses = {
   wonsan: '산을 넘은 바람이/포구에서 돛을 편다'
 };
 
+export const roadLines = {
+    pontoon:'일곱 배가 발을 묶고/나그네를 보내네',
+    timber:'뗏목은 강을 따라/나는 강을 가로질러',
+    stone:'돌다리 밟는 새/물에 한 번 더 앉는다',
+    falls:'골짜기를 접어도/물소리는 다 못 접네',
+    coast:'갯바위 어깨 너머/먼 돛 한 폭 희구나',
+    grain:'논둑마다 고개 숙여/가을이 길을 내네',
+    tea:'이슬 한 방울에도/차밭이 층층이네',
+    dry:'덕장에 걸린 바다/바람이 한 마리씩 푼다',
+    cloth:'비워 둔 하늘 한 칸/흰 모시를 널었네',
+    snow:'눈 하나 내려앉자/산길이 도리어 밝네',
+    fruit:'꼭대기 감 한 알은/저녁놀과 안 바꾸네',
+    bamboo:'마디마디 비운 속에/온 산바람 들었구나',
+    pine:'누가 저리 굽혀 두었나/산 한 폭 보이도록',
+    crag:'작은 돌 하나 얹고/큰 산을 넘어간다',
+    gate:'고갯문 안 그늘에/먼 길 한 뼘 접어 두네',
+    blossom:'꽃그늘 한 자락에/나도 잠시 연분홍'
+};
 export const occasions = {
+  ...Object.fromEntries(Object.entries(roadLines).map(([kind,line])=>['way'+kind,[line]])),
   vents:['창살을 세던 햇살/열다섯 칸 저문다','글 읽는 이 없는 뜰/바람만 장을 넘기네'],
   chimes:['물고기 한 마리가/하늘을 울리누나','작은 쇳소리 한 점/푸른 숲에 동그라미'],
   manse:['누마루 밑을 지나/탑 하나 더 만났네','처마 밑 한 걸음에/하늘이 열세 층'],
@@ -127,6 +146,10 @@ export function poemPlace(id) {
     vents:'장경판전',
     chimes:'월정사 풍경',
     manse:'보현사 두 뜰',
+    waypontoon:'행차의 배다리',waytimber:'나무다리',waystone:'돌다리',wayfalls:'폭포다리',
+    waycoast:'바닷길',waygrain:'다랑논',waytea:'차밭',waydry:'덕장',
+    waycloth:'옷감 말리는 길',waysnow:'눈 쌓인 재',wayfruit:'감나무',waybamboo:'대숲',
+    waypine:'솔그늘',waycrag:'돌탑재',waygate:'고갯문',wayblossom:'꽃그늘',
     path0:'강화 고인돌',
     path1:'구룡폭포',
     path2:'단양 석문',

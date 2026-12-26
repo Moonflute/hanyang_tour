@@ -25,7 +25,7 @@ test('each original verse fits two columns and is safe to reopen from the journa
       assert.ok(poemPlace(id));
     }
   }
-  assert.equal(words.size, 114);
+  assert.equal(words.size, 130);
   for (const id of ['constructor', 'bogus', 'rain--2', 'rain-80', 'rain-constructor', '__proto__-4'])
     assert.ok(!poemById(id));
 });
@@ -89,6 +89,16 @@ test('a short visit on an approach recalls its province, a ferry uses a boating 
         if (verse) heard.push(verse);
       }
       assert.deepEqual(heard, [(e.water ? 'crossing' : 'p' + stop.province) + '-0']);
+      if (!e.water) {
+        const middle = passages(),
+          sight = onPath(e, 63.5);
+        const atCrest = [];
+        for (let j = 0; j < 15; j++) {
+          const found = middle.check(0.5, town, sight, state, light, true);
+          if (found) atCrest.push(found);
+        }
+        assert.deepEqual(atCrest, ['way' + e.kind + '-0']);
+      }
     }
   }
 });

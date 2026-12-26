@@ -1,7 +1,7 @@
 // Mouse, keyboard, touch stick and map navigation.
 import { touchEditor, stickMotion } from './touch.js';
 import { companion } from './ramble.js';
-import { itinerary, ferry } from './world/traveller.js';
+import { itinerary, ferry, scenicRoute } from './world/traveller.js';
 import { advance } from './world/connections.js';
 import { byId } from './world/gazetteer.js';
 import { follow } from './world/lamplighter.js';
@@ -138,8 +138,8 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     walkThere({name,place,parting}){
       clearWords();
       outing.end();
-      const trip=itinerary(town,player,town.stop.id,place);
-      if(trip)path.go(place,trip.route,()=>farewell(parting,name));
+      const trip=place.wayside?scenicRoute(town,player,place):itinerary(town,player,town.stop.id,place)?.route;
+      if(trip)path.go(place,trip,()=>farewell(parting,name));
       else farewell('여기서는 길이 좁군요. 고을도에서 다시 찾아보시겠어요?',name);
     },
     startFollow() {

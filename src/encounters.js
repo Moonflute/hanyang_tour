@@ -1,3 +1,5 @@
+import { roads } from './world/connections.js';
+import { roadsideNotes } from './world/waybook.js';
 import { favourite } from './world/hosts.js';
 import { greeting } from './world/shops.js';
 import { sampleLine, whereTo } from './world/bundles.js';
@@ -31,11 +33,12 @@ const labels = {
   guardian: '살펴보기',
   seat: '쉬기',
   myth: '말 걸기',
+  mile:'길 이야기',
   route: '길 보기',
   crossroads:'길 보기',
   launch:'배 타기'
 };
-const symbols = { note: 'scroll', shop: 'bundle', seat: 'sunset', route: 'map', crossroads:'map',launch:'map', guardian: 'scroll' };
+const symbols = { mile:'scroll', note: 'scroll', shop: 'bundle', seat: 'sunset', route: 'map', crossroads:'map',launch:'map', guardian: 'scroll' };
 
 // Project onto the same perspective and eye height used by the renderer.
 // Using the projected extent, instead of a fixed aim radius, helps tapping a
@@ -63,7 +66,7 @@ export function pick(town, player, night, width, height, tap = null) {
     if(Math.abs(eye-ground-1.605)>1.82)continue;
     const up =
       ground +
-      (a.kind==='crossroads'?2.06:a.kind==='launch'?.37:a.kind === 'seat' ? 0.62 : a.kind === 'guardian' ? 1.41 : a.kind === 'note' ? 1.22 : 1.06) -
+      (a.kind==='mile'?1.93:a.kind==='crossroads'?2.06:a.kind==='launch'?.37:a.kind === 'seat' ? 0.62 : a.kind === 'guardian' ? 1.41 : a.kind === 'note' ? 1.22 : 1.06) -
       eye;
     const depth = ahead * cp + up * sp;
     if (depth < 0.16) continue;
@@ -290,6 +293,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
     reading = 'book';
     const seen = record.visited.slice().reverse();
     const people = record.entries.filter(id=>id.startsWith('worker:')&&byId.has(id.slice(7))).reverse();
+    const ways=record.entries.filter(k=>/^way:\d+$/.test(k)&&roads[Number(k.slice(4))]).reverse();
     const rows = record.entries.filter((id) => Object.hasOwn(explanations, id)).reverse();
     const tales = record.entries.filter((id) => id.startsWith('tale') && moonTales[Number(id.slice(4)) - 16]);
     draw(
@@ -300,6 +304,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
           const id=key.slice(7);
           return action('again.'+id,byId.get(id).name+' · '+handwork[id][0].split(' ').at(-1));
         })): '') +
+        (ways.length?'<h3>고을 사이에서</h3>'+group(...ways.map(k=>action('rememberWay.'+k.slice(4),roads[Number(k.slice(4))].name))):'')+
         '<h3>걸어 본 고을</h3>' +
         meta('지명을 눌러 해설을 읽거나 다시 찾아갑니다.') +
         seen
@@ -422,6 +427,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
     const s = town.stop;
     if(actor===town.worker)return artisan(s.id,more);
     reading = kind;
+    if(kind==='mile')return mile(target.edge.index);
     if(kind==='local'){
       const {goal,greeting,last,near}=lanternWalk(town);
       draw(s.name+' · 등롱 길동무',name,
@@ -451,7 +457,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
       draw(s.name+'에서 '+to.name+' 가는 길',name,quotation(more?reply:greeting)+
         paragraph(more?to.landmark:title,more?to.story:detail)+
         group(more?action('hike.'+to.id,to.name+'까지 걷기','vermilion'):action('reply',to.name+' 소식 묻기'),
-          action('leave','인사하고 가기')),art);
+          action('way.'+actor.road,roads[actor.road].name+' 이야기'),action('leave','인사하고 가기')),art);
     } else if(actor===town.runner) {
       const route=whereTo(actor,town);
       greet(town,actor,player,1.74);
@@ -502,22 +508,45 @@ export function encounters({ town, player, record, state, audio, stop, release, 
       );
     else if(kind==='launch'){
       const to=byId.get(target.edge.to);
-      draw('팔도길 · 나루',to.name+' 가는 배',about('water')+
+      record.remember('way:'+target.edge.index);
+      draw('팔도길 · 나루',to.name+' 가는 배',paragraph(target.edge.title,roads[target.edge.index].text)+
         quotation('배가 떠날 참이오. 물살이 순하니 뱃전에 앉아 산 구경이나 하시구려.')+
         group(action('hike.'+to.id,to.name+'행 배 타기','vermilion'),action('leave','좀 더 머물기'))+
         meta('삯은 받지 않습니다. 배 안에서 드래그하면 둘레를 볼 수 있어요.'));
     }else if(kind==='route'||kind==='crossroads')crossroads(target);
+  }
+  function mile(index,revisit=false){
+    const stage=roads[index];
+    if(!stage)return;
+    const {a,b,name,text,kind,water}=stage;
+    const edge=town.exits.find(q=>q.index===index);
+    const from=edge?.reverse?b:a,to=edge?.reverse?a:b;
+    const road=byId.get(from).name+'에서 '+byId.get(to).name+'까지';
+    const destination=byId.get(edge?.to);
+    record.remember('way:'+index);
+    draw(road,name,quotation(text)+paragraph(...roadsideNotes[kind])+
+      meta('고을 사이에 상상으로 그린 길입니다.')+
+      group(
+        ...(edge&&!water?[
+          action('toWay.'+edge.to,icon('walk')+'경치 좋은 곳까지 걷기','vermilion')
+        ]:[]),
+        ...(destination?[action('hike.'+destination.id,destination.name+'까지 '+(water?'배 타기':'걷기'),water?'vermilion':'')]:[]),
+        ...(revisit&&!edge?[action('revisitWay.'+index,water?'나루 다시 찾기':'풍경 다시 찾기','vermilion')]:[]),
+        revisit?action('book','견문록으로'):action('roads','다른 길 보기'),
+        action('leave','여기 머물기')
+      ));
   }
   function crossroads(target){
     const exits=town.exits.slice().sort((a,b)=>b.dir-a.dir);
     const signs=exits.map(e=>{
       const t=byId.get(e.to);
       const dir=e.dir===1?'왼쪽':e.dir===-1?'오른쪽':'곧장';
-      return `<button class="entry walking-sign" data-do="hike.${e.to}"><i>${dir}</i> ${t.name} <span>${provinces[t.province].name} · ${e.water?'뱃길':'걷기'}</span>›</button>`;
+      return `<div class="two-roads"><button class="entry walking-sign" data-do="hike.${e.to}"><i>${dir}</i><b>${t.name}<small>${provinces[t.province].name} · ${e.water?'뱃길':'걷기'}</small></b><span>›</span></button>
+        <button data-do="way.${e.index}">${icon('scroll')}${e.title}</button></div>`;
     });
     draw(town.stop.name+' · 마을 밖','팔도길',
       (target?.water?about('water'):'')+
-      '<p>장터를 지나 팔도길 문을 나서면 갈림길입니다. 이정표를 마주 보면 아래와 같은 길이 나옵니다.</p>'+
+      '<p>이정표를 마주 보고 갈 길을 고르세요. 고을 이름을 누르면 곧장 떠납니다. 길 이름을 누르면 중간에 만날 풍경을 읽을 수 있어요.</p>'+
       signs.join('')+
       meta('고을을 고르면 길을 따라 걷고 섬까지는 배를 탑니다. 직접 움직이면 걷기 안내가 멈춥니다.')+
       group(action('walk.road','갈림길로 바로 가기'),...(town.pass?[action('walk.pass',town.pass.name+' 구경')]:[]),action('map',icon('map')+'팔도 지도','vermilion'))+
@@ -682,6 +711,19 @@ export function encounters({ town, player, record, state, audio, stop, release, 
       visit(id);
     }
     if(choice==='roads') crossroads();
+    if(choice==='way'||choice==='rememberWay')mile(Number(id),choice==='rememberWay');
+    if(choice==='revisitWay'){
+      const edge=roads[Number(id)];
+      close();
+      travel(edge.a,edge.water?'road':'way-'+edge.b);
+    }
+    if(choice==='toWay'){
+      const place=town['way-'+id],to=byId.get(id);
+      if(place&&to){
+        close();
+        walkThere({place,name:place.name,parting:'여기서 '+to.name+'까지 길이 이어집니다. 잠시 쉬어 가세요.'});
+      }
+    }
     if(choice==='hike'){
       close();
       guided(id);

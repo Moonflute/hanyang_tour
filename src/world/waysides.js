@@ -412,8 +412,7 @@ export function landscape(s, edge, sector, profile, tree) {
     for (let k = 0; k < count; k++) {
       const t = u0 + 1.6 + ((k + 0.2 + 0.59 * rng()) * 27.45) / count;
       const x = back ? u0 + 31 - (t - u0) : t;
-      if (!nearTown && Math.abs(x - (sector === 1 ? 60.375 : 89.44)) < 4.52 && d === (back ? -1 : 1))
-        continue;
+      if (!nearTown && Math.abs(x - 72) < 15.5) continue;
       const low = level(edge, x),
         v = bend(edge, x);
       const at = (w) => v + d * w;
@@ -530,7 +529,7 @@ export function landscape(s, edge, sector, profile, tree) {
     }
     // A second run of foliage breaks the pine rhythm behind the principal trees.
     if (profile === 1 || profile === 6 || profile === 7) {
-      const x = u0 + 15 + rng() * 3.17,
+      const x = u0 + (nearTown ? 15 : back ? 18 : 9) + rng() * 3.17,
         g = level(edge, x),
         z = bend(edge, x) + d * 10;
       if (profile === 6) rock(rockScene, x, g - 0.831, z, 3.4, 7.582, 'granite', 5);

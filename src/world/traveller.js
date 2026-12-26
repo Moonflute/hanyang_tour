@@ -39,6 +39,24 @@ export function itinerary(town, player, goal, target = null) {
   }
   return { place, route };
 }
+// A scenic viewpoint is just before the crossing. Walk down the middle
+// of the path, stopping short of both the handoff and the direction sign.
+export function scenicRoute(town, player, stop) {
+  const edge = town.exits.find((e) => e.to === stop.to);
+  if (!edge || edge.water) return;
+  const last = advance(edge, stop.arrival);
+  if (branch(town, player) === edge && advance(edge, player) > last - 7)
+    return routeFinder(town, player)(stop.arrival);
+  const trip = itinerary(town, player, stop.to);
+  if (!trip) return;
+  const route = { waypoints: [{ x: player.x, z: player.z }], length: 0 };
+  for (const p of trip.route.waypoints.slice(1)) {
+    if (branch(town, p) === edge && advance(edge, p) > last - 2.3) break;
+    append(route, p);
+  }
+  append(route, stop.arrival);
+  return route;
+}
 function append(route, p) {
   const end = route.waypoints.at(-1);
   const dist = Math.hypot(p.x - end.x, p.z - end.z);

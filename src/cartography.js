@@ -1,5 +1,6 @@
 // Local ink maps use the same trees, doorways, river banks, walls and
 // crossings as the simulation. Historical sheets are handled by plates.js.
+import { isSpan } from './world/waybook.js';
 import { byId } from './world/gazetteer.js';
 import { branch,advance,world,bend,junction,length } from './world/connections.js';
 import { random } from './art.js';
@@ -879,13 +880,59 @@ function paintVillage(town, size, night,far) {
         road([[0,junction],at(11.6)],.95);
         boat(...coord(...at(far?34:14)),.76);
       }else{
-        for(let d=13;d<view;d+=far?3:2.36){
+        const atRoad=(u,v=0)=>coord(...at(u,v));
+        const isBridge=isSpan(e.kind);
+        if(far&&(isBridge||e.kind==='coast')){
+          const side=e.index===34?-1:1;
+          const low=isBridge?-10:3;
+          const points=Array.from({length:14},(_,k)=>atRoad(68.2+.751*cos(k*.641),side*(low+(12-low)*k/13)));
+          path(points,3.792,'#655c47');
+          path(points,3.532,'#94baab');
+          for(const [x,y] of points)for(let n=0;n<4;n++){
+            const a=x+range(-1.03,.71),v=y+range(-.87,.531);
+            line(a,v,a+.42,v+.035,.071,n%2?'#30545f':'#faf6d7');
+          }
+          if(e.kind==='falls'){
+            const [x,y]=atRoad(67,e.index%2?-10:10);
+            peak(x,y,2.239,4.158);
+            path([[x+.256,y-3.5],[x,y-1.89],[x+.527,y-.113]],.433,'#fff7e1');
+          }else boat(...atRoad(68,side*8.63),.37);
+        }
+        for(let d=13;d<(far?54:view);d+=far?3:2.36){
           const q=rand()<.5?1:-1;
           const [x,y]=coord(...at(d,q*range(5.6,9)));
           if(rand()<.3)peak(x,y,2.72,3.5);
           else pine(x,y,range(1.42,2.78),rand()<.25?'maple':'pine');
         }
         road(trace,far?.71:.88);
+        if(far){
+          if(isBridge){
+            const col=e.kind==='stone'?ink:fold;
+            for(const q of [-1,1])path([atRoad(62,q*2.511),atRoad(72,q*2.511)],.184,col);
+            for(let d=62;d<72;d+=1.631)path([atRoad(d,-2.51),atRoad(d,2.51)],.111,col);
+          }else if(e.kind==='gate'){
+            const [x,y]=atRoad(70);
+            building(x-1.928,y-2.067,3.858,2.613);
+          }else if(e.kind==='grain'||e.kind==='tea'){
+            for(const q of [-1,1])for(let n=0;n<3;n++){
+              const path0=Array.from({length:6},(_,i)=>atRoad(56+i*3,q*(5.16+n*2.431)));
+              path(path0,.96,'#916741');
+              path(path0,.712,e.kind==='tea'?'#7f9657':'#d69a42');
+            }
+          }else if(e.kind!=='coast'){
+            for(const q of [-1,1])for(let k=0;k<4;k++){
+              const [x,y]=atRoad(57.8+k*4.092,q*7.611);
+              if(e.kind==='crag')peak(x,y,1.558,3.16);
+              else if(['cloth','dry'].includes(e.kind)){
+                line(x,y,x,y-1.017,.135,ink);
+                rectangle(x,y-1.046,.711,.911,k%2?'#a05a35':'#fff0d7');
+              }else{
+                pine(x,y,1.892,e.kind==='fruit'?'maple':'pine');
+                if(e.kind==='blossom')wash(x,y-1.071,1.294,1.471,'#e74d85c9');
+              }
+            }
+          }
+        }
       }
       const [x,y]=coord(...at(view));
       if(e.dir)label(x,y-3.68,byId.get(e.to).name+(e.water?' 배':' 길'));
@@ -896,6 +943,7 @@ function paintVillage(town, size, night,far) {
     road([[0,-119],[-18,-119],[-19.25,-137.86],[-37.05,-137.86]],.542);
     road([[0,-119],[17.59,-119],[17.74,-151],[9,-164],[14,-180],[0,-181],[0,-169]],.528);
     for(const [l,t,r,v] of town.pools){
+      if(t>0) continue;
       const [x,y]=coord(l,t),[a,c]=coord(r,v);
       rectangle(x,y,a-x,c-y,'#99beb4','#505e54',.163);
       for(let j=0;j<60;j++){

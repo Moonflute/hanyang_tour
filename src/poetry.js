@@ -1,5 +1,5 @@
 import { advance, branch } from './world/connections.js';
-import { localVerses, occasions, poemById } from './verses.js';
+import { localVerses, occasions, poemById, roadLines } from './verses.js';
 
 // The player is never stopped by writing. Keep a single pending scene,
 // replace it when the weather changes and leave long stretches of silence.
@@ -17,6 +17,7 @@ const specialPlaces = new Set([
   'sheet',
   'thread',
   'hands',
+  ...Object.keys(roadLines).map(k=>'way'+k),
   ...roads,
   ...roads.map((_,i)=>'path'+i)
 ]);
@@ -28,6 +29,7 @@ function placeAt(town, { x, z }) {
     if (road) {
       const d = advance(road, { x, z });
       if (road.water) return 'crossing';
+      if(d>=54&&Object.hasOwn(roadLines,road.kind))return 'way'+road.kind;
       if (d > 17 && d < 54) return roads[town.stop.province];
       return 'pass';
     }
