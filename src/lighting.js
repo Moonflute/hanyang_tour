@@ -2,21 +2,21 @@
 import * as THREE from 'three';
 
 export function lightField(lamps) {
-  const pixels = new Uint8Array(143360);
+  const pixels = new Uint8Array(640*768);
   for (const [s, a, o, l] of lamps) {
-    const c = s * 4 + 160;
-    const h = o * 4 + 288;
-    const d = l * 49 + 4.2;
+    const c = s * 3 + 320;
+    const h = o * 3 + 564;
+    const d = (l * 49 + 4.2)*.75;
     const u = Math.min(1, 2.2 / (0.85 + a)) * 226;
-    for (let p = Math.max(0, Math.floor(h - d)); p < Math.min(h + d, 448); p++)
-      for (let g = Math.max(0, Math.floor(c - d)); g < Math.min(c + d, 320); g++) {
+    for (let p = Math.max(0, Math.floor(h - d)); p < Math.min(h + d, 768); p++)
+      for (let g = Math.max(0, Math.floor(c - d)); g < Math.min(c + d, 640); g++) {
         const _ = ((g - c) ** 2 + (p - h) ** 2) / d ** 2;
         if (_ < 1) {
-          pixels[p * 320 + g] = Math.min(255, pixels[p * 320 + g] + u * (1 - _) ** 3);
+          pixels[p * 640 + g] = Math.min(255, pixels[p * 640 + g] + u * (1 - _) ** 3);
         }
       }
   }
-  const texture = new THREE.DataTexture(pixels, 320, 448, THREE.RedFormat);
+  const texture = new THREE.DataTexture(pixels, 640, 768, THREE.RedFormat);
   texture.magFilter = texture.minFilter = THREE.LinearFilter;
   texture.needsUpdate = true;
   return texture;
@@ -30,7 +30,7 @@ export const surfaceLighting = `
   vec3 illuminate(vec3 rgb,vec3 pos,vec2 coord){
     float evening=mood.x,night=mood.y,rain=mood.z,haze=mood.w;
     float grey=dot(rgb,vec3(.3,.56,.14));
-    float lamp=texture2D(lights,(pos.xz+vec2(40.,72.))/vec2(80.,112.)).r;
+    float lamp=texture2D(lights,(pos.xz*3.+vec2(320.,564.))/vec2(640.,768.)).r;
     lamp *= 1.-smoothstep(2.9,5.6,pos.y);
     float energy=.59*evening+night+.22*rain;
     if(handLight.w>.5){
@@ -139,7 +139,7 @@ export const atmosphere = `
     float glint=smoothstep(.636,.815,swell.a)*smoothstep(.44,.68,fine.r);
     color+=mix(vec3(.39,.35,.31),vec3(.114,.143,.148),mood.y)*(glint+.53*ring);
     float edge=min(world.y-waterBand.x,waterBand.y-world.y);
-    float foam=smoothstep(0.,.19,edge);
+    float foam=world.y<-82.?1.:smoothstep(0.,.19,edge);
     color+=climate.y*vec3(.25,.21,.16)*(1.-mood.y*.75)*(1.-smoothstep(.1,.25,abs(edge+.4*wave-(1.+sin(clockTime*1.5))*.49)));
     color*=.78+.22*foam;
     return mix(color,mistColor(),fogFactor(depth,.5-noise.r)*.73);

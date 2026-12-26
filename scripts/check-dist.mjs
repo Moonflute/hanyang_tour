@@ -15,7 +15,7 @@ const js = asset(html.match(/<script[^>]+src="([^"]+)"/)[1]);
 const css = asset(html.match(/<link[^>]+href="([^"]+\.css)"/)[1]);
 const styles = readFileSync(css, 'utf8');
 const files = [...styles.matchAll(/url\(["']?([^"')]+?\.(?:woff2|webp))/g)].map((x) => x[1]);
-assert.equal(files.filter((path) => path.endsWith('.woff2')).length, 3);
+assert.equal(files.filter((path) => path.endsWith('.woff2')).length, 4);
 for (const path of files) asset(path, css);
 for (const file of licenses) asset(file);
 const code = readFileSync(js, 'utf8');

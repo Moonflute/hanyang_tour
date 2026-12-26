@@ -10,7 +10,7 @@ export const codeAssets = [
 ];
 export const licenses = [
   'three-LICENSE.txt',
-  ...['eastseadokdo', 'gowunbatang', 'mashanzheng'].map(n=>'fonts/'+n+'-OFL.txt')
+  ...['eastseadokdo', 'gowunbatang', 'mashanzheng','notoserifkr'].map(n=>'fonts/'+n+'-OFL.txt')
 ];
 
 export function* tiles(max=Infinity){

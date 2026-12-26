@@ -44,6 +44,8 @@ export const localVerses = {
 };
 
 export const occasions = {
+  palace: ['겹처마에 두 번 걸린/구름 한 점 넘어간다','뜰에 남은 발자국/빗방울이 읽고 가네'],
+  garden: ['연잎 위에 한 방울/하늘 한 폭 담겼구나','바람이 문을 여니/물속에도 누각 하나'],
   dusk: [
     '해가 산을 넘을 때/그림자는 나를 넘네',
     '서쪽 하늘 붉은 물/처마 끝에 한 방울',
@@ -78,6 +80,7 @@ export function poemById(id) {
 
 export function poemPlace(id) {
   return {
+    palace:'궁궐의 뜰', garden:'궁궐 연못',
     dusk: '저녁빛',
     night: '달밤',
     day: '한낮',

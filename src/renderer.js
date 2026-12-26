@@ -27,7 +27,7 @@ const inkVertex = `
 `;
 const inkFragment = `
   ${surfaceLighting}
-  uniform sampler2D atlas;
+  uniform sampler2D atlas, letters;
   uniform float spirit;
   uniform sampler2D paper;
   varying vec2 st;
@@ -47,7 +47,7 @@ const inkFragment = `
       coords.x=(floor(st.x*16.)+1.-fract(st.x*16.))/16.;
     }
     #endif
-    vec4 paint = texture2D(atlas, coords);
+    vec4 paint = coords.x>1.9?texture2D(letters,coords-vec2(2.,0.)):texture2D(atlas,coords);
     #ifdef SHADOW
       if(world.z>waterBand.x && world.z<waterBand.y)discard;
       gl_FragColor=vec4(mix(pigment.rgb,vec3(.07,.095,.13),mood.y),paint.a*pigment.a);
@@ -187,6 +187,7 @@ export class Painting {
     const climate = { value:new THREE.Vector4() };
     const options = {
       uniforms: {
+        letters:{value:art.letters},
         atlas: {
           value: atlas
         },
@@ -346,6 +347,7 @@ export class Painting {
       this.waterBounds.max.z=hi+.05;
       this.settings.waterBand.value.set(lo,hi);
       this.settings.climate.value.set(+!!town.snow,+!!town.coast, town.stop.number*1.583, town.haze??1);
+      this.extraWater=(town.pools??[]).map(([x,z,u,w])=>new THREE.Box3(new THREE.Vector3(x,river.level,z),new THREE.Vector3(u,river.level,w)));
       this.hasWater=!!town.water;
     }
     this.ink.uniforms.lights.value = lightField(this.lamps);
@@ -380,6 +382,7 @@ export class Painting {
       );
       this.showRiver = this.hasWater && this.waterBounds.distanceToPoint(s)<19 &&
         this.frustum.intersectsBox(this.waterBounds);
+      if(!this.showRiver)this.showRiver=this.extraWater?.some(b=>b.distanceToPoint(s)<22&&this.frustum.intersectsBox(b))??false;
       uniforms.reflectedWater.value=Number(this.showRiver);
       if (this.showRiver) {
         const o = this.reflected;

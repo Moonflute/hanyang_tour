@@ -1,3 +1,4 @@
+import { palace, palaceNotes } from './palace.js';
 import { workshop, clearAt, lookout } from './workshop.js';
 import { drawActor, occupations, beginDay } from './actors.js';
 import { guardian, rest, oilLamp } from './structures.js';
@@ -7,6 +8,7 @@ import { capital } from './gazetteer.js';
 import { PI, TAU, sin, cos } from '../geometry.js';
 
 export const explanations = {
+  ...palaceNotes,
   gate:['숭례문','한양도성의 남쪽 큰 문이다. 무지개 모양으로 낸 통로 위에 두 층의 나무 문루가 올라선다. 조선 사람들은 해가 지면 문을 닫고 새벽에 다시 여는 시간을 종소리로 알았다.'],
   stall:['시전과 장시','한양에는 나라에서 점포를 내어 상인이 영업하던 시전이 있었다. 지방의 장시는 정해진 날 여러 마을 사람이 모이는 장이었다. 먼 고을의 소식도 물건과 함께 오갔다.'],
   pavilion:['누각과 정자','바닥을 들어 올리고 기둥 사이를 탁 트는 까닭은 바람과 경치를 들이기 위해서다. 앉은 자리에서 기둥과 처마가 눈앞 풍경을 한 폭씩 나누어 준다.'],
@@ -181,6 +183,7 @@ export function createStop(painting,stop=capital) {
   point(town.fable,town.fable.name);
   point(town.sage,'전우치',PI);
   if(town.spirit)point(town.spirit,'산신령',PI);
+  if(stop===capital)palace(s,add);
   beginDay(town,painting);
   return town;
 }

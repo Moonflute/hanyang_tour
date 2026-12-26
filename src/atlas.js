@@ -88,7 +88,7 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo)
       <div class="entries">${destinations.map(s=>`
         <div class="town-line">
           <button class="inspect" title="${s.name} 위치 보기" aria-label="${s.name} 위치 보기"><svg><use href="#pin"/></svg></button>
-          <button data-stop="${s.id}"><b>${s.name}</b><span>${s.landmark}</span>${town.stop===s?'<i class="now">여기</i>':record.has(s.id)?'<i class="visited">遊</i>':'<i>›</i>'}</button>
+          <button data-stop="${s.id}"><b>${s.name}</b><span>${s.number===0?'버들냇가와 경복궁':s.landmark}</span>${town.stop===s?'<i class="now">여기</i>':record.has(s.id)?'<i class="visited">遊</i>':'<i>›</i>'}</button>
         </div>`).join('')}</div>
       <p class="atlas-hint">핀은 위치 보기 · 지명은 떠나기</p>`;
     for(const [i,row] of [...journey.querySelectorAll('.town-line')].entries()){
@@ -138,6 +138,7 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo)
   function village(){
     title(town.stop.name+' 고을도');
     const locations=town.places.filter(p=>!p.night||document.body.dataset.hour==='night');
+    if(town.palace)locations.sort((a,b)=>+!!b.palace-+!!a.palace);
     const chart=neighbourhood(town,player,locations);
     const route=routeFinder(town,player);
     register.innerHTML=`

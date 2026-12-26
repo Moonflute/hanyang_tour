@@ -1,0 +1,69 @@
+import * as THREE from 'three';
+import { stops } from './gazetteer.js';
+
+// Traditional horizontal plaques are read from the right. Wayfinding for
+// the traveller is in Korean, left to right, and is on its own wooden board.
+const traditional=['光化門','興禮門','勤政門','勤政殿','慶會樓','香遠亭','景福宮','思政殿','長安門','華虹門',
+  '訪花隨柳亭','大同門','練光亭','浮碧樓','白祥樓','光寒樓','景浦臺','竹西樓','世兵館','藏經板殿',
+  '海印寺','月精寺','普賢寺','江華府','咸興本宮','月華亭','拱北樓','芙蓉堂','鎭南樓','淸風樓','迎恩門',
+  '泰和殿','七星門','淸安寺','洛山寺','迎春樓','客舍','江陵府','開城府','濟州牧','大靜縣','平壤府','義州府',
+  '鎭海樓','正一品','從一品','正二品','從二品','正三品','從三品','正四品','正五品','正六品','正七品','正八品','正九品'];
+const legend=['팔도길','장터','마을','마을로','나루','육지로','섬으로','고을길','한양 가는 길','광화문','경복궁','경회루','향원정','근정전','나룻배','금천','왕의 길','바닷길','산길','주막','대숲길','해안길','갈림길','강나루','길손의 쉼터','북녘길','봇짐장수'];
+const names=[...traditional,...legend,...stops.map(s=>s.name)];
+const wide=4,high=Math.ceil(names.length/wide);
+const slot=320,depth=99;
+
+export async function paintedLetters(){
+  const c=document.createElement('canvas');
+  c.width=wide*slot;c.height=high*depth;
+  const brush=c.getContext('2d',{alpha:false});
+  await Promise.allSettled([document.fonts.load('78px Hanja','光化門'),document.fonts.load('78px Batang','팔도길')]);
+  brush.textAlign='center';brush.textBaseline='middle';
+  for(const [j,name] of names.entries()){
+    const historic=j<traditional.length;
+    const color=historic?'#1e2223':'#503526';
+    const x=(j%wide)*slot,y=Math.floor(j/wide)*depth;
+    brush.fillStyle=color;
+    brush.fillRect(x,y,slot,depth);
+    brush.strokeStyle=historic?'#b78b4f':'#d0ab76';
+    brush.lineWidth=2.3;
+    brush.strokeRect(x+5,y+5,slot-10,depth-10);
+    brush.fillStyle=historic?'#ffe29b':'#fff1bf';
+    const a=[...name];
+    if(historic)a.reverse();
+    const size=Math.min(78,Math.floor(278/a.length));
+    const step=Math.min(94,283/a.length);
+    brush.font=historic?size+'px Hanja, serif':'bold '+size+'px Batang, serif';
+    for(let k=0;k<a.length;k++){
+      brush.save();
+      brush.translate(x+slot/2+(k-(a.length-1)/2)*step,y+depth*.507);
+      brush.rotate(historic?.021*Math.sin(k*9.3+j):0);
+      brush.fillText(a[k],0,0);
+      brush.restore();
+    }
+  }
+  const atlas=new THREE.CanvasTexture(c);
+  atlas.flipY=false;
+  atlas.anisotropy=2;
+  return atlas;
+}
+
+// Use a disjoint interval of texture coordinates. Lettered geometry is
+// batched into the same buffers as the gate and shares its lighting.
+export function inscription(b,name,x,y,z,w,h,reverse=false){
+  const i=names.indexOf(name);
+  if(i===-1)throw Error('Missing lettering '+name);
+  const left=i%wide,top=Math.floor(i/wide);
+  const u=2+(left+.008)/wide, v=(top+.021)/high;
+  const r=2+(left+.992)/wide, g=(top+.979)/high;
+  const width=reverse?-w:w;
+  b.panel(x,y,z,width,h,'fffdf9','white');
+  b.uvs.splice(-8,8,u,v,r,v,r,g,u,g);
+}
+
+export function plaque(b,name,x,y,z,w=2.5,h=.78,reverse=false){
+  const d=reverse?-1:1;
+  b.box(x,y,z,w+.114,h+.118,.15,'563522','timber');
+  b.box(x,y,z+.071*d,w+.054,h+.074,.033,'b2925b');
+  inscription(b,name,x,y,z+.092*d,w,h,reverse);
+}

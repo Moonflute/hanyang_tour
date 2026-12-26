@@ -16,7 +16,7 @@ export function neighbourhood(town, player, locations) {
     drawing = town.localDrawing = paintVillage(town, size, night);
   }
   const { xy } = drawing;
-  return { ...drawing, points: locations.map(xy), position: xy(player), yaw: player.yaw };
+  return { ...drawing, points: locations.map(xy), position: xy(player), yaw: player.yaw, magnify:town.palace?2.37:1 };
 }
 function paintVillage(town, size, night) {
   const canvas = document.createElement('canvas');
@@ -29,7 +29,7 @@ function paintVillage(town, size, night) {
   const { theme } = town.stop;
   const capital = theme === 'capital';
   const port = town.water && town.water[0] < -35;
-  const [left, top, right, bottom] = town.mapBounds;
+  const [left, top, right, bottom] = town.chartBounds??town.mapBounds;
   const span = Math.max(right - left, bottom - top);
   const unit = 89 / span;
   const coord = (x, z) => [50 + (x - (left + right) / 2) * unit, 51 + (z - (top + bottom) / 2) * unit];
@@ -458,7 +458,7 @@ function paintVillage(town, size, night) {
   if (capital) {
     road(
       [
-        [0, -61],
+        [0, -137],
         [0, -42]
       ],
       1.6
@@ -535,7 +535,47 @@ function paintVillage(town, size, night) {
       0.88
     );
   }
+  if(capital){
+    road([[0,-119],[-18,-119],[-19.25,-137.86],[-37.05,-137.86]],.542);
+    road([[0,-119],[17.59,-119],[17.74,-151],[9,-164],[14,-180],[0,-181],[0,-169]],.528);
+    for(const [l,t,r,v] of town.pools){
+      const [x,y]=coord(l,t),[a,c]=coord(r,v);
+      rectangle(x,y,a-x,c-y,'#99beb4','#505e54',.163);
+      for(let j=0;j<60;j++){
+        const u=range(x,a-.71),z=range(y+.161,c-.13);
+        line(u,z,u+range(.27,.773),z,.054,j%2?'#31595c':'#fffce6');
+        if(j%4===1&&c-y>5){
+          ellipse(u,z,.178,.139,'#5a783e',ink,.049);
+          if(j%3===0)ellipse(u,z-.2,.117,.093,'#e59384',red,.044);
+        }
+      }
+    }
+    const [cx,cy]=coord(0,-138);
+    rectangle(cx-6,cy-3.81,12,7.34,'#dac8a4',ink,.128);
+    for(let j=0;j<8;j++)line(cx-1.34,cy+3.5+j*.16,cx+1.34,cy+3.5+j*.16,.075,ink);
+    for(const side of [-1,1]){
+      for(let j=0;j<12;j++)ellipse(cx+1.62*side,cy+5.242+.391*j,.083,.137,ink);
+      for(const z of [-82,-97.8,-111.5,-149.83]){
+        const [x,y]=coord(0,z);
+        rectangle(x+3.94*side-2.57,y-.364,5.14,.728,'#766244',ink,.091);
+      }
+      const [x,y]=coord(0,-111.5);
+      rectangle(x+6.682*side-.36,y-15.76,.72,15.84,'#766244',ink,.123);
+    }
+    for(const [x,z,w,d,doubled] of [[0,-82,10,3,1],[0,-97.8,5,2.13,1],[0,-111.5,5,2.13,1],[0,-138,8.52,4.51,1],
+      [0,-152.92,5.72,2.53,0],[-37,-138,8.249,5.44,0],[0,-167.72,3.71,2.38,0],[0,-19.8,6.58,2.98,1]]){
+      const [a,c]=coord(x,z);
+      if(z===-167.72)ellipse(a,c,2.18,1.78,'#b2a464',ink,.126);
+      if(x===-37){
+        rectangle(a-w*.55,c-d*.51,w*1.1,d*1.19,'#efe1be',fold,.141);
+        for(const dir of [-1,0,1])rectangle(a+4,c+dir*1.3,2.82,.623,'#f8eac8',fold,.094);
+      }
+      building(a-w*.5,c-d*.51,w,d);
+      if(doubled)tiles(a-w*.428,c-.714*d,w*.856,d*.51);
+    }
+  }
   for (const [x, z, u, w] of town.blocks) {
+    if(capital&&z<-62.02)continue;
     const width = u - x,
       depth = w - z;
     if (
@@ -645,10 +685,6 @@ function paintVillage(town, size, night) {
       );
     }
   }
-  if (capital) {
-    building(44, 48.71, 12, 4.4);
-    tiles(45, 47.19, 10, 2.22);
-  }
   for (const [x, z, u, w] of town.crossings) {
     const [a, c] = coord(x, z),
       [d, e] = coord(u, w);
@@ -658,7 +694,7 @@ function paintVillage(town, size, night) {
   }
   for (const [x, z, h, maple, , type] of town.trees) {
     const [a, c] = coord(x, z);
-    pine(a, c, Math.max(1.52, Math.min(5.38, h * 0.52)), type || (maple ? 'maple' : 'pine'));
+    pine(a, c, Math.max(1.52, Math.min(5.38, h * (capital?.284:.52))), type || (maple ? 'maple' : 'pine'));
   }
   if (theme === 'basalt') {
     for (const d of [-1, 1]) {
@@ -678,7 +714,7 @@ function paintVillage(town, size, night) {
     }
   }
   for (const a of town.actors) {
-    if (a.art != null && (!a.night || night)) {
+    if (a.art != null && (!a.night || night) && !(capital&&a.variant)) {
       const [x, y] = coord(a.x, a.z);
       path(
         [
@@ -707,10 +743,12 @@ function paintVillage(town, size, night) {
   ellipse(5.91, 7.32 + (town.stop.name.length + 2) * 2.3 + 1, 0.86, 0.84, red);
   label(94.12, 7.38, '북', true);
   if (capital) {
-    label(10.62, 37.2, '버들냇가', true);
-    label(87.6, 52.66, '숭례문', true);
-    label(50, 15.22, '등불 골목');
-    label(50, 85.24, '운종가');
+    for(const [x,z,name] of [[-33,-34,'버들냇가'],[34,-20,'숭례문'],[-36,-51,'대숲길'],[36,6,'운종가'],[32,-82,'광화문'],
+      [-36,-118,'경회루'],[35,-136,'근정전'],[-28,-167,'향원정'],[31,-102,'금천']]){
+      const [a,c]=coord(x,z);label(a,c,name);
+      const to=x<0?-23:23;
+      if(z!==-118)line(a+(x<0?1:-1),c+.981,...coord(to,z),.073,fold);
+    }
   }
   // A direction arrow stays readable at every zoom; it is painted above
   // the route and below the round destination labels by the map viewer.

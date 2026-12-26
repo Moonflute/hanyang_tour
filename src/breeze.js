@@ -88,6 +88,7 @@ export function breeze(camera, town, reduce, state, lamps) {
   );
   for(const friend of [town.sage,town.fable,town.spirit].filter(Boolean))
     for(let i=0;i<13;i++)fireflies.push([friend.x+(rng()-.5)*3,friend.z+(rng()-.5)*2,rng()*TAU]);
+  for(const [x,z,u,w] of town.pools??[])for(let j=0;j<24;j++)fireflies.push([x+(u-x)*rng(),z+(w-z)*rng(),rng()*TAU]);
   const drops = Array.from(
     {
       length: 1200

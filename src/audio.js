@@ -170,7 +170,10 @@ export class Ambience {
     const {water,coast,stall,stop}=this.town;
     const {x,z}=this.player;
     const arrive=water?Math.max(0,1-Math.max(0,water[0]-z,z-water[1])/(coast?32:12)):0;
-    const near=coast?arrive*.27:arrive;
+    let near=coast?arrive*.27:arrive;
+    for(const [l,t,r,b] of this.town.pools??[]){
+      near=Math.max(near,.61-.086*Math.hypot(Math.max(l-x,0,x-r),Math.max(t-z,0,z-b)));
+    }
     const under=stop.id==='hanyang'?shelter(this.player):0;
     const {rain,night,dusk}=this.state;
     const crowd=stall?Math.max(0,1-Math.hypot(x-stall.x,z-stall.z)/13):0;

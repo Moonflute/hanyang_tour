@@ -25,12 +25,13 @@ async function init() {
       history.replaceState(null, '', location.pathname + location.search);
     } catch {}
   }
-  const initial = byId.get(location.hash.slice(1)) ?? record.last;
+  const palaceLink = () => ['palace','throne','pond','fragrance'].includes(location.hash.slice(1)) ? location.hash.slice(1):null;
+  const initial = palaceLink()?byId.get('hanyang'):(byId.get(location.hash.slice(1)) ?? record.last);
   const town = createStop(scene, initial);
   record.visit(initial);
   scene.prepare(town);
   const player = {
-    ...town.start
+    ...(town[palaceLink()]?.arrival??town.start)
   };
   const state = {
     journey: 0,
@@ -53,12 +54,12 @@ async function init() {
   };
   let crossing = false;
   const veil = document.querySelector('#crossing');
-  function travel(destination) {
+  function travel(destination, landmark) {
     const stop = typeof destination === 'string' ? byId.get(destination) : destination;
     if (!stop || crossing) return;
     state.magic = null;
     if (stop === town.stop) {
-      ui.teleport(town.start);
+      ui.teleport(town[landmark]?.arrival??town.start);
       return;
     }
     crossing = true;
@@ -77,7 +78,7 @@ async function init() {
         wind = breeze(scene.camera, town, reduce, state, scene.lamps);
         record.visit(stop);
         if (location.hash) clearAnchor();
-        ui.teleport(town.start);
+        ui.teleport(town[landmark]?.arrival??town.start);
         ambience.update(true);
         crossing = false;
         requestAnimationFrame(() => requestAnimationFrame(() => veil.classList.remove('open')));
@@ -273,11 +274,13 @@ async function init() {
   if (soft) {
     state.intro = 0;
   }
+  residents(town,player,state,0,true);
   scene.inkTime.update(scene.camera, player, 0);
   ui.update(false);
   draw();
   document.querySelector('#splash').classList.add('ready');
   const openBook = () => {
+    if(palaceLink()&&!document.querySelector('dialog[open]')&&!crossing){travel('hanyang',palaceLink());return;}
     if (location.hash === '#map' && !document.querySelector('dialog[open]') && !crossing) {
       clearAnchor();
       document.querySelector('#atlas').click();

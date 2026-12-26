@@ -3,6 +3,10 @@ import { localVerses, occasions, poemById } from './verses.js';
 // The player is never stopped by writing. Keep a single pending scene,
 // replace it when the weather changes and leave long stretches of silence.
 function placeAt(town, { x, z }) {
+  if(town.palace&&z<-62){
+    if(x<-15&&z<-119||z<-154)return 'garden';
+    return 'palace';
+  }
   if (town.crossings.some(([a, b, c, d]) => x >= a && x <= c && z > b && z < d)) return 'bridge';
   if (town.water && z > town.water[0] - 3 && z < town.water[1] + 3) return town.coast ? 'sea' : 'river';
   if (Math.hypot(x - town.stall.x, z - town.stall.z) < 4.3) return 'market';
@@ -32,7 +36,8 @@ export function passages() {
       const arrived = at !== stop;
       if (arrived) {
         reset();
-        if (!spoken.has(at)) schedule(at, 4.8, 40, 15);
+        if(here==='palace'||here==='garden')schedule(here,4.8,40,15);
+        else if (!spoken.has(at)) schedule(at, 4.8, 40, 15);
       } else if (state.tea) {
         schedule('tea', 1.6, 24, 14);
       } else if (aloft !== state.aloft && state.aloft) {
@@ -60,7 +65,7 @@ export function passages() {
         (clock > pending.until ||
           (pending.id === 'flight' && !aloft) ||
           (pending.id === 'lamp' && !lamp) ||
-          (['bridge', 'market', 'river', 'sea'].includes(pending.id) && pending.id !== here))
+          (['bridge', 'market', 'river', 'sea','garden','palace'].includes(pending.id) && pending.id !== here))
       )
         pending = null;
       if (!pending && clock - last > 62 && clock - since > 27) {

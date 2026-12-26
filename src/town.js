@@ -193,7 +193,7 @@ export function createTown(painting) {
     for (let g = 0; g < 8; g++)
       trees.push([p * (22.71 + rand() * 3), -24 + g * 6, 6 + rand() * 6, rand() > 0.78, -p * 0.12]);
     for (let g = 0; g < 5; g++)
-      trees.push([(g - 2) * 8.67, p < 0 ? -66.1 : 23, 7 + rand() * 4, rand() > 0.83, 0.13]);
+      trees.push([g===2?(p<0?-16.86:17.41):(g - 2) * 8.67, p < 0 ? -66.1 : 23, 7 + rand() * 4, rand() > 0.83, 0.13]);
   }
   for (let p = 0; p < trees.length; p++) {
     if (!(p % 5)) {
@@ -258,7 +258,7 @@ export function createTown(painting) {
     mapBounds: [-27,-64,27,24],
     water: [river.z-river.half,river.z+river.half],
     crossings: bridges.map(b=>[b.x-b.half,river.z-b.span,b.x+b.half,river.z+b.span]),
-    blocks,
+    blocks, fence,
     residents:scene.residents,
     figures,
     trees

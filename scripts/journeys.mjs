@@ -38,10 +38,12 @@ test('eight provinces, forty travel records and their full-size historical sheet
 // walking on a quarter-metre grid, then search all four directions. The
 // rectangular margin makes this conservative even at rounded corners.
 function reachable(town){
-  const width=250,height=408;
+  const [left,top,right,bottom]=town.mapBounds;
+  const width=Math.ceil((right-left+2)*4),height=Math.ceil((bottom-top+2)*4);
   const cells=new Uint8Array(width*height),todo=new Int32Array(cells.length);
-  const u=x=>(x+31)*4,v=z=>(z+70)*4;
+  const u=x=>(x-left+1)*4,v=z=>(z-top+1)*4;
   for(const [l,t,r,b] of town.blocks){
+    if(u(r+.3)<0||u(l-.3)>width-1)continue;
     for(let k=Math.max(0,Math.ceil(v(t-.3)));k<=Math.min(height-1,Math.floor(v(b+.3)));k++)
       cells.fill(1,k*width+Math.max(0,Math.ceil(u(l-.3))),k*width+Math.min(width,1+Math.floor(u(r+.3))));
   }
@@ -109,13 +111,16 @@ test('every location is walkable and previous geometry is disposed when leaving'
     }
     check(town.stall.kind==='shop'&&town.fable.night&&town.sage.night,'missing interaction');
     const n=world.scene.children.length;
-    let disposed=0,triangles=0;
+    let disposed=0,triangles=0,royal=0;
     for(const mesh of world.scene.children){
       const box=mesh.geometry.boundingBox;
       check([...box.min.toArray(),...box.max.toArray()].every(Number.isFinite),'mesh');
-      triangles+=mesh.geometry.index.count/3;
+      if(mesh.userData.palace)royal+=mesh.geometry.index.count/3;
+      else triangles+=mesh.geometry.index.count/3;
       mesh.geometry.addEventListener('dispose',()=>disposed++);
     }
+    if(royal)console.log('Palace',royal,'triangles / remaining city',triangles);
+    check(royal<210000,'palace geometry');
     check(triangles<(stop.number===0?370000:155000),'too many triangles');
     check(world.lamps.length>=3&&world.lamps.flat().every(Number.isFinite),'lamps');
     world.clear();

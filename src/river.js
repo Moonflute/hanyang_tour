@@ -149,14 +149,16 @@ function willow(scene, x, z, height, side) {
   const crown = [x + 0.16, height * 0.69, z + side * 0.59];
   batch.stick([x, 0, z], bend, 0.27, trunk, 0.194, 7, 'timber');
   batch.stick(bend, crown, 0.211, trunk, 0.12, 6, 'timber');
-  for (let d = 0; d < 12; d++) {
-    const u = (d * TAU) / 12;
+  const boughs=z < -62?8:12;
+  const strands=z < -62?6:9;
+  for (let d = 0; d < boughs; d++) {
+    const u = (d * TAU) / boughs;
     const p = height * (0.25 + rand() * 0.285);
     const g = [x + p * 0.58 * sin(u), height * (0.59 + rand() * 0.33), z + p * 0.58 * cos(u) + side * 0.73];
     const _ = [x + p * sin(u), g[1] + height * 0.099, z + p * cos(u) + side * 0.841];
     batch.stick(d % 4 ? crown : bend, g, 0.103, trunk, 0.054, 5);
     batch.stick(g, _, 0.054, trunk, 0.02, 4);
-    for (let m = 0; m < 9; m++) {
+    for (let m = 0; m < strands; m++) {
       const f = height * (0.15 + rand() * 0.45);
       const E = rand() * TAU;
       const y = _[0] + rand() * 1.26 - 0.63;
@@ -491,9 +493,11 @@ export function riverside(scene, region, frame, trees) {
       plant(u * (27 + rand() * 3.7), -23 - p * 9 + rand() * 2, 6.31 + rand() * 4, p % 3 === 1, -u * 0.184);
   }
   region();
-  frame(0, -62.16);
-  wall(scene, 50, 2.18);
-  frame(0, -59.89);
+  for(const d of [-1,1]){
+    frame(d*15.47,-62.16);
+    wall(scene,19.06,2.18);
+  }
+  frame(-12.92, -66.89);
   tower(scene);
   region();
   frame(17.83, -52.28);
@@ -527,7 +531,7 @@ export function riverside(scene, region, frame, trees) {
       scene.b.flat(g, 0.015, -45.42 - p * 1.137, 1.16, 1.07, 'd7cfc0', 'paper');
     }
   region();
-  for (let u = 0; u < 9; u++) plant(-23.17 + u * 6, -64.6 + rand(), 6 + rand() * 4, u % 4 === 0);
+  for (let u of [0,1,3,5,6,7,8]) plant(-23.17 + u * 6, -64.6 + rand(), 6 + rand() * 4, u % 4 === 0);
   region();
   for (const u of [
     [-3.51, -28.88, 1, -1],

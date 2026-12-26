@@ -1,4 +1,8 @@
 @font-face {
+  font-family: Hanja;
+  src: url(/fonts/hanja.woff2);
+}
+@font-face {
   font-family: Ink;
   src: url(/fonts/ink.woff2);
 }

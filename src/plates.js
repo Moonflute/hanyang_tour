@@ -250,7 +250,8 @@ export function viewer(root,{here,go,showProvince}) {
       markerLayer.append(el);
     }
     measure();
-    change(W/2,H/2,base);
+    if(chart.magnify>1)change(...chart.position,base*chart.magnify);
+    else change(W/2,H/2,base);
     return (i,route)=>{
       if(!local)return;
       chosen=i;
@@ -262,7 +263,12 @@ export function viewer(root,{here,go,showProvince}) {
         trace.querySelector('circle').setAttribute('cy',data.at(-1)[1]);
       }
       const [a,b]=local.points[i];
-      if(scale>=base*1.3&&(Math.abs(a-x)*scale>w*.4||Math.abs(b-y)*scale>h*.32))change(a,b,scale,true);
+      if(route&&local.magnify>1){
+        const p=route.waypoints.map(chart.xy).concat([local.position,[a,b]]);
+        const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);
+        const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),u=Math.max(...ys);
+        change((l+r)*.5,(t+u)*.5,Math.min(w*.78/(r-l||1),h*.716/(u-t||1),base*3.8),true);
+      }else if(scale>=base*1.3&&(Math.abs(a-x)*scale>w*.4||Math.abs(b-y)*scale>h*.32))change(a,b,scale,true);
       localMarkers();
     };
   }

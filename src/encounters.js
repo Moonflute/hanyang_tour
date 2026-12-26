@@ -1,3 +1,4 @@
+import { palaceNotes } from './world/palace.js';
 import { approach, explanations } from './world/visits.js';
 import { byId, provinces, stops } from './world/gazetteer.js';
 import { occupations, portrait } from './world/actors.js';
@@ -179,6 +180,7 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
         inventory(false) +
         group(action('walk.stall', '장터 상인 찾기', 'vermilion'), action('note.money', '엽전 이야기')) +
         `<h3>${local()}</h3>` +
+        (town.palace?group(action('walk.palace','경복궁 · 광화문','vermilion'),action('walk.throne','근정전'),action('walk.pond','경회루'),action('walk.fragrance','향원정')):'')+
         group(
           action('region', '고을 해설'),
           action('walk.guide', '길동무 만나기'),
@@ -274,7 +276,7 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
     record.remember(code);
     const [heading, text] = explanations[code];
     draw(
-      town.stop.name + ' · 생활사',
+      Object.hasOwn(palaceNotes,code)?'한양 · 경복궁':town.stop.name + ' · 생활사',
       heading,
       `<p>${text}</p>` +
         group(
@@ -341,9 +343,15 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
         art
       );
     } else if (kind === 'neighbour') {
-      const [title, voice, detail, reply] = craft[art];
+      const court={
+        8:['수문장의 하루','홍예 아래에 서면 안팎의 발소리가 다르게 울립니다.','궁문을 맡은 군사들은 때를 맞춰 교대하고 안팎으로 드나드는 사람을 살폈다. 궁궐의 군사와 이들을 지휘하는 수문장의 일은 임금과 조정을 지키는 일이었다.','근정전이 궁금하다면 세 문 너머의 돌다리를 건너시오.'],
+        12:['내의원과 약재','손을 높이 들어 보게. 소맷자락에 약초 향이 밴 듯하네.','왕실에서 쓰는 약을 짓는 관청은 내의원이었다. 약재를 살피고 법에 따라 손질한 뒤 분량을 맞추어 약을 달였다.','물과 불도 약의 한 가지라네. 불을 지켜야 하니 잠시 실례하겠네.'],
+        14:['화원의 화첩','두 기둥 사이에 보이는 산도 제 그림 속에 넣어야겠습니다.','도화서 화원은 궁중의 잔치와 행렬을 그렸다. 행사가 끝난 뒤에도 의궤에 남긴 그림을 통해 옷과 물건, 사람이 섰던 자리까지 살필 수 있다.','눈에 보이는 걸 다 채우고 나니 바람이 머물 자리가 없네요. 여기 한 칸을 비워야겠습니다.'],
+        1:['경연','아침 강론을 마치고야 저 추녀에 앉은 새가 보인다네.','경연에서 왕과 신하는 유교 경전과 역사를 읽고 정치의 이치와 당대의 문제를 논의했다.','이론은 책에 있으나 살림살이는 골목마다 달리 적혀 있지.']
+      };
+      const [title, voice, detail, reply] = (actor.court?court[art]:null)??craft[art];
       draw(
-        s.name + ' 사람들',
+        actor.court?'경복궁의 사람들':s.name + ' 사람들',
         name,
         quotation(more ? reply : voice) +
           paragraph(title, detail) +
