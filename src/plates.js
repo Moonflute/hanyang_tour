@@ -37,6 +37,7 @@ export function viewer(root,{here,go,showProvince}) {
   const pins=root.querySelector('[data-tool="pins"]');
   const atHome=root.querySelector('[data-tool="center"]');
   let x=0,y=0,scale=1,W=0,H=0,w=0,h=0,base=1;
+  let local=null,localPins=true,chosen=-1;
   let source,levelCount,background,details,request=0;
   let showMarks=true,raf=0,delayed=0,animation=0,dragged=false;
   const pointers=new Map();
@@ -50,8 +51,8 @@ export function viewer(root,{here,go,showProvince}) {
     return window.inkTiles?.[file]??'./plates/'+file;
   }
   function drawTiles(){
-    if(!source||!w||!h)return;
-    const max=window.inkTiles?Math.min(3,levelCount):levelCount;
+    if(!source||!w||!h||local)return;
+    const max=Math.min(window.inkLimit??levelCount,levelCount);
     const level=clamp(levelCount+Math.ceil(Math.log2(scale*pixels()*.83)),0,max);
     const token=++request,decoding=[];
     if(!level){
@@ -90,7 +91,47 @@ export function viewer(root,{here,go,showProvince}) {
       if(token===request)for(const tile of stale)tile.remove();
     });
   }
+  function localMarkers(){
+    markerLayer.hidden=!localPins;
+    if(!localPins)return;
+    const screen=([a,b])=>[w/2+(a-x)*scale,h/2+(b-y)*scale];
+    const here=screen(local.position);
+    const traveler=markerLayer.querySelector('.traveller');
+    traveler.style.transform=`translate(${here[0]}px,${here[1]}px) rotate(${local.yaw}rad)`;
+    const reserved=[here];
+    const rings=markerLayer.querySelectorAll('button');
+    const r=Math.max(12,Math.min(15,w*.041));
+    // At low magnification a guide may be a step away from a shop. Use
+    // fine leader lines to separate labels, leaving their true centres fixed.
+    const leaders=[];
+    for(const [i,p] of local.points.entries()){
+      const [u,v]=screen(p);
+      const button=rings[i];
+      button.hidden=u<0||u>w||v<0||v>h;
+      if(button.hidden)continue;
+      let best=null,cost=Infinity;
+      for(let j=0;j<=5;j++){
+        for(let t=0;t<(j?12:1);t++){
+          const radius=r*j*.9;
+          const l=clamp(u+radius*Math.sin(t*Math.PI/6),r+2,w-r-2);
+          const m=clamp(v+radius*Math.cos(t*Math.PI/6),r+2,h-r-2);
+          const gap=reserved.reduce((d,[a,b])=>Math.min(d,Math.hypot(a-l,b-m)),999);
+          const overlap=Math.max(0,2*r+3-gap);
+          const score=Math.hypot(u-l,v-m)+overlap*8;
+          if(score<cost){best=[l,m];cost=score;}
+        }
+        if(cost<=r*j*.9+.001)break;
+      }
+      const [l,m]=best;
+      reserved.push(best);
+      if(Math.hypot(u-l,v-m)>r)leaders.push(`M${u} ${v}L${l} ${m}`);
+      button.style.transform=`translate(${l}px,${m}px)`;
+      button.classList.toggle('selected',i===chosen);
+    }
+    markerLayer.querySelector('.leaders').setAttribute('d',leaders.join(''));
+  }
   function markers(){
+    if(local){localMarkers();return;}
     if(!showMarks||source!=='daedong'){markerLayer.hidden=true;return;}
     markerLayer.hidden=false;
     const large=scale<Math.max(base*1.62,.029);
@@ -124,6 +165,7 @@ export function viewer(root,{here,go,showProvince}) {
     canvas.style.transform=`translate(${w/2-x*scale}px,${h/2-y*scale}px) scale(${scale})`;
     // Reserve the inset only while zoomed. It doubles as a second navigator.
     minimap.hidden=scale<base*1.2;
+    scaleText.hidden=!!local;
     minimapFrame.style.cssText=`width:${w/scale/W*100}%;height:${h/scale/H*100}%;left:${x/W*100}%;top:${y/H*100}%`;
     scaleText.textContent='×'+Number((scale/base).toFixed(1));
     zoomOut.disabled=scale<=base*1.001;
@@ -173,10 +215,61 @@ export function viewer(root,{here,go,showProvince}) {
     change(a*4,b*4,Math.min(w,h)/(span*4),true);
   }
   function home(animate=true) {
-    if(source==='daedong')centre(here().number,animate);
+    if(local)change(...local.position,Math.max(2*base,scale),animate);
+    else if(source==='daedong')centre(here().number,animate);
     else change(W/2,H/2,base*(source==='seoul'?1.27:1.02),animate);
   }
+  function openVillage(chart,locations,choose){
+    dispose();
+    source='local';
+    local=chart;chosen=-1;
+    W=H=chart.size;
+    canvas.style.width=W+'px';canvas.style.height=H+'px';
+    background=chart.canvas;
+    canvas.replaceChildren(background);
+    minimap.style.backgroundImage='url('+chart.preview+')';
+    minimap.style.aspectRatio='1';
+    pins.hidden=atHome.hidden=false;
+    pins.setAttribute('aria-pressed',localPins);
+    windowEl.setAttribute('aria-label','고을도. 번호를 눌러 길 보기');
+    markerLayer.innerHTML=`<svg class="callouts" aria-hidden="true"><path class="leaders"/></svg><div class="traveller" title="내가 선 자리"></div>`;
+    const trace=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    trace.setAttribute('viewBox',`0 0 ${W} ${H}`);
+    trace.classList.add('track');
+    trace.innerHTML='<polyline class="border"></polyline><polyline></polyline><circle r="15"></circle>';
+    trace.style.display='none';
+    canvas.append(trace);
+    for(const [i,p] of locations.entries()){
+      const el=document.createElement('button');
+      el.className='local-point';
+      el.title=p.name;
+      el.setAttribute('aria-label',p.name+' 길 보기');
+      el.dataset.to=i;
+      el.textContent=i+1;
+      el.onclick=()=>{if(!dragged)choose(i);};
+      markerLayer.append(el);
+    }
+    measure();
+    change(W/2,H/2,base);
+    return (i,route)=>{
+      if(!local)return;
+      chosen=i;
+      trace.style.display=route?'block':'none';
+      if(route){
+        const data=route.waypoints.map(chart.xy);
+        for(const p of trace.querySelectorAll('polyline'))p.setAttribute('points',data.map(pt=>pt.join(',')).join(' '));
+        trace.querySelector('circle').setAttribute('cx',data.at(-1)[0]);
+        trace.querySelector('circle').setAttribute('cy',data.at(-1)[1]);
+      }
+      const [a,b]=local.points[i];
+      if(scale>=base*1.3&&(Math.abs(a-x)*scale>w*.4||Math.abs(b-y)*scale>h*.32))change(a,b,scale,true);
+      localMarkers();
+    };
+  }
   function open(book) {
+    dispose();
+    windowEl.setAttribute('aria-label','고지도. 끌기, 방향키, 휠, 두 손가락으로 이동하고 확대할 수 있습니다');
+    pins.setAttribute('aria-pressed',showMarks);
     source=book;
     levelCount=coverage[source].length-1;
     [W,H]=prints[source];
@@ -216,7 +309,9 @@ export function viewer(root,{here,go,showProvince}) {
     cancelAnimationFrame(raf);
     raf=0;
     request++;
-    source=details=background=null;
+    source=details=background=local=null;
+    minimap.style.backgroundImage='';
+    dragged=false;
     pointers.clear();
     canvas.replaceChildren();
     markerLayer.replaceChildren();
@@ -240,8 +335,9 @@ export function viewer(root,{here,go,showProvince}) {
       case 'full':change(W/2,H/2,base,true);break;
       case 'center':home();break;
       case 'pins':
-        showMarks=!showMarks;
-        b.setAttribute('aria-pressed',showMarks);
+        if(local)localPins=!localPins;
+        else showMarks=!showMarks;
+        b.setAttribute('aria-pressed',local?localPins:showMarks);
         markers();
         break;
       case 'wide':
@@ -293,5 +389,5 @@ export function viewer(root,{here,go,showProvince}) {
       draw(true);
     }
   };
-  return {open,dispose,centre,district,change,resize};
+  return {open,openVillage,dispose,centre,district,change,resize};
 }

@@ -1,4 +1,5 @@
 // Mouse, keyboard, touch stick and map navigation.
+import { stroll } from './routes.js';
 import { encounters } from './encounters.js';
 import { atlas } from './atlas.js';
 const $ = (i) => document.querySelector(i);
@@ -27,6 +28,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
   let paused = false;
   let lastTurn = 0;
   const stop = () => {
+    path.cancel();
     drag = stick = null;
     stickX = stickZ = 0;
     running = false;
@@ -50,8 +52,13 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     turnDelta = 0;
     refresh(true);
   };
+  const path = stroll(player,stop,refresh);
   const story = encounters({town,player,state,audio,record,refresh,travel,teleport,stop});
-  const book = atlas(map, town, player, audio, record, travel, teleport);
+  const book = atlas(map,town,player,audio,record,travel,teleport,(place,route)=>{
+    story.land();
+    state.altitude=0;
+    path.go(place,route);
+  });
   const open = (C) => {
     const q = C.open;
     close();
@@ -307,7 +314,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
       return sky.open;
     },
     get active() {
-      return keys.size > 0 || drag || stick != null || positionDirty;
+      return path.active || keys.size > 0 || drag || stick != null || positionDirty;
     },
     read(dt) {
       const spin = down('ArrowRight', 'KeyE') - down('ArrowLeft', 'KeyQ');
@@ -321,11 +328,11 @@ export function controls(town, player, audio, refresh, record, travel, state) {
       const heading = player.yaw;
       const turn = turnDelta;
       turnDelta = 0;
-      return {
+      return path.read(dt,{
         dx: (Math.sin(heading) * forward + Math.cos(heading) * right) * speed * dt,
         dz: (-Math.cos(heading) * forward + Math.sin(heading) * right) * speed * dt,
         turn
-      };
+      });
     },
     update(moving) {
       if (player.yaw !== lastTurn || positionDirty) {
@@ -341,6 +348,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
         location.textContent = name;
       }
       hud.classList.toggle('walking', moving);
+      hud.classList.toggle('strolling',path.active);
       story.update();
       positionDirty = false;
     }

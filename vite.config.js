@@ -1,11 +1,14 @@
 import { defineConfig } from 'vite';
 
-export default defineConfig({
-  // GitHub Pages serves project sites below /<repository>/.
-  // Keep URLs relative so the same build works under any path.
-  base: './',
-  build: {
-    modulePreload: false,
-    chunkSizeWarningLimit: 600
+export default defineConfig(({mode})=>({
+  // GitHub Pages serves this under /hanyang_tour/. Keep asset URLs relative.
+  base:'./',
+  build:{
+    modulePreload:false,
+    rollupOptions:{
+      output:mode==='offline'?{inlineDynamicImports:true}:{
+        manualChunks:{three:['three']}
+      }
+    }
   }
-});
+}));

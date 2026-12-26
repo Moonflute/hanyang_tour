@@ -6,6 +6,8 @@ import { createStop } from '../src/world/visits.js';
 import { clearAt } from '../src/world/workshop.js';
 import { byId,provinces,stops } from '../src/world/gazetteer.js';
 import { journal,offer } from '../src/journal.js';
+import { routeFinder, stroll } from '../src/routes.js';
+import { walk } from '../src/town.js';
 import { pick } from '../src/encounters.js';
 import { marks,prints } from '../src/plates.js';
 import { coverage } from '../src/world/coverage.js';
@@ -74,9 +76,24 @@ test('every location is walkable and previous geometry is disposed when leaving'
     world.prepare(town);
     const path=reachable(town);
     const check=(ok,d)=>{if(!ok)faults.push(stop.id+' / '+d);};
+    const find=routeFinder(town,town.start);
     const screens=[[320,700],[390,820],[1140,740]];
     for (const [w,h] of screens)check(pick(town,town.start,0,w,h)===town.guide,w+' guide not in view');
     for(const {name,x,z,arrival:a} of town.places){
+      const route=find(a);
+      check(route,name+' no walking route');
+      if(route)for(const dt of [.033,.225]){
+        const start={...town.start};
+        const trip=stroll(start,()=>{},()=>{},{querySelector:()=>({})});
+        trip.go({name,arrival:a},route);
+        let n=0;
+        while(trip.active&&++n<4500){
+          const {dx,dz}=trip.read(dt,{dx:0,dz:0,turn:0});
+          walk(start,dx,dz,town.blocks);
+        }
+        check(n<4500&&Math.hypot(start.x-a.x,start.z-a.z)<.05,name+' walk interrupted');
+        check(Math.cos(start.yaw-a.yaw)>.999,name+' facing away');
+      }
       const actor=town.actors.find(c=>c.x===x&&c.z===z);
       if(actor)for(const [w,h] of screens){
         check(pick(town,a,+!!actor.night,w,h)===actor,name+' scene selection '+w);

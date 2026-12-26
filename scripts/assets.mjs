@@ -1,0 +1,26 @@
+import { coverage } from '../src/world/coverage.js';
+import { paintings } from '../src/world/actors.js';
+
+export const codeAssets = [
+  ['art/mountains.png', 'image/png'],
+  ['art/hanji.webp', 'image/webp'],
+  ...paintings.map(path=>[path.slice(2),'image/webp']),
+  ...['morning','moon','crickets','sea','market','paper','coin','drum','magpie','mallet','tea']
+    .map(name=>[`sound/${name}.mp3`,'audio/mpeg'])
+];
+export const licenses = [
+  'three-LICENSE.txt',
+  ...['eastseadokdo', 'gowunbatang', 'mashanzheng'].map(n=>'fonts/'+n+'-OFL.txt')
+];
+
+export function* tiles(max=Infinity){
+  for(const [source,levels] of Object.entries(coverage)){
+    for(const [level,lines] of levels.entries()){
+      if(level>max)break;
+      for(const [row,bits] of lines.entries()){
+        for(let col=0;col<24;col++)if(bits&(1<<col))
+          yield `${source}/${level}/${col}_${row}.webp`;
+      }
+    }
+  }
+}

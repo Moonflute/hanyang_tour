@@ -269,3 +269,15 @@
   #action,#descend{bottom:calc(var(--bottom) + 9px);}
 }
 
+#walking {
+  position:absolute;bottom:calc(var(--bottom) + 8px);left:50%;translate:-50% 0;
+  border:1px solid #6b4d3487;border-radius:5px;
+  background:#fff8e6ee;color:#662610;min-height:44px;padding-inline:12px;
+  font-size:15px;gap:6px;white-space:nowrap;
+}
+#walking svg {width:19px;}
+.strolling #guide,.strolling #action,.strolling #touchGuide{visibility:hidden;}
+@media (max-width:760px),(pointer:coarse) {
+  #walking {bottom:calc(var(--bottom) + 139px);}
+}
+@media(max-height:540px) {#walking {bottom:calc(var(--bottom) + 20px);}}

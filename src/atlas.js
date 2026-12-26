@@ -1,9 +1,8 @@
 import { provinces, stops } from './world/gazetteer.js';
 import { neighbourhood } from './cartography.js';
 import { viewer,prints } from './plates.js';
-
+import { routeFinder } from './routes.js';
 const reduced = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
-const position = ([x, y]) => `left:${x}%;top:${y}%`;
 // Six leaves pivot about shared creases. Both wrists track the outer edges.
 // Temporary folded leaves are inert and removed once the sheet is flat.
 function accordion(dialog, opening, done) {
@@ -18,6 +17,11 @@ function accordion(dialog, opening, done) {
     frame.className='leaf';
     frame.style.width=leaf+.6+'px';
     const copy=book.cloneNode(true);
+    const sketch=copy.querySelector('.print-world canvas');
+    if(sketch){
+      sketch.width=sketch.height=512;
+      sketch.getContext('2d').drawImage(book.querySelector('.print-world canvas'),0,0,512,512);
+    }
     copy.style.width=width+'px';
     copy.style.left=-i*leaf+'px';
     copy.style.boxShadow='none';
@@ -60,10 +64,10 @@ function accordion(dialog, opening, done) {
   requestAnimationFrame(fold);
 }
 
-export function atlas(dialog, town, player, audio, record, travel, jump) {
+export function atlas(dialog, town, player, audio, record, travel, jump, walkTo) {
   const $ = s => dialog.querySelector('.folio '+s);
   const book=dialog.querySelector('.folio');
-  const land=$('.land'), register=$('.register');
+  const register=$('.register');
   let province=0, busy=false, pending=null;
   const reader=$('.reader');
   const map=viewer(reader,{
@@ -134,22 +138,34 @@ export function atlas(dialog, town, player, audio, record, travel, jump) {
   function village(){
     title(town.stop.name+' 고을도');
     const locations=town.places.filter(p=>!p.night||document.body.dataset.hour==='night');
-    const {image,coord}=neighbourhood(town,player,locations);
-    land.style.backgroundImage='url('+image+')';
-    land.innerHTML=locations.map(({x,z,name},i)=>
-      `<button class="local-point" data-to="${i}" title="${name}" style="${position(coord(x,z))}" aria-label="${name}">${i+1}</button>`).join('');
+    const chart=neighbourhood(town,player,locations);
+    const route=routeFinder(town,player);
     register.innerHTML=`
       <div class="district"><h3>${town.stop.name}</h3><i>邑圖</i></div>
       <p class="verse">${town.stop.landmark}</p>
       <div class="entries short">${locations.map(({name,night},i)=>
-        `<button data-to="${i}"><i>${i+1}</i><b>${name}</b>${night?'<small>달밤</small>':''}</button>`).join('')}</div>
-      <p class="atlas-hint"><span>▲</span> 내가 선 자리 · 지명을 눌러 이동</p>`;
-    for(const b of book.querySelectorAll('[data-to]')){
-      const i=+b.dataset.to;
-      const mark=on=>book.querySelectorAll('[data-to="'+i+'"]').forEach(btn=>btn.classList.toggle('selected',on));
-      b.onfocus=b.onpointerenter=()=>mark(true);
-      b.onblur=b.onpointerleave=()=>mark(false);
-      b.onclick=()=>hide(()=>jump(locations[i].arrival));
+        `<button data-to="${i}"><i>${i+1}</i><b>${name}</b>${night?'<small>月</small>':''}</button>`).join('')}</div>
+      <div class="way"><p><span>▲</span> 내가 선 자리 · 번호를 누르면 길이 보입니다</p></div>`;
+    const plan=register.querySelector('.way');
+    const trace=map.openVillage(chart,locations,select);
+    const list=register.querySelectorAll('[data-to]');
+    for(const b of list)b.onclick=()=>select(+b.dataset.to);
+    function select(i){
+      const dest=locations[i];
+      const path=route(dest.arrival);
+      const wide=book.classList.contains('wide');
+      if(wide)$('[data-tool="wide"]').click();
+      for(const btn of list)btn.classList.toggle('selected',i===+btn.dataset.to);
+      const row=list[i],parent=row.parentElement;
+      if(row.offsetTop-parent.scrollTop<0||row.offsetTop+row.offsetHeight-parent.scrollTop>parent.clientHeight)
+        parent.scrollTop=row.offsetTop-(parent.clientHeight-row.offsetHeight)/2;
+      trace(i,path);
+      const closeBy=path&&path.length<.3;
+      plan.innerHTML=`<b>${dest.name}${path?'<small>'+(closeBy?'바로 여기':'약 '+Math.ceil(path.length)+'m')+'</small>':''}</b>
+        <button class="on-foot" ${path&&!closeBy?'':'disabled'}>걸어가기</button>
+        <button class="direct">바로 가기</button>`;
+      plan.querySelector('.direct').onclick=()=>hide(()=>jump(dest.arrival));
+      plan.querySelector('.on-foot').onclick=()=>hide(()=>walkTo(dest,path));
     }
   }
   function display(mode) {
@@ -160,8 +176,7 @@ export function atlas(dialog, town, player, audio, record, travel, jump) {
     book.classList.toggle('detail',local);
     book.classList.toggle('library',mode==='collection');
     for(const b of book.querySelectorAll('.tabs button'))b.setAttribute('aria-pressed',b.classList.contains(mode));
-    land.hidden=!local;
-    reader.hidden=local;
+    register.scrollTop=0;
     if(local)village();
     else if(mode==='collection')library();
     else country();

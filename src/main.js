@@ -221,6 +221,17 @@ async function init() {
   ui.update(false);
   draw();
   document.querySelector('#splash').classList.add('ready');
+  const openBook=()=>{
+    if(location.hash==='#map'&&!document.querySelector('dialog[open]')&&!crossing){
+      history.replaceState(null,'',location.pathname+location.search);
+      document.querySelector('#atlas').click();
+    }else{
+      const at=byId.get(location.hash.slice(1));
+      if(at&&!document.querySelector('dialog[open]')&&at!==town.stop)travel(at);
+    }
+  };
+  window.addEventListener('hashchange',openBook);
+  if(location.hash==='#map')requestAnimationFrame(()=>requestAnimationFrame(openBook));
   requestAnimationFrame(frame);
 }
 init().catch((i) => {

@@ -1,14 +1,40 @@
-# 한양유람
+# 팔도유람
 
-**[한양유람 플레이하기](https://moonflute.github.io/hanyang_tour/)**
+[유람 시작](https://moonflute.github.io/hanyang_tour/) · [지도부터 펼치기](https://moonflute.github.io/hanyang_tour/#map) · [계획과 피드백 기록](PLAN.md)
 
-조선 시대 한양에서 영감을 받은 1인칭 수묵화 산책입니다. 걸음을 옮기고 시선을 돌리면 멀리 있는 풍경부터 먹선과 담채가 서서히 채워집니다. WebGL 2를 지원하는 PC와 모바일 브라우저에서 실행할 수 있습니다.
+조선 팔도에서 영감을 얻은 1인칭 수묵화 산책입니다. 고개를 돌리거나 걸음을 옮기면 멀리 있는 풍경부터 먹선과 담채가 서서히 채워집니다. WebGL 2를 지원하는 PC와 모바일 브라우저에서 실행합니다. 이동에 엽전이나 임무가 필요하지 않습니다.
 
-버들냇가에서 무지개다리를 건너 등불 골목으로 들어가 보세요. 서쪽 대숲길과 징검다리, 동쪽 우물가와 나무다리로 물가를 한 바퀴 돌아볼 수 있습니다. 숭례문 안에는 운종가, 동서 골목과 명월정이 이어집니다. 건물과 길은 산책을 위해 재구성했습니다.
+## 지도 읽기
+
+- 오른쪽 아래 **팔도 지도**를 누르면 두 손이 지도 여섯 폭을 폅니다. 지면을 끌어 옮기고, 손가락 두 개를 벌리거나 마우스 휠로 확대합니다. **전도**는 전체를, **표식**은 유람지 이름을 켜거나 끕니다. 오른쪽 끝 모서리 모양을 누르면 지도가 넓어집니다.
+- **팔도**는 1861년 김정호의 대동여지도입니다. 도를 고르고 지명 옆 핀을 누르면 그 일대가 확대됩니다. 고을 이름을 누르면 해당 고을에서 산책을 시작합니다.
+- **고지도**에서는 대동여지도의 지도표와 도성도, 수선전도의 골목, 해좌전도의 섬과 물길을 읽을 수 있습니다.
+- **고을도**는 지금 걸어 다니는 마을을 직접 그린 지도입니다. 푸른 화살표는 내 위치와 방향입니다. 번호나 이름을 골라 길을 보고 **걸어가기** 또는 **바로 가기**를 누르세요. 걷는 중에도 둘러볼 수 있습니다. 직접 발을 옮기거나 걷기 멈춤을 누르면 안내가 끝납니다.
+
+## 길에서 만나는 것들
+
+가까이 있는 사람이나 물건을 누르면 두루마리가 열립니다. **봇짐**에서 길동무를 찾거나 고을 해설과 견문록을 읽습니다. 장터에서 물건을 사고 이웃 고을에서 팔아 보세요. 방문한 고을, 물건, 엽전, 읽은 기록과 등불은 사용 중인 브라우저에 저장합니다. 저장을 차단해도 그동안의 산책은 계속됩니다.
+
+**풍경**에서 한낮, 노을, 달밤과 맑음, 비, 안개를 고릅니다. 시간이 흐르도록 설정하면 약 4분마다 한 바퀴 돕니다. 달밤에 장승 곁에 서 보거나 봇짐에서 밤의 벗을 찾아보세요. 전우치의 구름을 타면 지붕과 물길을 내려다볼 수 있습니다.
+
+스피커를 누르면 새로 만든 국악풍 연주와 자연음이 흐릅니다. 빗소리, 파도, 장터 소리와 풀벌레는 주변 풍경에 따라 바뀝니다. 메뉴에서 연주와 효과음의 크기를 따로 조절할 수 있습니다.
+
+| 권역 | 걸어 볼 곳 |
+| --- | --- |
+| 경기 | [한양](https://moonflute.github.io/hanyang_tour/#hanyang), 수원, 개성, 강화, 양주 |
+| 강원 | [금강산](https://moonflute.github.io/hanyang_tour/#geumgang), 강릉, 평창, 삼척, 춘천 |
+| 충청 | 공주, [단양](https://moonflute.github.io/hanyang_tour/#danyang), 충주, 한산, 청주 |
+| 전라 | 전주, 담양, 남원, [제주](https://moonflute.github.io/hanyang_tour/#jeju), 보성 |
+| 경상 | [경주](https://moonflute.github.io/hanyang_tour/#gyeongju), 안동, 통영, 동래, 합천 |
+| 황해 | [해주](https://moonflute.github.io/hanyang_tour/#haeju), 봉산, 황주, 장연, 신천 |
+| 평안 | [평양](https://moonflute.github.io/hanyang_tour/#pyeongyang), 의주, 묘향산, 안주, 영변 |
+| 함경 | 함흥, 회령, 경성, [갑산](https://moonflute.github.io/hanyang_tour/#gapsan), 원산 |
+
+40개 고을은 각자 걸을 수 있도록 축약한 개별 풍경입니다. 한양은 여행 편의를 위해 경기 권역에 묶었습니다. 옛 지도 위의 여행지 표식은 대략의 위치입니다. 건물과 거리, 물산과 값은 체험용으로 재구성했고 대화와 설화 속 만남은 창작했습니다.
 
 ## 조작
 
-모바일에서는 왼쪽 원을 밀어 걷고, 다른 손으로 화면을 드래그해 둘러봅니다. 원 밖까지 밀면 달립니다. 오른쪽 아래 **지도**에서 11곳 중 원하는 장소를 선택해 이동할 수 있습니다.
+모바일에서는 왼쪽 원을 밀어 걷고, 다른 손으로 화면을 드래그해 둘러봅니다. 원 밖까지 밀면 달립니다.
 
 | PC 조작 | 키 또는 동작 |
 | --- | --- |
@@ -16,15 +42,12 @@
 | 달리기 | Shift를 누르고 이동 |
 | 둘러보기 | 마우스 드래그 또는 Q / E |
 | 마우스 고정과 해제 | 더블 클릭 / Esc |
-| 지도 | M |
-| 시간과 날씨 | T |
-| 산책 설정 | Esc |
-| 전체 화면 | F |
-| 화면 안내 표시와 숨김 | H |
+| 말 걸기, 살펴보기 | 대상 클릭 또는 Space |
+| 지도, 봇짐, 등불 | M, B, L |
+| 시간과 날씨, 산책 설정 | T, Esc |
+| 전체 화면, 안내 표시 | F, H |
 
-오른쪽 위 풍경 단추에서 한낮, 노을, 달밤과 맑음, 비, 안개를 조합할 수 있습니다. ‘시간이 흐르도록’을 켜면 약 4분마다 하루가 지납니다. 스피커 단추를 누르면 새소리, 발소리, 빗소리와 물소리가 들립니다.
-
-## 개발
+## 개발과 배포
 
 Node.js 22.12 이상과 npm을 사용합니다.
 
@@ -34,17 +57,13 @@ npm test
 npm run dev
 ```
 
-- `src/town.js`, `src/river.js`, `src/places.js`에서 지형, 장소와 이동을 관리합니다.
-- `src/geometry.js`, `src/architecture.js`, `src/nature.js`에서 건물, 소품, 나무와 사람을 구성합니다.
-- `src/renderer.js`, `src/ink-time.js`, `src/lighting.js`에서 먹의 농도, 한지, 조명과 물 반사를 그립니다.
-- `src/weather.js`, `src/breeze.js`, `src/audio.js`에서 날씨와 시간에 맞춰 움직임과 소리를 바꿉니다.
-- `src/ui.js`, `src/style.css`와 `index.html`에서 지도와 조작 화면을 구성합니다.
+- `src/atlas.js`, `src/plates.js`, `src/cartography.js`와 `src/routes.js`는 지도, 확대와 도보 경로를 담당합니다.
+- `src/world/`에 고을별 이야기, 건축, 지형과 인물이 있습니다. `src/town.js`와 `src/river.js`에는 한양의 거리와 냇가가 있습니다.
+- `src/encounters.js`, `src/stories.js`와 `src/journal.js`는 대화, 봇짐, 거래와 기록을 관리합니다.
+- `src/renderer.js`, `src/ink-time.js`와 `src/lighting.js`는 먹의 농도, 한지, 조명과 물 반사를 그립니다.
+- `src/weather.js`, `src/breeze.js`와 `src/audio.js`는 시간과 날씨에 맞춰 움직임과 소리를 바꿉니다.
 
-이 저장소의 첫 버전은 한양유람 2.0 배포본을 바탕으로 편집 가능한 모듈을 복원한 것입니다. `public/art/hanji.webp`에 건축 무늬와 인물 그림이 들어 있고 각 그림의 위치는 `src/layout.json`에 정의돼 있습니다.
-
-## 빌드와 배포
-
-`main`에 푸시하면 [GitHub Actions](https://github.com/Moonflute/hanyang_tour/actions/workflows/pages.yml)에서 테스트와 빌드를 실행합니다. 정적 파일 경로 검사까지 통과하면 `dist/` 내용만 GitHub Pages에 배포합니다. 같은 워크플로를 Actions 탭에서 수동 실행할 수도 있습니다.
+`main`에 푸시하면 [GitHub Actions](https://github.com/Moonflute/hanyang_tour/actions/workflows/pages.yml)에서 테스트와 빌드를 실행합니다. 정적 파일 검사까지 통과하면 `dist/`만 GitHub Pages에 배포합니다.
 
 ```sh
 npm run build
@@ -52,8 +71,8 @@ node scripts/check-dist.mjs
 npm run preview
 ```
 
-`npm run offline`은 그림, 글꼴, 게임 코드와 라이선스를 포함한 단일 파일 `Hanyang.html`을 생성합니다.
+`npm run offline`은 코드, 그림, 글꼴, 소리, 라이선스와 4단계까지의 지도 타일을 담은 `Hanyang.html`을 만듭니다. 모든 정밀 타일을 넣으려면 `npm run offline -- --full`을 사용합니다. 파일 크기와 메모리 사용량이 커집니다. 온라인에서는 화면에 필요한 조각만 불러옵니다.
 
-## 사용한 라이브러리와 글꼴
+## 자료와 권리
 
-Three.js는 MIT 라이선스를 따릅니다. East Sea Dokdo, Ma Shan Zheng, Gowun Batang은 필요한 글자를 추려 사용합니다. 라이선스 파일은 `public/three-LICENSE.txt`와 `public/fonts/`에 포함했습니다.
+고지도의 출처와 판본별 권리, 인물화와 소리의 제작 방법은 [PLAN.md](PLAN.md)에 기록했습니다. Three.js는 MIT 라이선스를 따릅니다. East Sea Dokdo, Ma Shan Zheng, Gowun Batang은 필요한 글자만 추려 사용합니다. 라이선스 사본은 `public/three-LICENSE.txt`와 `public/fonts/`에 있습니다.

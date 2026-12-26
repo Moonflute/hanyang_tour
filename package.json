@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "offline": "npm run build && node scripts/offline.mjs"
+    "offline": "vite build --mode offline && node scripts/offline.mjs"
   },
   "engines": { "node": "^20.19.0 || >=22.12.0" },
   "dependencies": {
