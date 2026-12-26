@@ -102,7 +102,7 @@ export function pick(town, player, night, width, height, tap = null) {
   return result;
 }
 
-export function encounters({ town, player, record, state, audio, stop, refresh, teleport, travel, guided }) {
+export function encounters({ town, player, record, state, audio, stop, release, refresh, teleport, travel, guided, nextOuting, openOutings, bookmark, forget, resume }) {
   const dialog = $('#scrollDialog'),
     body = dialog.querySelector('.scroll-body');
   const suggestion = $('#action'),
@@ -125,7 +125,7 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
       <h2 id="scrollTitle">${title}</h2>${art != null ? portrait(art) : ''}${content}`;
     if (!dialog.open) {
       previous = null;
-      stop();
+      release();
       if (document.pointerLockElement) document.exitPointerLock();
       dialog.showModal();
       audio.effect('paper', 0.58);
@@ -173,6 +173,14 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
       !!message
     );
   }
+  function bookmarkLine(){
+    const pin=bookmark();
+    if(!pin)return '';
+    const {course,index}=pin;
+    const v=course.visits[index];
+    return '<h3>유람길 책갈피</h3>'+meta(course.title+' · '+byId.get(v.id).name+' · '+v.label)+
+      group(action('resume','여기부터 다시 보기','vermilion'),action('forget','책갈피 빼기'));
+  }
   function bag(keep = false) {
     reading = 'bag';
     const s = town.stop;
@@ -184,8 +192,10 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
           action('lamp', icon('lamp') + lampLabel(), record.lamp ? 'vermilion' : ''),
           action('book', icon('scroll') + '견문록'),
           action('poems', '시첩'),
-          action('roads',icon('walk')+'팔도길')
+          action('roads',icon('walk')+'팔도길'),
+          action('outings',icon('map')+'유람길')
         ) +
+        bookmarkLine() +
         '<h3>가지고 온 물건</h3>' +
         inventory(false) +
         group(action('walk.stall', '장터 상인 찾기', 'vermilion'), action('note.money', '엽전 이야기')) +
@@ -474,6 +484,7 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
   function mystify(kind) {
     close();
     if (kind === 'cloud') {
+      stop();
       state.aloft = true;
       state.groundPitch = player.pitch;
       state.groundYaw = player.yaw;
@@ -502,6 +513,13 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
     const [choice, id] = button.dataset.do.split('.');
     const s = town.stop;
     if (choice === 'leave') close();
+    if (choice === 'continue') {close();nextOuting();}
+    if (choice === 'outings') {close();openOutings();}
+    if (choice === 'resume') {
+      const pin=bookmark();
+      if(pin){close();resume(pin.course.id,pin.index);}
+    }
+    if (choice === 'forget') {forget();bag(true);}
     if (choice === 'bag') bag();
     if (choice === 'book') journal();
     if (choice === 'poems') poems();
@@ -607,6 +625,13 @@ export function encounters({ town, player, record, state, audio, stop, refresh, 
   }
   return {
     update,
+    exhibit(title,visit,text,next){
+      reading='exhibit';
+      draw(title+' · '+byId.get(visit.id).name,visit.label,
+        '<p class="lookout">'+visit.look+'</p><p>'+text+'</p>'+
+        group(next?action('continue',icon('walk')+next.label+'까지 걷기','vermilion'):action('outings','다른 유람길 보기'),
+          action('leave','더 둘러보기')));
+    },
     light,
     land,
     close,

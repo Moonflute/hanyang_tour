@@ -31,7 +31,7 @@ def build():
     names = subprocess.check_output(['node','--input-type=module','-e',
         "import {provinces,stops} from './src/world/gazetteer.js';"
         "console.log([...provinces,...stops].map(x=>x.name).join(''))"]).decode()
-    titles = '대동여지도고을수선전도해좌팔도유람한양팔도여도여정봇짐그림밤벗호롱불기록산책여행견문록'
+    titles = '팔도유람길대동여지도고을수선전도해좌팔도유람한양팔도여도여정봇짐그림밤벗호롱불기록산책여행견문록'
     common = '--unicodes=U+0020-007E,U+00B7'
     subset(options.batang, 'batang', text, common)
     subset(options.dokdo, 'dokdo', titles + names + sources[Path('src/verses.js')], common)

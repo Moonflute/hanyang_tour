@@ -10,18 +10,18 @@ export function onPath(edge, d) {
   const u = edge.reverse ? length - d : d;
   return world(edge, u, bend(edge, u));
 }
-export function itinerary(town, player, goal) {
+export function itinerary(town, player, goal, target = null) {
   const list = connections(town.stop.id, goal);
   if (!list) return;
   const leg = list[0];
   const destination = byId.get(goal);
-  const place = { goal, name:destination.name, leg, remaining:list.length };
+  const place = { goal, name: target?.label ?? destination.name, leg, remaining: list.length };
   const here = branch(town, player);
   const active = here?.index === leg?.index && leg;
   const outgoing = leg ? Math.min(leg.water ? 11.85 : middle, active ? advance(leg, player) + 3 : 10.61) : 0;
   place.arrival = leg
     ? { ...onPath(leg, leg.water ? 11.85 : middle + 1.6), yaw: Math.PI * 0.5 - direction(leg.dir), pitch: 0 }
-    : town.start;
+    : (target?.arrival ?? town.start);
   let route;
   if (here && !active && !here.water && advance(here, player) > 17) {
     const first = { waypoints: [{ x: player.x, z: player.z }], length: 0 };

@@ -15,6 +15,7 @@ import { Ambience } from './audio.js';
 import { controls } from './ui.js';
 import { weather } from './weather.js';
 import { breeze } from './breeze.js';
+import { outingById } from './outings.js';
 import { poetry } from './poetry.js';
 
 async function init() {
@@ -30,22 +31,32 @@ async function init() {
       history.replaceState(null, '', location.pathname + location.search);
     } catch {}
   }
-  const palaceLink = () => ['palace','throne','pond','fragrance','road'].includes(location.hash.slice(1)) ? location.hash.slice(1):null;
-  const districtLink=()=>{
-    const [id,here]=location.hash.slice(1).split('/');
-    if(here==='pass'&&byId.has(id))return {stop:byId.get(id),place:byTown.get(id).some(e=>!e.water)?'pass':'road'};
-    if(here==='road'&&byId.has(id))return {stop:byId.get(id),place:'road'};
-    if(here==='work'&&byId.has(id))return {stop:byId.get(id),place:'workplace'};
-    if(hasBay(id)&&here==='shore')return {stop:byId.get(id),place:'haven'};
-    if(hasGallery(id)&&here==='view')return {stop:byId.get(id),place:'gallery'};
-    if(hasDistrict(id)&&here==='hall')return {stop:byId.get(id),place:'special'};
+  const palaceLink = () =>
+    ['palace', 'throne', 'pond', 'fragrance', 'road'].includes(location.hash.slice(1))
+      ? location.hash.slice(1)
+      : null;
+  const districtLink = () => {
+    const [id, here] = location.hash.slice(1).split('/');
+    if (here === 'pass' && byId.has(id))
+      return { stop: byId.get(id), place: byTown.get(id).some((e) => !e.water) ? 'pass' : 'road' };
+    if (here === 'road' && byId.has(id)) return { stop: byId.get(id), place: 'road' };
+    if (here === 'work' && byId.has(id)) return { stop: byId.get(id), place: 'workplace' };
+    if (hasBay(id) && here === 'shore') return { stop: byId.get(id), place: 'haven' };
+    if (hasGallery(id) && here === 'view') return { stop: byId.get(id), place: 'gallery' };
+    if (hasDistrict(id) && here === 'hall') return { stop: byId.get(id), place: 'special' };
   };
-  const initial = palaceLink()?byId.get('hanyang'):(districtLink()?.stop??byId.get(location.hash.slice(1)) ?? record.last);
+  const startingCourse = outingById.get(/^#walk\/([a-z]+)$/.exec(location.hash)?.[1]);
+  const initial = palaceLink()
+    ? byId.get('hanyang')
+    : (districtLink()?.stop ??
+      byId.get(location.hash.slice(1)) ??
+      byId.get(startingCourse?.visits[0].id) ??
+      record.last);
   const town = createStop(scene, initial);
   record.visit(initial);
   scene.prepare(town);
   const player = {
-    ...(town[districtLink()?.place??palaceLink()]?.arrival??town.start)
+    ...(town[districtLink()?.place ?? palaceLink()]?.arrival ?? town.start)
   };
   const state = {
     journey: 0,
@@ -68,12 +79,13 @@ async function init() {
   };
   let crossing = false;
   const veil = document.querySelector('#crossing');
-  function travel(destination, landmark) {
+  function travel(destination, landmark, onArrival) {
     const stop = typeof destination === 'string' ? byId.get(destination) : destination;
     if (!stop || crossing) return;
     state.magic = null;
     if (stop === town.stop) {
-      ui.teleport(town[landmark]?.arrival??town.start);
+      ui.teleport(town[landmark]?.arrival ?? town.start);
+      onArrival?.();
       return;
     }
     crossing = true;
@@ -94,9 +106,10 @@ async function init() {
         wind = breeze(scene.camera, town, reduce, state, scene.lamps);
         record.visit(stop);
         if (location.hash) clearAnchor();
-        ui.teleport(town[landmark]?.arrival??town.start);
+        ui.teleport(town[landmark]?.arrival ?? town.start);
         ambience.update(true);
         crossing = false;
+        onArrival?.();
         requestAnimationFrame(() => requestAnimationFrame(() => veil.classList.remove('open')));
       },
       reduce ? 20 : 390
@@ -107,25 +120,27 @@ async function init() {
   if (reduce) {
     state.intro = 0;
   }
-  const activity=document.querySelector('#activity');
-  activity.checked=!reduce;
+  const activity = document.querySelector('#activity');
+  activity.checked = !reduce;
   try {
-    const enabled=storage.getItem('paldo-people');
-    if(enabled!==null)activity.checked=enabled==='on';
+    const enabled = storage.getItem('paldo-people');
+    if (enabled !== null) activity.checked = enabled === 'on';
   } catch {}
-  activity.onchange=()=>{
-    try{storage.setItem('paldo-people',activity.checked?'on':'off');}catch{}
+  activity.onchange = () => {
+    try {
+      storage.setItem('paldo-people', activity.checked ? 'on' : 'off');
+    } catch {}
     refresh();
   };
   const sky = weather(state, refresh, reduce);
   const poems = poetry(town, player, state, record, storage);
   let wind = breeze(scene.camera, town, reduce, state, scene.lamps);
-  const border=stream(scene,town,player,(edge,opposite)=>{
-    state.magic=null;
-    if(location.hash)clearAnchor();
+  const border = stream(scene, town, player, (edge, opposite) => {
+    state.magic = null;
+    if (location.hash) clearAnchor();
     record.visit(town.stop);
-    wind=breeze(scene.camera,town,reduce,state,scene.lamps);
-    ui.enter(edge,opposite);
+    wind = breeze(scene.camera, town, reduce, state, scene.lamps);
+    ui.enter(edge, opposite);
     ambience.update(true);
   });
   let previous = performance.now();
@@ -136,7 +151,7 @@ async function init() {
   let quality = 1;
   let still = 0;
   let lastRipple = 0;
-  let lastCompany=0;
+  let lastCompany = 0;
   let slowFrames = 0;
   const gl = scene.renderer.getContext();
   const info = gl.getExtension('WEBGL_debug_renderer_info');
@@ -169,7 +184,7 @@ async function init() {
       return;
     }
     if (!reduce) state.time += Math.min(elapsed, 0.35);
-    if(activity.checked)state.peopleTime=(state.peopleTime||0)+Math.min(elapsed,.47);
+    if (activity.checked) state.peopleTime = (state.peopleTime || 0) + Math.min(elapsed, 0.47);
     const flight = state.aloft ? 9.6 : 0;
     if (state.altitude !== flight) {
       state.altitude =
@@ -200,10 +215,14 @@ async function init() {
       !stride &&
       quality === 1
     ) {
-      if (activity.checked && now-lastCompany>(soft?510:64)) {
-        const update=residents(town,player,state,Math.min(.37,(now-lastCompany)*.001));
-        lastCompany=now;
-        if(update){ui.update(false);draw();return;}
+      if (activity.checked && now - lastCompany > (soft ? 510 : 64)) {
+        const update = residents(town, player, state, Math.min(0.37, (now - lastCompany) * 0.001));
+        lastCompany = now;
+        if (update) {
+          ui.update(false);
+          draw();
+          return;
+        }
       }
       if (!soft && !reduce && (scene.showRiver || state.rain > 0.01) && now - lastRipple > 48) {
         scene.render(state, true);
@@ -215,14 +234,15 @@ async function init() {
     const { dx, dz, turn } = ui.read(dt);
     const x = player.x;
     const z = player.z;
-    const sailing=!!state.sailing;
-    if(sailing)ui.boat.sail(dt,turn);
-    else if (!state.aloft) {
+    const sailing = !!state.sailing;
+    if (sailing) {
+      if (!ui.skyOpen) ui.boat.sail(dt, turn);
+    } else if (!state.aloft) {
       walk(player, dx, dz, town.blocks);
       ui.depart();
     }
     const distance = Math.hypot(player.x - x, player.z - z);
-    if(distance>0)border.step();
+    if (distance > 0) border.step();
     ambience.update();
     const walking = distance > 0.0003;
     const acting = walking || Math.abs(turn) > 0.000001;
@@ -265,8 +285,8 @@ async function init() {
     const intensity = ui.settings.wash;
     move = approach(move, Math.min(1, (distance / dt) * 0.475), walking ? 2.63 : 1.52);
     spin = approach(spin, Math.min(1, Math.abs(turn / dt) * 0.74), turn ? 4.61 : 1.66);
-    stride = approach(stride, walking&&!sailing ? 1 : 0, 9);
-    if(!sailing)steps += distance * 3.41;
+    stride = approach(stride, walking && !sailing ? 1 : 0, 9);
+    if (!sailing) steps += distance * 3.41;
     if (steps > Math.PI) {
       steps -= Math.PI;
       ambience.step();
@@ -277,8 +297,8 @@ async function init() {
     state.motion = move * intensity;
     state.turn = spin * intensity * (1 - move * 0.68);
     state.intro = Math.max(0, state.intro - Math.min(elapsed, 0.22) * 0.48);
-    residents(town,player,state,activity.checked?dt:0,!activity.checked||dirty);
-    lastCompany=now;
+    residents(town, player, state, activity.checked ? dt : 0, !activity.checked || dirty);
+    lastCompany = now;
     ui.update(acting || move > 0.186);
     draw();
     dirty = false;
@@ -305,20 +325,26 @@ async function init() {
   if (soft) {
     state.intro = 0;
   }
-  residents(town,player,state,0,true);
+  residents(town, player, state, 0, true);
   scene.inkTime.update(scene.camera, player, 0);
   ui.update(false);
   draw();
   document.querySelector('#splash').classList.add('ready');
-  const mapLink=()=>/^#(map|atlas|seoul|haejwa)(?:\/([a-z]+))?$/.exec(location.hash);
+  const mapLink = () => /^#(map|atlas|seoul|haejwa|walk)(?:\/([a-z]+))?$/.exec(location.hash);
   const openBook = () => {
-    if(districtLink()&&!document.querySelector('dialog[open]')&&!crossing){travel(districtLink().stop,districtLink().place);return;}
-    if(palaceLink()&&!document.querySelector('dialog[open]')&&!crossing){travel('hanyang',palaceLink());return;}
-    const chart=mapLink();
+    if (districtLink() && !document.querySelector('dialog[open]') && !crossing) {
+      travel(districtLink().stop, districtLink().place);
+      return;
+    }
+    if (palaceLink() && !document.querySelector('dialog[open]') && !crossing) {
+      travel('hanyang', palaceLink());
+      return;
+    }
+    const chart = mapLink();
     if (chart && !document.querySelector('dialog[open]') && !crossing) {
-      const [,print,detail]=chart;
+      const [, print, detail] = chart;
       clearAnchor();
-      ui.showMap(print==='map'?null:print==='atlas'?'daedong':print,detail);
+      ui.showMap(print === 'map' ? null : print === 'atlas' ? 'daedong' : print, detail);
     } else {
       const at = byId.get(location.hash.slice(1));
       if (at && !document.querySelector('dialog[open]') && at !== town.stop) travel(at);

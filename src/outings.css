@@ -1,0 +1,396 @@
+/* Keep the exhibition prompt below the location and above the touch controls. */
+#companion {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  top: calc(var(--top) + 8px);
+  left: 50%;
+  translate: -50% 0;
+  border: 1px solid #58341a61;
+  background: #fff8e8eb;
+  box-shadow:
+    0 2px 8px #4634231e,
+    inset 0 0 0 2px #ffecca96;
+  border-radius: 4px 5px 4px 3px;
+  max-width: calc(100vw - 20px);
+  padding: 0 2px;
+  color: #6f2e1d;
+}
+#companion[hidden] {
+  display: none;
+}
+#companion button {
+  font-size: 15px;
+  min-height: 43px;
+  padding: 5px 11px;
+  gap: 5px;
+  line-height: 1.27;
+}
+#companion svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+#companion button span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#companion button:is(:focus-visible, :hover) {
+  background: #d0ac7348;
+}
+#companion [data-read] {
+  color: #363122;
+  min-width: 0;
+}
+#companion [data-read] svg {
+  color: #9e3924;
+}
+#companion [data-step] {
+  min-width: 0;
+}
+#companion [data-read]:not([hidden]) + [data-step] {
+  flex: none;
+  border-left: 1px solid #98694455;
+}
+#companion [data-finish] {
+  width: 38px;
+  flex: none;
+  opacity: 0.86;
+}
+.hud:has(#companion:not([hidden])) #guide,
+.hud:has(#companion:not([hidden])) #touchGuide {
+  visibility: hidden;
+}
+.scroll-body .lookout {
+  color: #93422e;
+  font-size: 1.02em;
+  line-height: 1.85;
+  padding-block: 0.28em 0.62em;
+  border-bottom: 1px solid #75482751;
+}
+@media (max-width: 1030px) {
+  #companion {
+    top: calc(var(--top) + 100px);
+  }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  #companion {
+    top: calc(var(--top) + 76px);
+  }
+  #companion button {
+    font-size: 14px;
+    padding-inline: 8px;
+  }
+  .hud:has(#companion:not([hidden])) #verse {
+    top: max(calc(var(--top) + 138px), 21dvh);
+  }
+}
+@media (max-height: 545px) and (min-aspect-ratio: 1/1) {
+  #companion {
+    top: calc(var(--top) + 49px);
+    left: auto;
+    right: var(--gutter);
+    translate: none;
+  }
+  #companion button {
+    min-height: 37px;
+    font-size: 13px;
+    padding: 5px 7px;
+  }
+}
+@media (max-width: 355px) {
+  #companion {
+    min-width: fit-content;
+  }
+  #companion button {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+  #companion [data-finish] {
+    width: 30px;
+  }
+  #companion svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* The route is drawn in the viewport to retain a hairline edge at all scales. */
+.trail-ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.trail-ink path {
+  stroke: #9f281a;
+  stroke-width: 2.9px;
+  stroke-linecap: round;
+  stroke-dasharray: 5 5;
+  fill: none;
+}
+.trail-ink .by-boat path {
+  stroke: #135a6e;
+  stroke-width: 3.6px;
+  stroke-dasharray: 2 6;
+}
+.trail-ink path.rim {
+  stroke: #fff7d9;
+  stroke-opacity: 0.93;
+  stroke-width: 6px;
+  stroke-dasharray: none;
+}
+.town-ring.on-route span {
+  bottom: auto;
+  font-weight: 600;
+}
+.outing .register {
+  gap: 0.5em;
+  min-width: 0;
+  align-items: stretch;
+  overflow: hidden;
+}
+.choose-walk {
+  display: grid;
+  grid-template-columns: 2.45em minmax(0, 1fr) 2.45em;
+  border-block: 1px solid #88654186;
+  align-items: stretch;
+}
+.choose-walk button {
+  font:
+    1.95em/1 Batang,
+    serif;
+  min-height: 1.36em;
+  color: #8b3422;
+}
+.choose-walk select {
+  font:
+    bold 1.05em/1.3 Batang,
+    serif;
+  cursor: pointer;
+  background: transparent;
+  color: #62210b;
+  min-width: 0;
+  border: 0;
+  text-align: center;
+  text-align-last: center;
+  letter-spacing: 0;
+}
+.choose-walk select option {
+  color: #251c12;
+  background: #fbedd9;
+  font-size: 0.96em;
+}
+.walk-heading {
+  line-height: 1.56;
+  font-size: 0.9em;
+  text-align: center;
+  color: #664429;
+  word-break: keep-all;
+}
+.walk-stops {
+  flex: 1;
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-color: #865c3866 transparent;
+  scrollbar-width: thin;
+  border-block: 1px solid #77563486;
+  min-height: 0;
+}
+.walk-stops button {
+  width: 100%;
+  min-height: 3.12em;
+  border-bottom: 1px dashed #70543877;
+  gap: 0.49em;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 0.26em 0.47em;
+}
+.walk-stops button:last-child {
+  border: none;
+}
+.walk-stops button:is([aria-current='step'], :hover, :focus-visible) {
+  box-shadow: inset 3px 0 #9e3621;
+  background: #ae704f21;
+  color: #932e1d;
+}
+.walk-stops i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.63em;
+  height: 1.63em;
+  border: 1px solid #9f4738b5;
+  border-radius: 50%;
+  color: #9d3221;
+  font-size: 0.91em;
+  font-style: normal;
+}
+.walk-stops [aria-current='step'] i {
+  background: #9f3825;
+  color: #fff5dc;
+}
+.walk-stops span {
+  font-size: 0.97em;
+  line-height: 1.4;
+  word-break: keep-all;
+}
+.walk-stops small {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 0.78em;
+  color: #795131;
+}
+.depart {
+  display: flex;
+  gap: 0.4em;
+}
+.depart button {
+  min-height: 2.86em;
+  padding: 0.4em 0.66em;
+  border-radius: 3px;
+  white-space: nowrap;
+  border: 1px solid #8d6b4788;
+  color: #552b13;
+  gap: 0.32em;
+  font-size: 0.94em;
+}
+.depart [data-onward] {
+  background: #92331f;
+  color: #fff3d7;
+  flex: 1;
+  box-shadow: inset 0 0 0 2px #e3b88780;
+}
+.depart [data-onward]:hover {
+  background: #742415;
+}
+.depart svg {
+  width: 1.35em;
+}
+.walk-caption {
+  text-align: center;
+  font-size: 0.76em;
+  color: #685139;
+  line-height: 1.4;
+}
+.map-head .tabs {
+  gap: 0.25em;
+}
+@media (max-aspect-ratio: 1/1), (max-width: 650px) and (min-height: 520px) {
+  .map-head .tabs {
+    gap: 0.02em;
+  }
+  .map-head .tabs button {
+    padding-inline: 0.35em;
+  }
+  .map-head h2,
+  .folio.detail .map-head h2 {
+    font-size: 1.83em;
+  }
+  .map-head .seal {
+    display: none;
+  }
+  .folio.outing:not(.wide) .map-content {
+    grid-template-rows: minmax(0, 1fr) min(47%, 22em);
+  }
+  .folio.outing .register {
+    padding-inline: 5.5%;
+    gap: 0.36em;
+  }
+  .walk-stops button {
+    min-height: 2.7em;
+  }
+  .walk-heading {
+    display: none;
+  }
+  .depart button {
+    min-height: 2.9em;
+  }
+}
+@media (max-width: 375px) {
+  .map-head {
+    gap: 0.17em;
+  }
+  .map-head h2,
+  .folio.detail .map-head h2 {
+    font-size: 1.65em;
+    letter-spacing: -0.07em;
+  }
+  .map-head .tabs button {
+    padding-inline: 0.3em;
+    font-size: 0.91em;
+  }
+}
+@media (max-height: 550px) and (min-aspect-ratio: 1/1) {
+  .walk-heading {
+    display: none;
+  }
+  .walk-stops button {
+    min-height: 2.53em;
+  }
+  .choose-walk button {
+    min-height: 1.2em;
+  }
+  .depart button {
+    font-size: 0.86em;
+    padding-inline: 0.48em;
+  }
+  .walk-caption {
+    font-size: 0.72em;
+  }
+  .map-head h2 {
+    font-size: 2.1em;
+  }
+}
+@media (max-width: 545px) and (max-height: 375px) and (min-aspect-ratio: 1/1) {
+  .map-head .tabs button {
+    font-size: 0.94em;
+    padding-inline: 0.45em;
+  }
+  .folio.outing:not(.wide) .map-content {
+    grid-template-columns: 57fr 43fr;
+  }
+}
+/* A route's own overview replaces the inset that can conceal the first stop. */
+.folio.outing .index-map {
+  display: none;
+}
+.outing .walk-caption {
+  font-size: 0.81em;
+}
+.outing .walk-heading {
+  font-size: 0.97em;
+}
+.outing .depart {
+  justify-content: center;
+}
+@media (max-width: 522px) {
+  .outing .walk-caption {
+    font-size: 0.805em;
+  }
+  .folio.outing:not(.wide) .map-content {
+    grid-template-rows: minmax(0, 1fr) min(46.7%, 22em);
+  }
+  .outing .register .walk-stops {
+    background: linear-gradient(90deg, #fff3db85, transparent);
+  }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 360px) {
+  .folio.outing .walk-caption {
+    font-size: 0.72em;
+  }
+}
+.walk-stops .bookmarked {
+  border-radius: 0;
+  background: #93311e;
+  color: #fff5dd;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 85%, 0 100%);
+  margin-top: -0.22em;
+  padding-bottom: 0.21em;
+  height: 1.92em;
+}

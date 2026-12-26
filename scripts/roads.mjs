@@ -24,6 +24,7 @@ import { itinerary, onPath, ferry } from '../src/world/traveller.js';
 import { walk } from '../src/town.js';
 import { stroll } from '../src/routes.js';
 import { clearAt } from '../src/world/workshop.js';
+import { courses, checkVisits } from './outings.mjs';
 import { wayStory } from '../src/world/waysides.js';
 import { pick } from '../src/encounters.js';
 
@@ -112,6 +113,8 @@ test('town made on a background thread can be walked, animated and released', ()
 });
 
 test('outward and inward journeys at the walking speed work on both ends of all roads', () => {
+  courses();
+  let exhibits=0;
   const failures = [];
   const world = makeWorld();
   let journeys = 0,
@@ -122,6 +125,7 @@ test('outward and inward journeys at the walking speed work on both ends of all 
     const check = (ok, e, s) => {
       if (!ok) failures.push(stop.id + ' / ' + e.to + ' ' + s);
     };
+    exhibits+=checkVisits(town,failures);
     const friends = town.figures.filter((f) => f.actor.kind === 'wayfarer');
     assert.equal(friends.length, town.exits.filter((e) => !e.water).length);
     assert.equal(new Set(friends.map((f) => f.actor.name)).size, friends.length);
@@ -209,6 +213,7 @@ test('outward and inward journeys at the walking speed work on both ends of all 
     }
     world.clear();
   }
+  console.log(exhibits+' stops on scenic walks');
   assert.equal(journeys, 216);
   assert.equal(connectionsTested, 300);
   assert.equal(walkers, 100);

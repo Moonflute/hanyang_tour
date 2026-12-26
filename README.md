@@ -4,6 +4,15 @@
 
 조선 팔도에서 영감을 얻은 1인칭 수묵화 산책입니다. 고개를 돌리거나 걸음을 옮기면 멀리 있는 풍경부터 먹선과 담채가 서서히 채워집니다. WebGL 2를 지원하는 PC와 모바일 브라우저에서 실행합니다. 이동에 엽전이나 임무가 필요하지 않습니다.
 
+## 함께 걷는 유람길
+
+[**유람길 펼치기**](https://moonflute.github.io/hanyang_tour/#walk) 또는 **팔도 지도 → 유람길**에서 열세 가지 길을 고릅니다. 지도 아래나 오른쪽에서 길 이름을 누르면 목록이 펼쳐집니다. 번호와 지명을 눌러 먼저 위치를 살펴보세요. **걷기**는 현재 위치에서 출발하고 **바로 가기**는 고른 명소 앞에서 시작합니다.
+
+- [경복궁의 일곱 자리](https://moonflute.github.io/hanyang_tour/#walk/royal)와 [한양 골목](https://moonflute.github.io/hanyang_tour/#walk/alley)은 고을도에 걸을 길을 그립니다. 지명 위 숫자는 서서 보는 위치입니다.
+- [관동의 누마루](https://moonflute.github.io/hanyang_tour/#walk/east) · [제주로 가는 길](https://moonflute.github.io/hanyang_tour/#walk/sea) · [서해의 두 물때](https://moonflute.github.io/hanyang_tour/#walk/island) · [황해의 풍류](https://moonflute.github.io/hanyang_tour/#walk/mask)처럼 먼 길은 대동여지도 위에 고을을 이어 표시합니다. 붉은 점선은 육로, 푸른 점선은 뱃길입니다. 유람을 위해 만든 경로라 실제 역로나 항로와 차이가 있습니다.
+- 명소마다 멈춥니다. **해설**을 누르면 눈여겨볼 곳과 배경을 읽고, **다음**을 누르면 길을 이어 갑니다. 지도를 펴면 쉬었다가 접을 때 안내가 이어집니다. 직접 걸으면 안내가 멈춥니다. 다시 안내가 필요하면 **이어 걷기**를 누르세요.
+- **봇짐 → 유람길 책갈피**에 최근 선택한 자리 한 곳이 남습니다. 창을 닫았다 열어도 **여기부터 다시 보기**로 그 자리에서 둘러볼 수 있습니다. 길 위의 좌표는 저장하지 않습니다.
+
 ## 경복궁을 걷는 길
 
 [광화문](https://moonflute.github.io/hanyang_tour/#palace)에서 시작해 흥례문, 영제교, 근정문을 차례로 지납니다. [근정전](https://moonflute.github.io/hanyang_tour/#throne) 월대를 올라 어좌 뒤의 일월오봉도를 보고, 서쪽 행각을 돌아 [경회루](https://moonflute.github.io/hanyang_tour/#pond) 돌기둥 사이로 들어가거나 북쪽 [향원정](https://moonflute.github.io/hanyang_tour/#fragrance)에서 연못에 비친 육각 지붕을 살펴보세요. 한양 고을도와 봇짐에서도 찾아갈 수 있습니다.

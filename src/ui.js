@@ -1,4 +1,5 @@
 // Mouse, keyboard, touch stick and map navigation.
+import { companion } from './ramble.js';
 import { itinerary, ferry } from './world/traveller.js';
 import { advance } from './world/connections.js';
 import { byId } from './world/gazetteer.js';
@@ -30,13 +31,17 @@ export function controls(town, player, audio, refresh, record, travel, state) {
   let positionDirty = true;
   let paused = false;
   let lastTurn = 0;
-  const stop = () => {
-    path.cancel();
+  const release = () => {
+    turnDelta = 0;
     drag = stick = null;
     stickX = stickZ = 0;
     running = false;
     keys.clear();
     joystick.firstElementChild.style.transform = '';
+  };
+  const stop = () => {
+    release();
+    path.cancel();
   };
   const close = () => {
     if (story.open) story.close();
@@ -47,6 +52,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
   const teleport = (C) => {
     close();
     stop();
+    outing.end();
     story.land();
     state.altitude = 0;
     state.magic = null;
@@ -56,43 +62,96 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     turnDelta = 0;
     refresh(true);
   };
-  const path = stroll(player, stop, refresh);
-  const boat=ferry(town,player,state,goal=>{
-    positionDirty=true;
-    if(goal)guided(goal);
+  const path = stroll(player, release, refresh);
+  const boat = ferry(town, player, state, (goal) => {
+    positionDirty = true;
+    if (goal) {
+      if (outing.current) outing.guide();
+      else guided(goal);
+    }
   });
-  const passage=$('#aboard');
-  passage.onclick=()=>{if(state.sailing){state.sailing.fast=true; refresh();}};
-  function guided(goal){
-    if(state.sailing){
-      state.sailing.goal=goal;
+  const passage = $('#aboard');
+  passage.onclick = () => {
+    if (state.sailing) {
+      state.sailing.fast = true;
+      refresh();
+    }
+  };
+  function guided(goal) {
+    outing.end();
+    if (state.sailing) {
+      state.sailing.goal = goal;
       return;
     }
     story.land();
-    state.altitude=0;
-    const tour=itinerary(town,player,goal);
-    if(tour)path.go(tour.place,tour.route);
+    state.altitude = 0;
+    const tour = itinerary(town, player, goal);
+    if (tour) path.go(tour.place, tour.route);
     else path.cancel();
   }
-  function enter(edge,opposite){
-    positionDirty=true;
-    if(state.sailing)boat.cross(edge,opposite);
-    else if(path.place?.goal)guided(path.place.goal);
+  function enter(edge, opposite) {
+    positionDirty = true;
+    if (state.sailing) boat.cross(edge, opposite);
+    else if (path.place?.outing) outing.guide();
+    else if (path.place?.goal) guided(path.place.goal);
   }
-  function depart(){
-    const leg=path.place?.leg;
-    if(!leg?.water||advance(leg,player)<11.37)return;
-    const p=path.place.arrival;
-    if(Math.hypot(p.x-player.x,p.z-player.z)>1.3)return;
-    boat.board(leg,path.place.goal);
+  function depart() {
+    const leg = path.place?.leg;
+    if (!leg?.water || advance(leg, player) < 11.37) return;
+    const p = path.place.arrival;
+    if (Math.hypot(p.x - player.x, p.z - player.z) > 1.3) return;
+    boat.board(leg, path.place.goal);
     path.cancel();
   }
-  const story = encounters({ town, player, state, audio, record, refresh, travel, teleport, stop, guided });
-  const book = atlas(map, town, player, audio, record, travel, teleport, (place, route) => {
-    story.land();
-    state.altitude = 0;
-    path.go(place, route);
-  },guided,state);
+  const openOutings = (id) => open(map, 'walk', id);
+  const story = encounters({
+    town,
+    player,
+    state,
+    audio,
+    record,
+    refresh,
+    travel,
+    teleport,
+    stop,
+    release,
+    guided,
+    nextOuting: () => outing.next(),
+    openOutings,
+    bookmark: () => outing.bookmark,
+    forget: () => outing.forget(),
+    resume: (id, index) => outing.start(id, index, true)
+  });
+  const outing = companion({
+    town,
+    player,
+    story,
+    path,
+    travel,
+    teleport,
+    state,
+    refresh,
+    record,
+    book: openOutings
+  });
+  const book = atlas(
+    map,
+    town,
+    player,
+    audio,
+    record,
+    travel,
+    teleport,
+    (place, route) => {
+      outing.end();
+      story.land();
+      state.altitude = 0;
+      path.go(place, route);
+    },
+    guided,
+    state,
+    outing
+  );
   const open = (C, print, detail) => {
     const q = C.open;
     close();
@@ -100,10 +159,9 @@ export function controls(town, player, audio, refresh, record, travel, state) {
       if (document.pointerLockElement) {
         document.exitPointerLock();
       }
-      stop();
-
+      release();
       hud.classList.remove('hidden');
-      if (C === map) book.present(print,detail);
+      if (C === map) book.present(print, detail);
       else C.showModal();
     }
   };
@@ -138,7 +196,9 @@ export function controls(town, player, audio, refresh, record, travel, state) {
   } catch {}
   slider.value = settings.sensitivity;
   slider.onchange = () => {
-    try {localStorage.setItem(sensitivityKey,slider.value);} catch {}
+    try {
+      localStorage.setItem(sensitivityKey, slider.value);
+    } catch {}
   };
   for (let C of ['sensitivity', 'wash', 'bob']) {
     const q = $('#' + C);
@@ -248,7 +308,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
       } catch {}
   };
   document.addEventListener('pointerlockchange', () => {
-    stop();
+    release();
     hud.classList.toggle('locked', !!document.pointerLockElement);
   });
   function moveStick(event) {
@@ -281,10 +341,10 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     running = false;
     joystick.firstElementChild.style.transform = '';
   };
-  window.addEventListener('blur', stop);
+  window.addEventListener('blur', release);
   document.addEventListener('visibilitychange', () => {
     paused = document.hidden;
-    stop();
+    release();
     audio.pause(paused);
     if (!paused) {
       refresh();
@@ -305,7 +365,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     'ArrowDown'
   ];
   window.addEventListener('keydown', (C) => {
-    if(C.isComposing||C.target.matches?.('input[type="search"]'))return;
+    if (C.isComposing || C.target.matches?.('input[type="search"],select')) return;
     if (!(C.altKey || C.ctrlKey || C.metaKey)) {
       if ($('#crossing').classList.contains('open')) return;
       if (story.open) {
@@ -360,8 +420,14 @@ export function controls(town, player, audio, refresh, record, travel, state) {
   const needle = $('#needle');
   const location = $('#location');
   return {
-    settings, showMap:(print,detail)=>open(map,print,detail),
-    teleport, guided, enter, depart, boat,
+    settings,
+    showMap: (print, detail) => open(map, print, detail),
+    teleport,
+    guided,
+    enter,
+    depart,
+    boat,
+    outing,
     stop,
     get paused() {
       return paused || menu.open || map.open || story.open;
@@ -376,6 +442,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
       return !!state.sailing || path.active || keys.size > 0 || drag || stick != null || positionDirty;
     },
     read(dt) {
+      if (sky.open) return { dx: 0, dz: 0, turn: 0 };
       const spin = down('ArrowRight', 'KeyE') - down('ArrowLeft', 'KeyQ');
       if (spin) {
         rotate(spin * dt * 1.74, 0);
@@ -402,14 +469,17 @@ export function controls(town, player, audio, refresh, record, travel, state) {
         }
         lastTurn = player.yaw;
       }
-      passage.hidden=!state.sailing||state.sailing.fast;
-      const name = state.sailing ? byId.get(state.sailing.to).name+'행 나룻배' : town.stop.name + ' · ' + town.area(player);
-      hud.classList.toggle('sailing',!!state.sailing);
+      passage.hidden = !state.sailing || state.sailing.fast;
+      const name = state.sailing
+        ? byId.get(state.sailing.to).name + '행 나룻배'
+        : town.stop.name + ' · ' + town.area(player);
+      hud.classList.toggle('sailing', !!state.sailing);
       if (location.textContent !== name) {
         location.textContent = name;
       }
       hud.classList.toggle('walking', moving);
       hud.classList.toggle('strolling', path.active);
+      outing.update();
       story.update();
       positionDirty = false;
     }

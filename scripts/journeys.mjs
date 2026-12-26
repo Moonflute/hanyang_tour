@@ -231,3 +231,27 @@ test('local and provincial trade, persistence, invalid actions and disabled stor
     assert.equal(r.coins,30);
   }
 });
+test('a scenic bookmark can be kept, cleared or ignored in an old journal',()=>{
+  let data;
+  const store={getItem:()=>data,setItem:(_key,s)=>{data=s;}};
+  const initial=journal(store);
+  initial.visit(byId.get('hanyang'));
+  initial.buy('hanyang');
+  assert.equal(initial.bookmark,null);
+  initial.mark('royal',2);
+  const saved=journal(store);
+  assert.deepEqual(saved.bookmark,{id:'royal',index:2});
+  assert.equal(saved.quantity('hanyang'),1);
+  saved.mark(null);
+  assert.equal(journal(store).bookmark,null);
+  const restored=JSON.parse(data);
+  for(const mark of [undefined, 'evil',{id:'constructor',index:-1},{id:'royal',index:NaN},{id:35,index:3}]){
+    data=JSON.stringify({...restored,mark});
+    assert.equal(journal(store).bookmark,null);
+    assert.equal(journal(store).quantity('hanyang'),1);
+  }
+  const off=journal(null);
+  off.mark('royal',3);
+  assert.equal(off.saved,false);
+  assert.equal(off.bookmark.index,3);
+});
