@@ -72,3 +72,53 @@ test('every time crossing has a legible inscription and the court changes throug
  assert.match(court(1867),/중건/);
  assert.match(court(1935),/동쪽/);
 });
+
+import {interior,roomsFor} from '../src/leisure/houses.js';
+import {walk} from '../src/town.js';
+import {clearAt} from '../src/world/workshop.js';
+test('indoor floors, furniture, animated inhabitants, era restrictions and disposal',()=>{
+ const stop=byId.get('hanyang');
+ assert.equal(roomsFor(stop).length,8);
+ assert.equal(roomsFor(at(552,'han')).length,0);
+ assert.ok(!roomsFor(at(1600,'seoul')).includes('royal'));
+ for(const kind of roomsFor(stop)){
+  const w=studio(),room=interior(w,stop,kind);
+  w.prepare(room);
+  assert.ok(clearAt(room,room.start.x,room.start.z),kind);
+  for(let i=0;i<24;i++){
+   const a={...room.start};
+   walk(a,19*Math.cos(i*.26),19*Math.sin(i*.26),room.blocks);
+   assert.ok(Math.abs(a.x)<4.8&&Math.abs(a.z)<4,kind);
+   residents(room,a,{night:0,living:true,peopleTime:i/10},.1,true);
+  }
+  assert.ok(w.scene.children.reduce((r,m)=>r+m.geometry.index.count,0)<220000);
+  for(const m of w.scene.children)assert.ok(m.geometry.attributes.position.array.every(Number.isFinite));
+  w.clear();assert.equal(w.scene.children.length,0);
+ }
+});
+
+import {arrange,programmes,present} from '../src/leisure/fair.js';
+import {stops} from '../src/world/gazetteer.js';
+test('street shows, stop-specific sights, tram and resource release outside the scene',()=>{
+ assert.equal(programmes(at(1600,'seoul')).length,0);
+ for(const stop of [...stops,at(1900,'seoul')]){
+  const w=studio(),town=stop.epoch?buildTime(w,stop):createStop(w,stop);
+  arrange(town);
+  assert.ok(town.fair,stop.id);
+  const n=w.scene.children.length;
+  const {site,keys}=town.fair;
+  assert.ok(clearAt(town,site.point.x,site.point.z),stop.id);
+  if(stop.id==='hanyang'||stop.epoch)for(const k of keys){
+    town.fair.pick=k;
+    for(let j=0;j<20;j++)present(w,town,site.point,{peopleTime:.2*j,night:0,rain:0,living:true});
+    assert.ok(w.scene.children.length<=n+7);
+    for(const mesh of town.fair.play.pieces){
+     assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite));
+     assert.ok(Number.isFinite(mesh.position.y+mesh.position.x+mesh.position.z));
+    }
+  }
+  present(w,town,{x:200,z:200},{peopleTime:5,night:1,rain:0});
+  assert.equal(w.scene.children.length,n);
+  w.clear();
+ }
+});

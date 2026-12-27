@@ -440,7 +440,7 @@ export class Painting {
     if (!onlyRipples) {
       const r = this.camera;
       const s = r.position;
-      uniforms.mood.value.set(state.dusk, state.night, state.rain, state.fog);
+      uniforms.mood.value.set(state.dusk, state.night, state.indoor?0:state.rain, state.fog);
       this.ink.uniforms.handLight.value.set(s.x,s.y-.4,s.z,state.lamp?1:0);
       const lamp=this.town.movingLamp;
       const glow=this.ink.uniforms.movingLamp.value;

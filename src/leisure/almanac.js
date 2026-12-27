@@ -121,7 +121,28 @@ export function homesteads(town,scene){
  }
 }
 export function inkWeather(ctx,town,eye,project,state,t,scale){
- if(town.indoor)return;
+ if(town.indoor){
+   if(state.rain>.05&&town.indoor!=='shrine'&&town.indoor!=='royal'){
+     ctx.fillStyle=state.night>.52?'#c3d5db':'#526577';
+     for(let i=0;i<96;i++){
+       const u=(i*.7123+t*(i%4?.95:1.83))%1,x=2.13*sin(81.3*i);
+       const p=project(x,2.89-3.21*u*u,-4.18-(i%3)*.24);
+       if(!p)continue;
+       ctx.globalAlpha=state.rain*(.35+.2*u);
+       ctx.fillRect(0,0,scale*1.54,p*(.066+u*.162));
+     }
+   }
+   if(town.indoor==='inn'||town.indoor==='porch'){
+    for(let i=0;i<12;i++){
+      const v=(t*.59+i/12)%1;
+      const p=project(.06*sin(i+v*6),.575+v*.58,.21);
+      if(!p)continue;
+      ctx.globalAlpha=.134*(1-v);ctx.fillStyle='#fff9ec';ctx.beginPath();
+      ctx.ellipse(0,0,p*(.024+v*.073),p*.082,0,0,6.29);ctx.fill();
+    }
+   }
+   ctx.globalAlpha=1;return;
+ }
  const fog=state.fog*.56+state.dawn*.56;
  if(fog>0){
    ctx.setTransform(1,0,0,1,0,0);

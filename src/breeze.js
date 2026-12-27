@@ -228,7 +228,7 @@ export function breeze(camera, town, reduce, state, lamps) {
     inkWeather(ctx,town,eye,project,state,time,scale);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#302e28';
-    const birds = (1 - state.rain) * (1 - state.night) * (1 - 0.87 * state.fog);
+    const birds = town.indoor?0:(1 - state.rain) * (1 - state.night) * (1 - 0.87 * state.fog);
     for (let z = 0; birds > 0.01 && z < 3; z++) {
       const W = -0.121 + time * 0.039 + z * Math.PI;
       for (let C = 0; C < formation.length; C++) {
@@ -305,7 +305,7 @@ export function breeze(camera, town, reduce, state, lamps) {
         }
       ctx.globalCompositeOperation = 'source-over';
     }
-    if((state.season==='winter'||(town.snow&&state.season==='local'))&&state.rain<.33) {
+    if(!town.indoor&&(state.season==='winter'||(town.snow&&state.season==='local'))&&state.rain<.33) {
       ctx.setTransform(1,0,0,1,0,0);
       ctx.fillStyle='#fffcf1';
       for(const [a,b,c,d] of motes){
@@ -316,7 +316,7 @@ export function breeze(camera, town, reduce, state, lamps) {
       }
     }
     if(state.magic)charm(scale);
-    rain(width, height, scale);
+    if(!town.indoor)rain(width, height, scale);
     ctx.globalAlpha = 1;
   };
 }

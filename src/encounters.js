@@ -123,7 +123,7 @@ export function greet(town,actor,player,seconds){
   f.greetYaw=Math.atan2(player.x-actor.x,player.z-actor.z);
 }
 
-export function encounters({ town, player, record, state, audio, stop, release, refresh, teleport, travel, guided, startFollow, walkThere, nextOuting, openOutings, bookmark, forget, resume }) {
+export function encounters({ enterHouse, town, player, record, state, audio, stop, release, refresh, teleport, travel, guided, startFollow, walkThere, nextOuting, openOutings, bookmark, forget, resume }) {
   const dialog = $('#scrollDialog'),
     body = dialog.querySelector('.scroll-body');
   const suggestion = $('#action'),
@@ -494,6 +494,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
         quotation(more ? reply : route?.words??voice) +
           paragraph(title, detail) +
           group(
+            ...(!s.epoch&&[5,7,12,15].includes(art)?[action('house.'+({5:'class',7:'forge',12:'herbs',15:'clay'})[art],'일터 안으로')]:[]),
             more ? action('region', '이 고을 이야기') : action('reply', '한마디 더 듣기'),
             action('leave', '인사하고 가기', 'vermilion')
           ),
@@ -517,7 +518,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
             action('tea.night', '달 구경'),
             action('tea', '차 한 모금', 'vermilion')
           ) +
-          group(action('note.oil', '호롱과 등잔'))
+          group(action('house.porch','누마루로 들어가기'),action('note.oil', '호롱과 등잔'))
       );
     else if(kind==='launch'){
       const to=byId.get(target.edge.to);
@@ -654,6 +655,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
     if (choice === 'poems') poems();
     if (choice === 'answer') guard(true);
     if (choice === 'note') note(id);
+    if(choice==='house'){close();enterHouse(id);}
     if (choice === 'chime') audio.chime();
     if(choice==='lion' && s.id==='bongsan'){
       close();

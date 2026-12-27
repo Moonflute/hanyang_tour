@@ -60,6 +60,10 @@
       <button class="round" id="full" aria-label="전체 화면" title="전체 화면 (F)"><svg><use href="#expand"/></svg></button>
       <button class="round" id="menu" aria-label="메뉴" title="메뉴 (Esc)" aria-haspopup="dialog"><svg><use href="#bars"/></svg></button>
     </nav>
+    <div id="leisure">
+      <button id="visits" aria-haspopup="dialog" title="골목 마실 (V)"><svg viewBox="0 0 24 24"><path d="M3 11h18L12 4ZM7 11v8m10-8v8M3 19h18M12 2v3M2 9l1 2m19-2-1 2M5 14h14"/></svg><span>마실</span></button>
+    </div>
+    <div id="indoors" hidden><button id="outside">거리로</button><button id="sit">앉기</button><button id="participate"></button></div>
     <div id="farewell" hidden aria-live="polite" aria-atomic="true"><b></b><span></span></div>
     <div id="verse" hidden aria-live="polite" aria-atomic="true"></div>
     <div id="compass" aria-hidden="true">
@@ -146,6 +150,12 @@
     })();
   </script>
 </main>
+<dialog class="outing-page" id="visitsDialog" aria-labelledby="visitsTitle">
+  <button class="close" aria-label="접기"><svg><use href="#close"/></svg></button>
+  <h2 id="visitsTitle">골목 마실</h2>
+  <p></p>
+  <div class="listings"></div>
+</dialog>
 <dialog id="skyDialog" aria-labelledby="skyTitle">
   <button class="close" aria-label="풍경 설정 닫기"><svg><use href="#close"/></svg></button>
   <h2 id="skyTitle">시간과 날씨</h2>

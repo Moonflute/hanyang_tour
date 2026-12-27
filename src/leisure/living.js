@@ -141,7 +141,7 @@ export function neighbours(scene,town){
  const kinds=stop.year<0?['dog','hen','sparrow']:['cat','dog','ox','hen','sparrow'];
  const paths=[];
  for(const [i,kind] of kinds.entries()){
-   const d=[4.2,8,13,5,3][i],side=[-1.4,2.27,-2.98,2.11,.88][i];
+   const d=[4.2,9.8,16,7,3.5][i],side=[-2.86,3.27,-4.98,5.61,2.19][i];
    const seed={x:start.x+d*sin(start.yaw)+side*cos(start.yaw),z:start.z-d*cos(start.yaw)+side*sin(start.yaw)};
    const path=lane(town,seed,kind==='ox'?3.24:kind==='sparrow'?.76:1.81,start.yaw+.81*i,kind==='ox'?.78:.267);
    if(path){pet(scene,town,kind,path,i*.81);paths.push({kind,...path});}

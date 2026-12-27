@@ -16,6 +16,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
   const hud = $('#hud');
   const joystick = $('#joystick');
   const map = $('#mapDialog');
+  const pages = [...document.querySelectorAll('dialog.outing-page')];
   const menu = $('#menuDialog');
   const sky = $('#skyDialog');
   const keys = new Set();
@@ -62,6 +63,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     path.cancel();
   };
   const close = () => {
+    for(const p of pages) if(p.open)p.close();
     if (story.open) story.close();
     if (reach.open) reach.close('cancel');
     menu.close();
@@ -124,6 +126,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
   }
   const openOutings = (id) => open(map, 'walk', id);
   const story = encounters({
+    enterHouse:kind=>ui.enterHouse?.(kind),
     town,
     player,
     state,
@@ -203,7 +206,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
   $('#eras').onclick = () => open(map,'time');
   $('#atlas').onclick = () => open(map);
   $('#reset').onclick = () => teleport(town.start);
-  for (let C of [map, menu, sky]) {
+  for (let C of [map, menu, sky,...pages]) {
     if (C !== map) C.querySelector('.close').onclick = () => C.close();
     if (C !== map)
       C.onclick = (q) => {
@@ -336,7 +339,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
       !drag.moved &&
       Math.hypot(drag.originX - C.clientX, drag.originY - C.clientY) < (C.pointerType === 'touch' ? 10 : 5);
     drag = null;
-    if (tapped && !story.open && !document.pointerLockElement) story.interact(C.clientX, C.clientY);
+    if (tapped && !state.indoor && !story.open && !document.pointerLockElement) story.interact(C.clientX, C.clientY);
   };
   view.onlostpointercapture = (C) => {
     if (drag?.id === C.pointerId) {
@@ -419,7 +422,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     'ArrowDown'
   ];
   window.addEventListener('keydown', (C) => {
-    if (reach.open || C.isComposing || C.target.matches?.('input[type="search"],select')) return;
+    if (pages.some(p=>p.open)||reach.open || C.isComposing || C.target.matches?.('input[type="search"],select')) return;
     if (!(C.altKey || C.ctrlKey || C.metaKey)) {
       if ($('#crossing').classList.contains('open')) return;
       if (story.open) {
@@ -435,6 +438,14 @@ export function controls(town, player, audio, refresh, record, travel, state) {
         }
         return;
       }
+      if (state.indoor&&['KeyY','KeyB','KeyM','Space','Escape'].includes(C.code)){
+        if(C.code==='Escape')$('#outside').click();
+        if(C.code==='Space' && C.target.tagName!=='BUTTON'){
+           C.preventDefault();if(!C.repeat)$('#participate').click();
+        }
+        return;
+      }
+      if(!C.repeat&&C.code==='KeyV')$('#visits').click();
       if (C.code === 'Space' && C.target.tagName !== 'BUTTON') {
         C.preventDefault();
         if (!C.repeat) story.interact();
@@ -474,8 +485,8 @@ export function controls(town, player, audio, refresh, record, travel, state) {
   const down = (...C) => (C.some((q) => keys.has(q)) ? 1 : 0);
   const needle = $('#needle');
   const location = $('#location');
-  return {
-    settings,
+  const ui = {
+    settings, open, farewell,
     showMap: (print, detail) => open(map, print, detail),
     teleport,
     meetRunner: story.meetRunner,
@@ -487,7 +498,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     stop,
     get speaker(){return !paused&&story.speaker;},
     get paused() {
-      return paused || reach.open || menu.open || map.open || story.open;
+      return paused || pages.some(p=>p.open) || reach.open || menu.open || map.open || story.open;
     },
     get showWriting() {
       return words.hidden && !hud.classList.contains('hidden');
@@ -529,16 +540,19 @@ export function controls(town, player, audio, refresh, record, travel, state) {
       passage.hidden = !state.sailing || state.sailing.fast;
       const name = state.sailing
         ? byId.get(state.sailing.to).name + '행 나룻배'
-        : town.stop.name + ' · ' + town.area(player);
+        : town.stop.name + ' · ' + (state.indoor||town.area(player));
       hud.classList.toggle('sailing', !!state.sailing);
       if (location.textContent !== name) {
         location.textContent = name;
       }
       hud.classList.toggle('walking', moving);
       hud.classList.toggle('strolling', path.active);
-      outing.update();
-      story.update();
+      if (!state.indoor) {
+        outing.update();
+        story.update();
+      }
       positionDirty = false;
     }
   };
+  return ui;
 }

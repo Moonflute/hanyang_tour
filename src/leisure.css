@@ -22,3 +22,30 @@
 #crossing.wash span{font:16px/1.45 Batang,serif;letter-spacing:.1em}
 #crossing.wash.reveal :is(b,small,span,p){opacity:0}
 #crossing.wash.reveal{transition:opacity .8s;opacity:0}
+
+#leisure,#indoors{position:absolute;display:flex;gap:6px}
+#leisure{top:calc(var(--top) + 60px);right:var(--gutter)}
+#indoors{bottom:var(--bottom);right:var(--gutter)}
+#indoors[hidden],body.indoors :is(#action,#eras,#guide,#reset,.travel-tools,#visits),.hud.sailing #visits,.hud:has(#descend:not([hidden])) #visits,body.placing #leisure{display:none}
+#leisure button,#indoors button,.outing-page button:not(.close),.outing-page a{background:#f8f2e5f5;border:1px solid #735e426b;box-shadow:0 2px 6px #44301716;padding:0 14px;height:42px;color:#433423;border-radius:25px;font:16px/1.25 Batang,serif}
+#leisure button{height:37px;font-size:15px;gap:6px;padding:0 12px}
+#leisure svg{width:19px;height:19px}
+#leisure button:hover,#indoors button:hover,.outing-page button:not(.close):hover,.outing-page a:hover{background:#fffdf5;color:var(--red);border-color:var(--red)}
+#indoors #participate{background:#8c3a28;color:white}
+dialog.outing-page{width:min(502px,96vw);background:linear-gradient(#f7f2e8e6,#f6ecd8cc),url('/art/hanji.webp');padding:26px clamp(20px,5vw,35px);overflow:auto;touch-action:pan-y;max-height:92dvh}
+.outing-page h2{font:37px/1.1 Dokdo,Batang,serif;margin-bottom:5px}
+.outing-page p{word-break:keep-all;font-size:15px;text-align:center;line-height:1.6;margin:6px auto;color:#715c41}
+.outing-page h3{font:18px/1.42 Batang,serif;margin:14px 0 8px;display:flex;align-items:center;gap:10px;color:var(--red)}
+.outing-page h3::after{content:'';height:1px;flex:1;background:linear-gradient(90deg,#95543969,transparent)}
+.listings>div{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.outing-page .listings button:not(.close){display:grid;justify-content:stretch;text-align:left;padding:10px 13px;height:auto;gap:3px;box-shadow:none;border-radius:4px;background:#fffbf17d}
+.outing-page small{color:#706049;font-size:13px}
+@media(max-width:630px),(max-height:470px){
+ #leisure{top:calc(var(--top) + 48px);gap:5px}
+ #leisure button{font-size:14px;padding:0 10px;height:35px}
+ #indoors{flex-direction:column-reverse;align-items:flex-end}
+ #indoors button{font-size:15px;height:40px}
+}
+
+body.indoors :is(#touchGuide,#compass){visibility:hidden}
+:root[data-hand="right"] body.indoors #indoors{right:auto;left:var(--gutter);align-items:flex-start}

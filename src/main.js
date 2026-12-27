@@ -6,6 +6,8 @@ import { saluteDuration } from './world/lion.js';
 import { hasTrail, hammerFalls } from './world/trails.js';
 import { greet } from './encounters.js';
 import { conversations } from './conversation.js';
+import { arrange,present } from './leisure/fair.js';
+import { visits } from './leisure/visits.js';
 import { passage } from './leisure/crossing.js';
 import { homesteads,boughs } from './leisure/almanac.js';
 import { neighbours } from './leisure/living.js';
@@ -99,9 +101,14 @@ async function init() {
     if(time)try{history.replaceState(null,'','#'+stop.id);}catch{}
   }
   arrived(initial);
+  function dress(){
+    neighbours(scene,town);
+    homesteads(town,scene);
+    boughs(scene,town);
+    arrange(town);
+  }
   scene.prepare(town);
-  neighbours(scene,town);
-  homesteads(town,scene); boughs(scene,town);
+  dress();
   const player = {
     ...(town[destination]?.arrival ?? town.start)
   };
@@ -130,6 +137,7 @@ async function init() {
   function travel(destination, landmark, onArrival) {
     const stop = typeof destination === 'string' ? byId.get(destination) : destination;
     if (!stop || crossing || veil.classList.contains('wash')) return;
+    if(state.indoor)leisure.leave();
     state.magic = null;
     if (stop === town.stop) {
       if(landmark==='goods')ui.meetRunner();
@@ -174,8 +182,7 @@ async function init() {
         for (const k of Object.keys(town)) delete town[k];
         Object.assign(town, next);
         scene.prepare(town);
-  neighbours(scene,town);
-  homesteads(town,scene); boughs(scene,town);
+        dress();
         wind = breeze(scene.camera, town, reduce, state, scene.lamps);
         if (location.hash&&!stop.epoch) clearAnchor();
         arrived(stop);
@@ -209,13 +216,15 @@ async function init() {
   const sky = weather(state, refresh, reduce);
   const poems = poetry(town, player, state, record, storage);
   let wind = breeze(scene.camera, town, reduce, state, scene.lamps);
+  const leisure=visits({scene,town,ui,player,state,ambience,refresh,reduce,wind:()=>{
+    wind=breeze(scene.camera,scene.town,reduce,state,scene.lamps);
+  }});
   const border = stream(scene, town, player, (edge, opposite) => {
     state.magic = null;
     if (location.hash) clearAnchor();
     record.visit(town.stop);
     wind = breeze(scene.camera, town, reduce, state, scene.lamps);
-    neighbours(scene,town);
-  homesteads(town,scene); boughs(scene,town);
+    dress();
     ui.enter(edge, opposite);
     ambience.update(true);
   });
@@ -276,9 +285,10 @@ async function init() {
   });
   function draw() {
     const bob = ui.settings.bob ? Math.sin(steps * 2) * stride * 0.021 : 0;
-    scene.camera.position.set(player.x, 1.605 + bob + state.altitude + town.elevation(player), player.z);
+    scene.camera.position.set(player.x, 1.605 + bob + state.altitude + scene.town.elevation(player) - (state.sitHeight||0), player.z);
     scene.camera.rotation.set(player.pitch, -player.yaw, 0);
     if (scene.paper) scene.paper.pipeline = quality < 1;
+    if(!state.indoor)present(scene,town,player,state);
     scene.render(state);
     wind(performance.now(), true);
   }
@@ -310,6 +320,12 @@ async function init() {
       delete town.salute;
       dirty = true;
     }
+    const seat=state.seated?.74:0;
+    if(state.sitHeight!==seat){
+      const old=state.sitHeight||0;
+      state.sitHeight=reduce||Math.abs(old-seat)<.007?seat:seat+(old-seat)*Math.exp(-dt*7);
+      dirty=true;
+    }
     const flight = state.aloft ? 9.6 : 0;
     if (state.altitude !== flight) {
       state.altitude =
@@ -327,7 +343,7 @@ async function init() {
       if (reduce) wind(now, true);
     }
     const shifting = sky.update(Math.min(elapsed, 0.4));
-    if (ui.skyOpen || !ui.showWriting) poems.hide();
+    if (state.indoor||ui.skyOpen || !ui.showWriting) poems.hide();
     else poems.update(elapsed);
     if (
       !dirty &&
@@ -342,7 +358,7 @@ async function init() {
     ) {
       const accelerated = !!scene.paper?.fast;
       if (activity.checked && now - lastCompany > (accelerated ? 48 : scene.paper ? 98 : soft ? 510 : 64)) {
-        const update = residents(town, player, state, Math.min(0.37, (now - lastCompany) * 0.001));
+        const update = residents(scene.town, player, state, Math.min(0.37, (now - lastCompany) * 0.001));
         lastCompany = now;
         if (update) {
           ui.update(false);
@@ -372,11 +388,12 @@ async function init() {
     if (sailing) {
       if (!ui.skyOpen) ui.boat.sail(dt, turn);
     } else if (!state.aloft) {
-      walk(player, dx, dz, town.blocks);
-      ui.depart();
+      if(state.seated&&(dx||dz))leisure.stand();
+      walk(player, dx, dz, scene.town.blocks);
+      if(!state.indoor)ui.depart();
     }
     const distance = Math.hypot(player.x - x, player.z - z);
-    if (distance > 0) {
+    if (distance > 0&&!state.indoor) {
       if(!town.history)border.step();
       else if(!crossing){
         const via=periodScene.nextPass(town,player);
@@ -442,7 +459,7 @@ async function init() {
     state.motion = move * intensity;
     state.turn = spin * intensity * (1 - move * 0.68);
     state.intro = Math.max(0, state.intro - Math.min(elapsed, 0.22) * 0.48);
-    residents(town, player, state, activity.checked ? dt : 0, !activity.checked || dirty);
+    residents(scene.town, player, state, activity.checked ? dt : 0, !activity.checked || dirty);
     lastCompany = now;
     ui.update(acting || move > 0.186);
     // Keep up with input while the worker finishes the last picture.
@@ -474,7 +491,7 @@ async function init() {
     state.intro = 0;
   }
   if(destination==='goods')greet(town,town.runner,player,6.42);
-  residents(town, player, state, 0, true);
+  residents(scene.town, player, state, 0, true);
   scene.inkTime.update(scene.camera, player, 0);
   ui.update(false);
   draw();
@@ -493,6 +510,7 @@ async function init() {
       return;
     }
     const chart = mapLink();
+    if(chart&&state.indoor)leisure.leave();
     if (chart && !document.querySelector('dialog[open]') && !crossing) {
       const [, print, detail] = chart;
       clearAnchor();
