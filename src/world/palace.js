@@ -195,8 +195,8 @@ function lion(s,x,z,low){
   s.block(0,0,1.14,1.81);
   s.shadow(0,0,2.461,3.284);
 }
-function mainGate(s){
-  const z=-82,w=21.87,D=5.224,H=5.072;
+export function inkGate(s,z=-82,guardians=true){
+  const w=21.87,D=5.224,H=5.072;
   const b=s.frame(0,z);
   for(const d of both){
     b.box(d*(w/2+7.429)*.5,H*.5,0,w/2-7.429,H,D,ivory,'stone',false);
@@ -220,7 +220,7 @@ function mainGate(s){
   paintedHall(s,0,z,16.027,4.606,H+.213,2.638,5,{rail:true,roofRise:1.84});
   paintedHall(s,0,z,13.798,3.789,H+3.114,2.53,3,{sign:'光化門',roofRise:2.68});
   for(const d of both){
-    lion(s,d*9.396,-76.45,false);
+    if(guardians)lion(s,d*9.396,z+5.55,false);
     s.frame(0,z);
     lantern(b,d*6.561,H+1.806,2.961,.291);
   }
@@ -559,7 +559,7 @@ export function palace(s,add){
   town.mapBounds=[-58,-188,28,24];
   palaceSurface(town);
   ground(s);
-  mainGate(s);
+  inkGate(s);
   passageGate(s,0,-97.8,'興禮門',true);
   passageGate(s,0,-111.501,'勤政門',true);
   for(const q of both){

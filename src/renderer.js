@@ -455,6 +455,16 @@ export class Painting {
       const a = state.fog > 0.8 ? 39 : 62;
       this.machineVisible=false;
       this.performing=false;
+      const rail=town.transport;
+      if(rail?.tram){
+        const t=state.peopleTime??0;
+        const delta=Math.min(.16,Math.max(0,t-(rail.last??t)));rail.last=t;
+        if(Math.abs(s.z-rail.z)>1.96){
+          rail.phase=(rail.phase??-.47)+delta*.143;
+          rail.car.position.x=15.4*Math.sin(rail.phase);
+        }
+        this.performing=Math.abs(s.z-rail.z)<29;
+      }
       for (const o of this.scene.children) {
         if(o.userData.machine){
           const {x,y,z}=o.userData.machine;
@@ -480,7 +490,7 @@ export class Painting {
         if(floating&&c<a)rockBoat(o,state.time);
         const person=o.userData.actor!=null;
         const atFeet=person&&(s.x-o.position.x)**2+(s.z-o.position.z)**2<.118;
-        o.visible=!atFeet&&c<(person?Math.min(a,32):a)&&(!o.userData.night||state.night>.29);
+        o.visible=(!o.userData.dayOnly||state.night<=.31)&&!atFeet&&c<(person?Math.min(a,32):a)&&(!o.userData.night||state.night>.29);
       }
       this.frustum.setFromProjectionMatrix(
         this.viewProjection.multiplyMatrices(r.projectionMatrix, r.matrixWorldInverse)

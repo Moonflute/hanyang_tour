@@ -15,6 +15,7 @@ import { offer } from './journal.js';
 import { poemById, poemPlace, localVerses } from './verses.js';
 
 const $ = (s) => document.querySelector(s);
+import {scrolls} from './time/walk.js';
 const icon = (id) => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
 const action = (act, label, style = '', disabled = false) =>
   `<button class="${style}" data-do="${act}"${disabled ? ' disabled' : ''}>${label}</button>`;
@@ -54,7 +55,7 @@ export function pick(town, player, night, width, height, tap = null) {
   let result = null,
     score = Infinity;
   for (const a of town.actors) {
-    if (a.night && night < 0.48) continue;
+    if (a.night && night < 0.48 || a.dayOnly && night>.31) continue;
     // The same scroll can be approached from all sides of the ring.
     // Allow for the swept area of the mask as the figure turns.
     const lion = a.code==='trail-bongsan';
@@ -221,7 +222,9 @@ export function encounters({ town, player, record, state, audio, stop, release, 
     return '<h3>유람길 책갈피</h3>'+meta(course.title+' · '+byId.get(v.id).name+' · '+v.label)+
       group(action('resume','여기부터 다시 보기','vermilion'),action('forget','책갈피 빼기'));
   }
+  const periodScroll=scrolls({town,draw,paragraph,group,action,quotation,meta,close,audio,travel,teleport});
   function bag(keep = false) {
+    if(town.history)return periodScroll('bag');
     reading = 'bag';
     const s = town.stop;
     draw(
@@ -432,6 +435,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
       if(figure&&range>.39&&range<7.7)meeting={figure,dialog,turn:0};
     }
     actor = target;
+    if(town.history)return periodScroll('talk',target);
     const { art, name, kind, code } = actor;
     const s = town.stop;
     if(actor===town.worker)return artisan(s.id,more);
@@ -628,6 +632,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
     }
   }
   function perform(button) {
+    if(town.history)return periodScroll(button.dataset.do);
     const [choice, id] = button.dataset.do.split('.');
     const s = town.stop;
     if (choice === 'leave') close();
@@ -784,7 +789,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
     suggestion.hidden = !nearby;
     if (!nearby) return;
     suggestion.querySelector('use').setAttribute('href', '#' + (symbols[nearby.kind] || 'speech'));
-    suggestion.querySelector('span').textContent = nearby.name + ' · ' + labels[nearby.kind];
+    suggestion.querySelector('span').textContent = nearby.name + ' · ' + (town.history&&nearby.kind==='shop'?'일터 보기':labels[nearby.kind]);
   }
   return {
     update,

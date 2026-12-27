@@ -6,7 +6,7 @@ import { river, shelter, bridges } from './places.js';
 const files={
   morning:'./sound/morning.mp3', moon:'./sound/moon.mp3',
   crickets:'./sound/crickets.mp3', market:'./sound/market.mp3', sea:'./sound/sea.mp3',
-  coin:'./sound/coin.mp3', paper:'./sound/paper.mp3',
+  harbor:'./sound/harbor.mp3',tram:'./sound/tram.mp3', coin:'./sound/coin.mp3', paper:'./sound/paper.mp3',
   tea:'./sound/tea.mp3', mallet:'./sound/mallet.mp3',
   drum:'./sound/drum.mp3', magpie:'./sound/magpie.mp3'
 };
@@ -103,7 +103,7 @@ export class Ambience {
   }
   async effect(name,strength=1) {
     if(!this.enabled||this.muted||!(name in files))return;
-    const ctx=this.context,start=ctx.currentTime;
+    const ctx=this.context,start=ctx.currentTime,place=this.town.stop;
     const clip=await this.buffer(name);
     if(!clip||ctx.currentTime-start>1||this.muted||!this.enabled)return;
     const src=ctx.createBufferSource(), gain=ctx.createGain();
@@ -111,6 +111,12 @@ export class Ambience {
     gain.gain.value=strength*(name==='coin'?.78:.98);
     src.playbackRate.value=name==='paper'?1.04+Math.random()*.16:1;
     src.connect(gain).connect(this.surroundings);
+    if(name==='tram'||name==='harbor'){
+      if(this.fieldStop!==place||this.town.stop!==place)return;
+      this.fieldClip?.stop();
+      this.fieldClip=src;
+      src.onended=()=>{if(this.fieldClip===src)this.fieldClip=null;};
+    }
     src.start();
   }
   // Load only audible loops. Stop silent sources and release the previous
@@ -175,6 +181,12 @@ export class Ambience {
     },850);
   }
   update(force = false) {
+    if(this.fieldStop!==this.town.stop){
+      this.fieldClip?.stop();
+      this.fieldClip=null;
+      this.fieldStop=this.town.stop;
+      this.nextBell=0;
+    }
     if (!this.enabled || this.muted) return;
     const time = this.context.currentTime;
     if (!force && this.changed != null && time - this.changed < 0.07) return;
@@ -203,9 +215,19 @@ export class Ambience {
     }
     const under=this.state.aloft?0:shelter(this.player,this.town.roofShade);
     const {rain,night,dusk}=this.state;
-    const crowd=stall?Math.max(0,1-Math.hypot(x-stall.x,z-stall.z)/13):0;
-    this.layer('morning',this.music>0?.83*(1-night):0,true);
-    this.layer('moon',this.music>0?1.1*night:0,true);
+    const rail=this.town.transport;
+    const quiet=[476,1251,1600,1919,1935,1944].includes(stop.year);
+    if(this.nature>0&&rail?.tram&&time>(this.nextBell??0)&&Math.hypot(rail.car.position.x-x,rail.z-z)<10){
+      this.effect('tram',quiet?.21:.39);
+      this.nextBell=time+22;
+    }
+    if(this.nature>0&&stop.year>=1887&&coast&&z<3&&time>this.nextBell){
+      this.effect('harbor',.38);
+      this.nextBell=time+31;
+    }
+    const crowd=!quiet&&stall?Math.max(0,1-Math.hypot(x-stall.x,z-stall.z)/13):0;
+    this.layer('morning',!quiet&&this.music>0?.83*(1-night):0,true);
+    this.layer('moon',!quiet&&this.music>0?1.1*night:0,true);
     this.layer('crickets',this.nature>0?(night+.31*dusk)*(1-rain*.78)*1.45:0);
     this.layer('sea',this.nature>0?Math.max(coast?arrive*.84:0,this.state.sailing?.81:0):0);
     this.layer('market',this.nature>0?crowd*(1-night*.88)*(1-.44*rain)*.63:0);

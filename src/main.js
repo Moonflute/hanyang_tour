@@ -21,6 +21,10 @@ import { controls } from './ui.js';
 import { weather } from './weather.js';
 import { breeze } from './breeze.js';
 import { outingById } from './outings.js';
+import { fromAnchor,yearText } from './time/years.js';
+let periodScene;
+const loadEra=async()=>periodScene??=await import('./time/scene.js');
+import { clearAt } from './world/workshop.js';
 import { poetry } from './poetry.js';
 
 async function init() {
@@ -56,12 +60,22 @@ async function init() {
     if (hasDistrict(id) && here === 'hall') return { stop: byId.get(id), place: 'special' };
   };
   const startingCourse = outingById.get(/^#walk\/([a-z]+)$/.exec(location.hash)?.[1]);
-  const initial = palaceLink()
+  let initial = fromAnchor(location.hash) ?? (palaceLink()
     ? byId.get('hanyang')
     : (districtLink()?.stop ??
       byId.get(location.hash.slice(1)) ??
       byId.get(startingCourse?.visits[0].id) ??
-      record.last);
+      record.last));
+  let unavailable = false;
+  function showTravelError() {
+    const fail = document.querySelector('#travel-error');
+    fail.hidden = false;
+    setTimeout(() => { fail.hidden = true; }, 4700);
+  }
+  if(initial.epoch){
+    try{await loadEra();}
+    catch { unavailable = true; initial = record.last; clearAnchor(); }
+  }
   const destination = districtLink()?.place ?? palaceLink();
   const draft = capitalDraft(initial.id);
   const canvas = document.querySelector('#view');
@@ -71,8 +85,17 @@ async function init() {
   if (!display.gpu) splash.textContent = '호환 모드로 풍경을 그리는 중';
   const art = await loadArt(display);
   const scene = new Painting(display, art);
-  const town = firstVillage(scene,initial,await draft,destination);
-  record.visit(initial);
+  const town = initial.epoch ? periodScene.buildTime(scene,initial) : firstVillage(scene,initial,await draft,destination);
+  function arrived(stop) {
+    const time=stop.epoch;
+    if(!time)record.visit(stop);
+    document.body.classList.toggle('history',!!time);
+    document.querySelector('#eras span').textContent=time?yearText(stop.year):'시대 선택';
+    document.querySelector('#atlas span').textContent=time?'시대 지도':'팔도 지도';
+    document.querySelector('#atlas').setAttribute('aria-label',time?'시대 지도 열기':'팔도 지도 열기');
+    if(time)try{history.replaceState(null,'','#'+stop.id);}catch{}
+  }
+  arrived(initial);
   scene.prepare(town);
   const player = {
     ...(town[destination]?.arrival ?? town.start)
@@ -97,7 +120,7 @@ async function init() {
     dirty = true;
     restart = restart || !!reset;
   };
-  let crossing = false;
+  let crossing = false, savedPoint=null;
   const veil = document.querySelector('#crossing');
   function travel(destination, landmark, onArrival) {
     const stop = typeof destination === 'string' ? byId.get(destination) : destination;
@@ -110,32 +133,51 @@ async function init() {
       return;
     }
     crossing = true;
-    veil.querySelector('span').textContent = provinces[stop.province].name;
+    veil.querySelector('span').textContent = stop.epoch ? yearText(stop.year)+' · '+stop.epoch.nation : provinces[stop.province].name;
     veil.querySelector('b').textContent = stop.name;
     veil.querySelector('small').textContent = stop.landmark;
     veil.dataset.paper = '';
     veil.classList.add('open');
     ui.stop();
     setTimeout(
-      () => {
+      async () => {
         ui.boat.dock();
         border.abandon();
+        if(!town.history&&stop.epoch)savedPoint={...player};
+        const same=stop.epoch&&town.stop.key===stop.key&&town.stop.shifted===stop.shifted&&player.z<23.4;
+        const draft=Object.assign(Object.create(scene),{scene:new scene.scene.constructor(),lamps:[]});
+        let next;
+        try {
+          next=stop.epoch ? (await loadEra()).buildTime(draft,stop) : createStop(draft,stop);
+        }catch(error){
+          scene.release(draft.scene);
+          veil.classList.remove('open');
+          crossing=false;
+          console.error(error);
+          showTravelError();
+          return;
+        }
+        scene.paper?.fast?.queue?.cancel();
         scene.clear();
-        const next = createStop(scene, stop);
+        scene.scene=draft.scene;
+        scene.lamps=draft.lamps;
+        const point=landmark==='resume'?savedPoint:landmark?.pass?landmark.pass:same?player:null;
+        const valid=point&&clearAt(next,point.x,point.z,.36)&&
+          (!stop.epoch||landmark?.pass||(Math.abs(point.x)<18&&point.z>=(stop.key==='seoul'?-49:-25)&&(!next.water||point.z>=-10)));
         for (const k of Object.keys(town)) delete town[k];
         Object.assign(town, next);
         scene.prepare(town);
         wind = breeze(scene.camera, town, reduce, state, scene.lamps);
-        record.visit(stop);
-        if (location.hash) clearAnchor();
-        ui.teleport(town[landmark]?.arrival ?? town.start);
+        if (location.hash&&!stop.epoch) clearAnchor();
+        arrived(stop);
+        ui.teleport(valid?point:town[landmark]?.arrival ?? town.start);
         if(landmark==='goods')greet(town,town.runner,player,6.42);
         ambience.update(true);
         crossing = false;
         onArrival?.();
         requestAnimationFrame(() => requestAnimationFrame(() => veil.classList.remove('open')));
       },
-      reduce ? 20 : 390
+      reduce ? 20 : landmark?.pass ? 115 : 390
     );
   }
   const ui = controls(town, player, ambience, refresh, record, travel, state);
@@ -322,7 +364,13 @@ async function init() {
       ui.depart();
     }
     const distance = Math.hypot(player.x - x, player.z - z);
-    if (distance > 0) border.step();
+    if (distance > 0) {
+      if(!town.history)border.step();
+      else if(!crossing){
+        const via=periodScene.nextPass(town,player);
+        if(via)travel(via.to,{pass:{...player,x:-via.side*40}});
+      }
+    }
     ambience.update();
     const walking = distance > 0.0003;
     const looking = !!scene.paper && Math.abs(player.pitch - scene.camera.rotation.x) > 0.00001;
@@ -421,6 +469,7 @@ async function init() {
   const loader = document.querySelector('#splash');
   loader.classList.remove('slow');
   loader.classList.add('ready');
+  if (unavailable) showTravelError();
   const mapLink = () => /^#(map|atlas|seoul|haejwa|walk)(?:\/([a-z]+))?$/.exec(location.hash);
   const openBook = () => {
     if (districtLink() && !document.querySelector('dialog[open]') && !crossing) {
@@ -437,7 +486,7 @@ async function init() {
       clearAnchor();
       ui.showMap(print === 'map' ? null : print === 'atlas' ? 'daedong' : print, detail);
     } else {
-      const at = byId.get(location.hash.slice(1));
+      const at = fromAnchor(location.hash)??byId.get(location.hash.slice(1));
       if (at && !document.querySelector('dialog[open]') && at !== town.stop) travel(at);
     }
   };

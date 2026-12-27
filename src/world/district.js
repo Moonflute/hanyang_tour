@@ -94,7 +94,7 @@ function place(town, name, x, z, p, code) {
 
 // All seven openings are left hollow down to the stream. Ring stones
 // share their spring line with the soffit so the water shows from the side.
-function sluice(s) {
+export function sluice(s, axis = 37.84) {
   const { town } = s;
   const z = -6.3,
     span = 2.71,

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f1e5">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect x='4' y='4' width='56' height='56' fill='%23ac3924' rx='5'/%3E%3Ctext x='32' y='46' font-size='42' font-family='serif' text-anchor='middle' fill='white'%3E遊%3C/text%3E%3C/svg%3E">
-<title>팔도유람 · 수묵화 속을 걷다</title>
+<title>시공유람 · 수묵화 속 팔도를 걷다</title>
 <link rel="preload" href="/art/hanji.webp" as="image">
 <link rel="preload" href="/art/mountains.webp" as="image">
 <link rel="stylesheet" href="./src/style.css">
@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="./src/poetry.css">
 <link rel="stylesheet" href="./src/outings.css">
 <link rel="stylesheet" href="./src/touch.css">
+<link rel="stylesheet" href="./src/time.css">
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -48,8 +49,9 @@
   <div id="hud" class="hud">
     <span id="touchBounds" aria-hidden="true"></span>
     <header>
-      <h1>팔도유람<span class="seal" aria-hidden="true">朝鮮</span></h1>
+      <h1>시공유람<span class="seal" aria-hidden="true">時空</span></h1>
       <div class="where"><svg><use href="#pin"/></svg><span id="location">버들냇가</span></div>
+      <button id="eras" aria-haspopup="dialog" title="시대 선택 (Y)"><span>시대 선택</span><i>⌄</i></button>
     </header>
     <nav aria-label="화면 설정">
       <button class="round" id="skyButton" aria-label="시간과 날씨" title="시간과 날씨 (T)" aria-haspopup="dialog"><svg><use href="#sunset"/></svg><span>풍경</span></button>
@@ -114,9 +116,10 @@
     </button>
     <div id="joystick" aria-label="이동 조이스틱"><span><svg><use href="#walk"/></svg></span></div>
   </div>
+  <div hidden role="alert" id="travel-error">거리를 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.</div>
   <div id="crossing" role="status"><span></span><b></b><small></small></div>
   <div id="splash" role="status">
-    <div class="splashTitle">팔도유람<span class="seal">朝鮮</span></div>
+    <div class="splashTitle">시공유람<span class="seal">時空</span></div>
     <div class="loadBar"></div><p>풍경을 그리는 중</p>
     <div class="retry" hidden>
       <button type="button" id="reload">다시 시도</button>
@@ -172,7 +175,7 @@
     <div class="folio">
       <div class="map-head">
         <h2>대동여지도<span class="seal" aria-hidden="true">輿圖</span></h2>
-        <div class="tabs"><button class="national">팔도</button><button class="collection">고지도</button><button class="local">고을도</button><button class="walks">유람길</button></div>
+        <div class="tabs"><button class="chronos">시공</button><button class="national">팔도</button><button class="collection">고지도</button><button class="local">고을도</button><button class="walks">유람길</button></div>
         <button class="close" aria-label="지도 접기"><svg><use href="#close"/></svg></button>
       </div>
       <div class="map-content">
@@ -246,11 +249,11 @@
     <p><b>걷기</b><span>W A S D · 방향키</span></p>
     <p><b>둘러보기</b><span>마우스 드래그 · Q E</span></p>
     <p><b>마우스 고정 / 해제</b><span>더블 클릭 / Esc</span></p>
-    <p><b>지도 · 풍경 · 화면 표시</b><span>M · T · H</span></p>
+    <p><b>시대 · 지도 · 풍경 · 화면</b><span>Y · M · T · H</span></p>
     <p><b>말 걸기 · 살펴보기</b><span>클릭 · Space</span></p>
     <p><b>봇짐 · 등불 · 달리기</b><span>B · L · Shift</span></p>
   </div>
-  <div class="touchHelp">이동 원을 살짝 밀면 걷고 멀리 밀면 달립니다. 다른 손으로 화면을 끌어 둘러보세요. 사람이나 팻말 가까이에서 이름을 누르세요. 지도에서 고을 옆 걷기를 누르면 길과 나루를 따라갑니다.</div>
+  <div class="touchHelp">이동 원을 살짝 밀면 걷고 멀리 밀면 달립니다. 다른 손으로 화면을 끌어 둘러보세요. 사람이나 팻말 가까이에서 이름을 누르세요. 왼쪽 위 시대 선택에서 연도를 바꾸고 고을도에서 길을 찾으세요.</div>
   <button class="restart" id="reset"><svg><use href="#home"/></svg>출발점으로 돌아가기</button>
 </dialog>
 <script type="module" src="./src/main.js"></script>

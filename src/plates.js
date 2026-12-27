@@ -171,7 +171,8 @@ export function viewer(root, { here, go, showProvince }) {
     const here = screen(local.position);
     const traveler = markerLayer.querySelector('.traveller');
     traveler.style.transform = `translate(${here[0]}px,${here[1]}px) rotate(${local.yaw}rad)`;
-    const reserved = [here];
+    traveler.hidden=!!local.timeline;
+    const reserved = local.timeline?[]:[here];
     const rings = markerLayer.querySelectorAll('button');
     const r = Math.max(12, Math.min(15, w * 0.041));
     // At low magnification a guide may be a step away from a shop. Use
@@ -415,9 +416,9 @@ export function viewer(root, { here, go, showProvince }) {
     minimap.style.aspectRatio = '1';
     pins.hidden = atHome.hidden = false;
     pins.textContent = '표식';
-    pins.title = '고을도 이름 표시';
+    pins.title = chart.timeline?'시대 지도 산책지 표시':'고을도 이름 표시';
     pins.setAttribute('aria-pressed', localPins);
-    windowEl.setAttribute('aria-label', '고을도. 번호를 눌러 길 보기');
+    windowEl.setAttribute('aria-label', chart.timeline?'시대 지도. 번호를 눌러 산책지 선택':'고을도. 번호를 눌러 길 보기');
     markerLayer.innerHTML = `<svg class="callouts" aria-hidden="true"><path class="leaders"/></svg><div class="traveller" title="내가 선 자리"></div>`;
     const trace = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     trace.setAttribute('viewBox', `0 0 ${W} ${H}`);

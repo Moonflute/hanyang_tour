@@ -1,8 +1,20 @@
-# 팔도유람
+# 팔도유람 · 시공유람
 
 [유람 시작](https://moonflute.github.io/hanyang_tour/) · [지도부터 펼치기](https://moonflute.github.io/hanyang_tour/#map) · [계획과 피드백 기록](PLAN.md)
 
 조선 팔도에서 영감을 얻은 1인칭 수묵화 산책입니다. 고개를 돌리거나 걸음을 옮기면 멀리 있는 풍경부터 먹선과 담채가 서서히 채워집니다. PC와 모바일 브라우저에서 실행합니다. 이동에 엽전이나 임무가 필요하지 않습니다.
+
+## 시공유람
+
+왼쪽 위 **시대 선택** 또는 **Y**를 눌러 연도와 장소를 고른 뒤 **걷기**를 누르세요. 시대 지도에서 **같은 곳의 다른 해**로 바꾸면 두 시기의 풍경을 비교할 수 있습니다. **고을도**에서 가까운 지점을 찾아가거나 **봇짐**에서 동네 이야기와 일터를 살펴보세요. **팔도 복귀**는 이번에 출발했던 팔도유람의 위치로 돌아갑니다.
+
+- [552년 한강 나루](https://moonflute.github.io/hanyang_tour/#time/552/han)에서 뱃사공을 만나고 **554**를 눌러 강의 주인이 달라진 뒤의 나루를 걸어 보세요. 지도에서 **553년** 기록을 열면 왜 달라졌는지 알 수 있어요.
+- [1796년 수원](https://moonflute.github.io/hanyang_tour/#time/1796/suwon)에서 물길과 화홍문을 따라 걷거나 [1900년 한성](https://moonflute.github.io/hanyang_tour/#time/1900/seoul)에서 전차를 만나 보세요.
+- [1919년 경성](https://moonflute.github.io/hanyang_tour/#time/1919/seoul)에서는 낮에 만세 행렬을 볼 수 있습니다. 1944년의 봇짐에는 1945년 8월 15일의 소식을 담았습니다.
+
+첫 화면은 기존 팔도유람입니다. 시공유람은 기원전 300년경부터 1944년까지 24개 시점, 29개 장소에 걸쳐 총 82개 산책을 엽니다. 연도마다 이어진 가까운 두 곳은 고갯길로 걸어갈 수 있고 먼 곳은 지도에서 골라 이동합니다. 전란과 식민지 시기의 변화도 그곳에 살던 이들의 시선으로 다룹니다.
+
+시대별 건축과 옷차림을 바탕으로 그린 상상 복원입니다. 지명과 국경에는 추정이 섞여 있으며 실제 거리를 압축했습니다. 시대 지도 **범례와 참고 자료**와 **앞뒤의 기록**에서 근거와 추정 범위를 살펴보세요. [시대와 장소별 기획](SIGONG_PLAN.md)과 [구현 및 검증 기록](PLAN.md)도 함께 볼 수 있습니다.
 
 ## PC에서 풍경이 뜨지 않을 때
 
@@ -196,6 +208,7 @@ npm test
 npm run dev
 ```
 
+- `src/time/register.js`, `years.js`에는 시점, 장소, 사건과 출처를, `borders.js`와 `print.js`에는 시대 지도를 담았습니다. `scene.js`, `craft.js`, `city.js`가 만드는 거리와 `sights.js`가 지정한 관람 지점은 `scripts/epochs.mjs`에서 함께 검사합니다.
 - `src/map-index.js`, `src/finder.js`, `src/reading.js`는 대동여지도 지명 색인과 세 지도의 해설을 담습니다. 새 글자가 필요하면 Python 환경에 `fonttools[woff]`를 설치하고 `python3 scripts/subset-fonts.py --help`의 인자로 원본 글꼴 경로를 지정합니다.
 - `src/atlas.js`, `src/plates.js`, `src/cartography.js`와 `src/routes.js`는 지도, 확대와 도보 경로를 담당합니다.
 - `src/world/`에 고을별 이야기, 건축, 지형과 인물이 있습니다. `src/town.js`와 `src/river.js`에는 한양의 거리와 냇가가 있습니다.

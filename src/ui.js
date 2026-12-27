@@ -200,6 +200,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
   };
   $('#skyButton').onclick = () => open(sky);
   $('#menu').onclick = () => open(menu);
+  $('#eras').onclick = () => open(map,'time');
   $('#atlas').onclick = () => open(map);
   $('#reset').onclick = () => teleport(town.start);
   for (let C of [map, menu, sky]) {
@@ -450,6 +451,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
           if (C.code === 'KeyT') {
             open(sky);
           }
+          if (C.code === 'KeyY') open(map,'time');
           if (C.code === 'KeyM') {
             open(map);
           }

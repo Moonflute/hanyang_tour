@@ -284,12 +284,12 @@ export function drawActor(s, actor) {
   const index = town.figures.length;
   // Only the distant outfit is made eagerly. The detailed one is fitted on approach.
   const mesh = new THREE.Mesh(
-    distantCostume(art, actor.variant, actor.job, actor.parcel, actor.features),
+    distantCostume(art, actor.variant, actor.job, actor.parcel, actor.features, actor.cut),
     painting.figment?.[+night] ?? painting.ink
   );
   mesh.position.set(x, town.elevation({ x, z }) + (actor.platform ?? 0) + 0.007, z);
   mesh.scale.setScalar(scales[art] * (actor.scale ?? 1));
-  mesh.userData = { night, actor: art };
+  mesh.userData = { night, actor: art, dayOnly:actor.dayOnly };
   if (actor.kind === 'wayfarer') Object.assign(mesh.userData, { road: actor.road, wayside: true });
   const phase = (index * 6.854 + town.stop.number * 0.471) % TAU;
   const home = { x, z };
@@ -392,7 +392,7 @@ export function beginDay(town, painting, eye = town.start) {
         f.yaw = f.mesh.rotation.y = f.actor.heading;
       }
     }
-    if (f.actor.night) continue;
+    if (f.actor.night||f.actor.dayOnly) continue;
     f.shadowStart = b.count * 3;
     b.flat(0, 0, 0, 1.47, 0.87, '3f3329', 'shade', 0.46);
     b.flat(0, 0, 0, 0.87, 0.49, '241b15', 'shade', 0.7);
@@ -483,7 +483,7 @@ export function residents(town, player, state, dt, force = false) {
     feet = false;
   for (const f of town.figures) {
     const { actor: a, mesh } = f;
-    if (a.night && state.night < 0.29) continue;
+    if ((a.night && state.night < 0.29)||(a.dayOnly&&state.night>.31)) continue;
     // The first visit may start at dusk, including with reduced motion.
     if (a.visits && !f.begun && state.dusk != null) {
       setVisit(f, planOfDay(state));
@@ -494,7 +494,7 @@ export function residents(town, player, state, dt, force = false) {
     const distance = Math.hypot(dx, dz);
     const close = distance < (mesh.geometry === f.far ? 7.75 : 9.35);
     if (close && mesh.geometry === f.far) {
-      f.detail = costume(a.art, a.variant, a.job, a.parcel, a.features);
+      f.detail = costume(a.art, a.variant, a.job, a.parcel, a.features, a.cut);
       f.detail.computeBoundingBox();
       mesh.geometry = f.detail;
     } else if (!close && f.detail) {
@@ -513,11 +513,9 @@ export function residents(town, player, state, dt, force = false) {
         (a.visits ? dailyStep(town, f, state, dt, player) : step(town, f, dt, player, distance));
     if (moved) {
       mesh.position.set(a.x, town.elevation(a) + 0.007, a.z);
-      putFeet(town, f);
-      feet = true;
+      if(!a.dayOnly){putFeet(town,f);feet=true;}
     } else if (force && !a.night) {
-      putFeet(town, f);
-      feet = true;
+      if(!a.dayOnly){putFeet(town,f);feet=true;}
     }
     if (a.patrol && moved) {
       // Keep illumination registered to the hand even outside the view.

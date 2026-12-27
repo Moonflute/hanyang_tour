@@ -1,3 +1,4 @@
+import { timeBook } from './time/book.js';
 import { provinces, stops } from './world/gazetteer.js';
 import { neighbourhood } from './cartography.js';
 import { viewer } from './plates.js';
@@ -30,10 +31,12 @@ function accordion(dialog, opening, done) {
     const copy = book.cloneNode(true);
     const select = copy.querySelector('.choose-walk select');
     if (select) select.value = book.querySelector('.choose-walk select').value;
+    const years=copy.querySelector('.years select');
+    if(years)years.value=book.querySelector('.years select').value;
     const sketch = copy.querySelector('.print-world canvas');
     if (sketch) {
       sketch.width = sketch.height = 512;
-      sketch.getContext('2d').drawImage(book.querySelector('.print-world canvas'), 0, 0, 512, 512);
+      sketch.getContext('2d',{willReadFrequently:true}).drawImage(book.querySelector('.print-world canvas'), 0, 0, 512, 512);
     }
     copy.style.width = width + 'px';
     copy.style.left = -i * leaf + 'px';
@@ -84,6 +87,7 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
   const $ = (s) => dialog.querySelector('.folio ' + s);
   const book = dialog.querySelector('.folio');
   const register = $('.register');
+  let edition=0,printBlock;
   let province = 0,
     busy = false,
     pending = null;
@@ -207,7 +211,11 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
     }
   }
   function display(mode, print, detail) {
+    const turn=++edition;
+    if(town.history&&mode!=='local') mode='chronos';
     const local = mode === 'local';
+    book.classList.toggle('in-time',!!town.history);
+    book.classList.toggle('times',mode==='chronos');
     map.dispose();
     book.classList.remove('wide');
     $('[data-tool="wide"]').setAttribute('aria-pressed', false);
@@ -217,7 +225,23 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
     for (const b of book.querySelectorAll('.tabs button'))
       b.setAttribute('aria-pressed', b.classList.contains(mode));
     register.scrollTop = 0;
-    if (local) village();
+    if (mode==='chronos') {
+      const show=()=>timeBook({map,register,town,title,record,travel,fold:hide,periodPrint:printBlock});
+      if(printBlock)show();
+      else{
+        title('시공유람');
+        register.innerHTML='<p>산줄기와 물길을 그리는 중…</p>';
+        import('./time/print.js').then(({periodPrint})=>{
+          printBlock=periodPrint;
+          if(dialog.open&&turn===edition)show();
+        }).catch(()=>{
+          if(!dialog.open||turn!==edition)return;
+          register.innerHTML='<p>시대 지도를 불러오지 못했어요. 연결을 확인하고 다시 열어 주세요.</p><button>다시 열기</button>';
+          register.querySelector('button').onclick=()=>display('chronos');
+        });
+      }
+    }
+    else if (local) village();
     else if (mode === 'walks') walks({ map, register, town, player, outing, fold: hide, title }, detail);
     else if (mode === 'collection')
       library(register, map, title, (stop, landmark) => hide(() => travel(stop, landmark)), print, detail);
@@ -230,6 +254,7 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
       return;
     }
     busy = true;
+    ++edition;
     audio.effect('paper', 0.7);
     accordion(dialog, false, () => {
       dialog.close();
@@ -244,7 +269,7 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
     if (busy) return;
     province = town.stop.province;
     dialog.showModal();
-    const mode = print === 'walk' || (!print && outing.current) ? 'walks' : print ? 'collection' : 'national';
+    const mode = print==='time' || town.history ? 'chronos' : print === 'walk' || (!print && outing.current) ? 'walks' : print ? 'collection' : 'national';
     display(mode, print, detail);
     $('.print-window').focus({ preventScroll: true });
     audio.effect('paper');

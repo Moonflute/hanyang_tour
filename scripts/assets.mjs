@@ -5,7 +5,7 @@ export const codeAssets = [
   ['art/mountains.webp', 'image/webp'],
   ['art/hanji.webp', 'image/webp'],
   ...paintings.map(path=>[path.slice(2),'image/webp']),
-  ...['morning','moon','crickets','sea','market','paper','coin','drum','magpie','mallet','tea']
+  ...['morning','moon','crickets','sea','market','paper','coin','tram','harbor','drum','magpie','mallet','tea']
     .map(name=>[`sound/${name}.mp3`,'audio/mpeg'])
 ];
 export const licenses = [

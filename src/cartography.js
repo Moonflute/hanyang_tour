@@ -869,6 +869,29 @@ function paintVillage(town, size, night,far) {
     label(...coord(...title),town.trail.name);
   }
 
+  if(town.history){
+    for(const [l,t,r,v] of town.pools??[]){
+      const [x,y]=coord(l,t),[a,c]=coord(r,v);
+      rectangle(x,y,a-x,c-y,'#99beb4','#505e54',.163);
+      for(let j=0;j<54;j++){
+        const u=range(x,a-.71),z=range(y+.161,c-.13);
+        line(u,z,u+range(.27,.773),z,.064,j%2?'#31595c':'#fffce6');
+      }
+      if(town.stop.key==='seoul')building(...coord(-22,-28),10*unit,6*unit);
+      else for(const d of [-1,1])road([[0,7.5],[d*11.7,5],[d*11.7,-6.3],[0,-6.3]],.87);
+    }
+    for(const path of town.paths){
+      road([[0,20],[0,32],[path.side*42,32]],.95);
+      label(...coord(path.side*26,29),path.to.name+' 길');
+      for(let j=0;j<5;j++)pine(...coord(path.side*(11+j*7),35.7),2.7,'pine');
+    }
+    if(town.transport){
+      const z=town.transport.z;
+      for(const d of [-1,1])line(...coord(-24,z+d*.7),...coord(24,z+d*.7),.14,ink);
+      for(let x=-24;x<24;x+=1.2)line(...coord(x,z-1),...coord(x,z+1),.19,ink);
+    }
+    if(town.stop.key==='seoul')road([[0,-33],[0,0]],1.3);
+  }
   if(town.exits){
     if(capital)for(const q of [-1,1])road([[0,12],[4*q,15],[4*q,21.5],[0,25]],.59);
     road([[0,capital?25:21],[0,junction]],capital?.81:1.29);
@@ -1001,6 +1024,7 @@ function paintVillage(town, size, night,far) {
     }
   }
   for (const [x, z, u, w] of town.blocks) {
+    if(town.history&&(Math.abs(x)>30||u>=34||u-x>35||w-z>32||town.pools?.some(p=>p[0]===x&&p[1]===z)))continue;
     if(capital&&z<-62.02)continue;
     if(town.trail && x<=-20.9)continue;
     if(town.galleryPlan && z<-6.61 && (town.galleryPlan.remote || z<-17||u-x>2))continue;
@@ -1181,7 +1205,7 @@ function paintVillage(town, size, night,far) {
     }
   }
   for (const a of town.actors) {
-    if (a.art != null && (!a.night || night) && !(capital&&a.variant)) {
+    if (a.art != null && (!a.dayOnly || !night) && (!a.night || night) && !(capital&&a.variant)) {
       const [x, y] = coord(a.x, a.z);
       path(
         [

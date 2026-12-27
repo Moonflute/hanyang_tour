@@ -149,6 +149,7 @@ export function poetry(town, player, state, record, storage) {
     enabled.checked = storage.getItem(key) !== 'off';
   } catch {}
   const cycle = passages();
+  let visited,elapsed;
   function hide() {
     if (element.hidden) return;
     element.hidden = true;
@@ -166,9 +167,18 @@ export function poetry(town, player, state, record, storage) {
   return {
     hide,
     update(dt) {
-      const id = cycle.check(dt, town, player, state, document.body.dataset, enabled.checked);
-      if (!id) return;
-      const text = poemById(id);
+      if(visited!==town.stop.id){visited=town.stop.id;elapsed=0;hide();}
+      let id,text;
+      if(town.history){
+        if(!enabled.checked||elapsed>6)return;
+        elapsed+=dt;
+        if(elapsed<=6)return;
+        text=town.stop.epoch.poem;
+      }else{
+        id = cycle.check(dt, town, player, state, document.body.dataset, enabled.checked);
+        if(!id)return;
+        text = poemById(id);
+      }
       if (!text) return;
       const lines = text.split('/').map((words) => {
         const s = document.createElement('span');
@@ -180,7 +190,7 @@ export function poetry(town, player, state, record, storage) {
       stamp.textContent = '遊';
       element.replaceChildren(...lines, stamp);
       element.hidden = false;
-      record.remember('poem:' + id);
+      if(id)record.remember('poem:' + id);
     }
   };
 }

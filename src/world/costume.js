@@ -162,7 +162,7 @@ class Tailor extends InkBatch {
 
 // Wrapping a painted eye and eyebrow around a curved face keeps both profiles
 // intact. A recessed jaw, hairline and ears allow the head to turn freely.
-function head(b, i, skin, lady, spirit, elder, goblin, profile = 0, cloth = null, bundle = 0) {
+function head(b, i, skin, lady, spirit, elder, goblin, profile = 0, cloth = null, bundle = 0, cut) {
   b.joint = 1;
   const silver = profile > 0 && (profile % 11 === 0 || profile === 9 || profile === 40);
   const pale = [5, 10, 17, 21].includes(i);
@@ -362,6 +362,7 @@ function head(b, i, skin, lady, spirit, elder, goblin, profile = 0, cloth = null
       hue
     );
   }
+  if (cut) return periodHat(b, cut, lady, i);
   if (lady || elder || goblin) {
     const y = elder || goblin ? 1.669 : profile ? 1.487 + (profile % 4) * 0.034 : 1.538,
       z = elder || goblin ? -0.053 : -0.131;
@@ -1665,6 +1666,7 @@ function carriedLamp(b, l, far) {
   }
 }
 function tools(b, job, l, r, variant, far = false) {
+  if(job==='march')return flag(b,l,far);
   if (job === 'lamp') return carriedLamp(b, l, far);
   const [x, y, z] = l;
   if (job === 'bongsan' || job === 'sandae') return masque(b, job, variant, far);
@@ -1841,7 +1843,15 @@ function hairWrap(b, profile, hue, far, ribbon) {
     b.bead(0.041, 1.373, -0.208, 0.033, 0.022, 0.022, red, 6);
   }
 }
-function dyes(i, variant, job, features) {
+function dyes(i, variant, job, features, cut) {
+  if (job==='march')return [white,i===6?'3e414c':'e6dfcf',ink];
+  if (cut) {
+    const [a,b,c,d]={
+      hide:['9c7952','72472c','c9ad79','766250'], ancient:['ad5439','386369','ae803f','e1cd9c'],
+      silk:['546369','924739','627969','e8c798'],coat:['3b4351','585759','e1dacc','55524c']
+    }[cut];
+    return [i===8?b:[a,d,c][(features+i)%3], i===6?b:d, b];
+  }
   if (swatch(features)) return swatch(features);
   if (variant >= 8) return marketDyes(variant);
   if (job === 'bongsan' || job === 'sandae')
@@ -1860,7 +1870,7 @@ function dyes(i, variant, job, features) {
   return [body, lower, ribbon];
 }
 
-export function costume(i, variant = 0, job, parcel, features = 0) {
+export function costume(i, variant = 0, job, parcel, features = 0, cut) {
   const b = new Tailor();
   if (i === 20) tiger(b);
   else {
@@ -1868,7 +1878,7 @@ export function costume(i, variant = 0, job, parcel, features = 0) {
       lady = [0, 3, 6, 9, 13, 15, 19, 21].includes(i);
     const elder = [5, 17, 21].includes(i);
     const skin = complexion(i, variant);
-    const [body, lower, ribbon, cloth] = dyes(i, variant, job, features);
+    const [body, lower, ribbon, cloth] = dyes(i, variant, job, features, cut);
     tailoring(b, i, body, lower, ribbon, skin, lady, goblin);
     head(
       b,
@@ -1880,7 +1890,7 @@ export function costume(i, variant = 0, job, parcel, features = 0) {
       goblin,
       features || (parcel ? variant : 0),
       cloth,
-      parcel ? variant : 0
+      parcel ? variant : 0, cut
     );
     const [l, r] = reach(job, i);
     arm(b, i, -1, body, ribbon, skin, l);
@@ -1895,7 +1905,7 @@ export function costume(i, variant = 0, job, parcel, features = 0) {
 }
 // At village scale the eyes, buttons, rice grains and folds are narrower
 // than one pixel. A second tailored shape uses the identical pivot palette.
-export function distantCostume(i, variant = 0, job, parcel, features = 0) {
+export function distantCostume(i, variant = 0, job, parcel, features = 0, cut) {
   const b = new Tailor();
   if (i === 20) {
     b.bead(0, 0.55, 0.04, 0.429, 0.59, 0.343, 'c38232');
@@ -1908,18 +1918,18 @@ export function distantCostume(i, variant = 0, job, parcel, features = 0) {
     }
     return b.finish();
   }
-  const [coat, pants, band, cloth] = dyes(i, variant, job, features);
+  const [coat, pants, band, cloth] = dyes(i, variant, job, features, cut);
   const lady = [0, 3, 6, 9, 15, 19, 21].includes(i);
   const long = [1, 5, 8, 10, 12, 14, 17, 18, 22].includes(i);
   const skin = complexion(i, variant);
-  const cut = lady ? 0.15 : long ? 0.259 : 0.768;
+  const hem = lady ? 0.15 : long ? 0.259 : 0.768;
   const w = lady ? 0.358 : long ? 0.277 : 0.239;
   const waist = lady ? 1.165 : 1;
   b.joint = hem;
   b.cloth(
     [
-      [cut, w, w * 0.856],
-      [0.4 * cut + 0.6 * waist, w * 0.917, w * 0.781],
+      [hem, w, w * 0.856],
+      [0.4 * hem + 0.6 * waist, w * 0.917, w * 0.781],
       [waist, 0.174, 0.137]
     ],
     lady || long ? pants : coat,
@@ -1963,7 +1973,18 @@ export function distantCostume(i, variant = 0, job, parcel, features = 0) {
     8
   );
   b.bead(0, 1.534, -0.066, 0.113, 0.135, 0.1, hair, 6);
-  if ([1, 4, 8, 14, 18].includes(i)) {
+  if (job==='bongsan' || job==='sandae') {
+    b.bead(0,1.53,.095,.165,.2,.135,variant?ivoryMask:red,6);
+    for(const d of sides){
+      b.box(d*.062,1.54,.222,.046,.014,.021,ink);
+      b.joint=d<0?load:tail;
+      b.quad([d*.4,1.18,.24],[d*.5,1.3,.25],[d*.85,.62,.31],[d*.7,.59,.26],white,'weave');
+      b.joint=1;
+    }
+    return b.finish();
+  }
+  if (cut) periodHat(b, cut, lady, i,true);
+  else if ([1, 4, 8, 14, 18].includes(i)) {
     const straw = i === 4 || i === 8;
     b.cloth(
       [
@@ -2008,4 +2029,50 @@ export function distantCostume(i, variant = 0, job, parcel, features = 0) {
     else b.bead(0, 1.123, 0.277, 0.214, 0.142, 0.145, i === 15 ? '573a2b' : 'ad7658', 6);
   }
   return b.finish();
+}
+
+function periodHat(b, cut, lady, i, far=false) {
+  b.joint=1;
+  if(lady){
+    b.bead(0,1.49,-.128,.117,.085,.085,hair,8);
+    if(cut!=='coat')b.stick([-.132,1.486,-.161],[.13,1.5,-.17],.01,gold);
+    return;
+  }
+  if(cut==='coat'){
+    if(far){
+      b.cloth([[1.575,.144],[1.637,.151],[1.706,0]],ink,6);
+      b.box(0,1.58,.13,.21,.02,.11,ink);
+      return;
+    }
+    b.cloth([[1.568,.113],[1.596,.152],[1.658,.14],[1.699,.095],[1.703,0]],ink,10);
+    b.bead(0,1.582,.099,.131,.01,.091,ink,7);
+    return;
+  }
+  const tall=i===8||cut==='silk';
+  b.cloth([[1.562,.125],[1.591,.13],[1.622,.121],[tall?1.82:1.681,tall?.045:.088],[tall?1.846:1.697,0]],cut==='hide'?log:i===8?'6a4030':ink,10);
+  b.cloth([[1.558,.126],[1.59,.133]],cut==='hide'?'b29265':i===8?red:'9c803a',10);
+  if(i===8)for(const d of sides)b.stick([d*.04,1.747,0],[d*.122,1.971,-.123],.026,white,.003,4);
+}
+
+function flag(b,[x,y,z],far){
+ b.joint=2;
+ b.stick([x,y-.13,z],[x,y+1.19,z],.014,log);
+ const u=x-.311,v=y+.953;
+ b.box(u,v,z,.62,.417,.011,'fff6e6');
+ for(const d of sides){
+  const point=(a,r)=>[u+cos(a+.545)*r,v+Math.sin(a+.545)*r,z+.008*d];
+  for(let j=0;j<20;j++)b.tri(point(0,0),point(j*PI/10,.103),point((j+1)*PI/10,.103),j<10?red:'314d82');
+  if(!far)for(const q of sides)b.bead(u+q*.045,v+q*.027,z+d*.01,.052,.052,.003,q<0?red:'314d82',9);
+  if(far){
+   for(const t of sides)b.box(u+d*.18,v+t*.115,z,.061,.064,.015,ink);
+   continue;
+  }
+  for(const t of sides)for(let i=-1;i<2;i++){
+   const cx=u+d*(.18+.022*i),cy=v+t*(.115+.016*i);
+   const bar=a=>[cx+d*a,cy-t*1.5*a,z];
+   const split=d<0?(t<0&&i===0):(t<0||i!==0);
+   if(split){b.stick(bar(-.027),bar(-.004),.009,ink);b.stick(bar(.004),bar(.027),.009,ink);}
+   else b.stick(bar(-.027),bar(.027),.009,ink);
+  }
+ }
 }
