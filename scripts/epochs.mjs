@@ -72,7 +72,24 @@ for (const stop of chapters) {
     check(path({ x: side * 43, z: 32 }) && nextPass(town, { x: side * 43, z: 32 })?.to === to, 'pass');
   }
   let moved = false;
-  for (let t = 0; t < 75; t++) residents(town, town.start, { time: t / 10, night: 0 }, 0.1);
+  // The last marcher leaves after a long pause. Check the turn at the far
+  // end as well as the return, since neither requires a workstation heading.
+  const marchers = town.figures.filter((f) => f.actor.job === 'march');
+  const arrived = new Set();
+  let returning = false;
+  for (let t = 0; t < (marchers.length ? 440 : 75); t++) {
+    residents(town, town.start, { time: t / 10, night: 0 }, 0.1);
+    for (const f of marchers) {
+      if (!f.end) continue;
+      const distance = Math.hypot(f.actor.x - f.end.x, f.actor.z - f.end.z);
+      if (distance < 0.09) {
+        arrived.add(f);
+        assert.ok(f.bones[0].elements.every(Number.isFinite), stop.id + ' march at turnaround');
+      }
+      if (arrived.has(f) && f.target && f.walk > 0.5 && distance > 0.5) returning = true;
+    }
+  }
+  if (marchers.length) check(returning, 'marchers return');
   for (const f of town.figures) {
     if (f.home.x !== f.actor.x || f.home.z !== f.actor.z) moved = true;
     const { art, variant, job, parcel, features, cut } = f.actor;

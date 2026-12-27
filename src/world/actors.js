@@ -97,7 +97,8 @@ function workingPose(turn, f, t, speed, look, pitch, conversation) {
   const dx = actor.x - f.home.x,
     dz = actor.z - f.home.z;
   const atEnd = f.end && Math.hypot(f.end.x - actor.x, f.end.z - actor.z) < 0.09;
-  const duty = atEnd ? f.end.heading : actor.heading;
+  // Open street routes have no workbench to face at the turnaround.
+  const duty = (atEnd ? f.end.heading : actor.heading) ?? f.yaw;
   const bend = 1 - speed;
   const stationed = atEnd || Math.hypot(dx, dz) < 0.09;
   const active = stationed ? bend * Math.max(0, cos(duty - f.yaw)) ** 5 : 0;
@@ -276,6 +277,25 @@ function endedLook(t, a) {
   return sin(t * 0.726) * Math.max(0, 1 - Math.abs(a));
 }
 
+function groundHeight(town, actor) {
+  return town.elevation(actor) + (actor.platform ?? 0) + 0.007;
+}
+
+// Measure the lower heel or toe in the current pose. The correction lasts
+// exactly as long as the shin matrices, even when the route advances faster.
+function shoeLift(f) {
+  if (!f.walk) return 0;
+  let low = Infinity;
+  for (let k = 6; k <= 7; k++) {
+    const a = f.bones[k].elements;
+    low = Math.min(
+      low,
+      a[1] * (k === 6 ? -0.1 : 0.1) + a[5] * 0.004 + Math.min(a[9] * -0.097, a[9] * 0.187) + a[13]
+    );
+  }
+  return f.mesh.scale.y * (0.004 - low);
+}
+
 export function drawActor(s, actor) {
   const { x, z, art, night = false, kind } = actor;
   const { town, painting } = s;
@@ -287,7 +307,7 @@ export function drawActor(s, actor) {
     distantCostume(art, actor.variant, actor.job, actor.parcel, actor.features, actor.cut),
     painting.figment?.[+night] ?? painting.ink
   );
-  mesh.position.set(x, town.elevation({ x, z }) + (actor.platform ?? 0) + 0.007, z);
+  mesh.position.set(x, groundHeight(town, actor), z);
   mesh.scale.setScalar(scales[art] * (actor.scale ?? 1));
   mesh.userData = { night, actor: art, dayOnly:actor.dayOnly };
   if (actor.kind === 'wayfarer') Object.assign(mesh.userData, { road: actor.road, wayside: true });
@@ -310,6 +330,7 @@ export function drawActor(s, actor) {
     target: 0,
     pace: 0.668 + 0.28 * (1 + sin(phase * 3)) * 0.5,
     gait: phase,
+    shoeLift: 0,
     lastPose: -1,
     last: 0,
     turn: 0
@@ -407,9 +428,9 @@ export function beginDay(town, painting, eye = town.start) {
   residents(town, eye, { time: 0, night: 1 }, 0, true);
 }
 
-function putFeet(town, f) {
+function putFeet(town, f, ground) {
   const attr = town.footprints.geometry.attributes.position;
-  const { x, y, z } = f.mesh.position,
+  const { x, z } = f.mesh.position,
     j = f.shadowStart;
   const source = town.printTemplate;
   for (let i = j; i < j + 24; i += 3) {
@@ -417,7 +438,7 @@ function putFeet(town, f) {
     attr.array[i + 1] =
       f.actor.kind === 'wayfarer' || (town.trail && x < -21) || (f.actor.visits && town.water)
         ? town.elevation({ x: x + source[i], z: z + source[i + 2] }) + 0.034
-        : y + 0.021;
+        : ground + 0.021;
     attr.array[i + 2] = source[i + 2] + z;
   }
 }
@@ -511,20 +532,24 @@ export function residents(town, player, state, dt, force = false) {
       : f.end &&
         dt > 0 &&
         (a.visits ? dailyStep(town, f, state, dt, player) : step(town, f, dt, player, distance));
-    if (moved) {
-      mesh.position.set(a.x, town.elevation(a) + 0.007, a.z);
-      if(!a.dayOnly){putFeet(town,f);feet=true;}
-    } else if (force && !a.night) {
-      if(!a.dayOnly){putFeet(town,f);feet=true;}
+    const poseInterval = distance < 5 ? 1 / 31 : distance < 13 ? 0.065 : 0.146;
+    const updatePose = force || (visible && lapse >= poseInterval);
+    if (!moved && !updatePose) continue;
+    const ground = groundHeight(town, a);
+    if (moved) mesh.position.set(a.x, ground + f.shoeLift, a.z);
+    if ((moved || force) && f.shadowStart != null) {
+      putFeet(town, f, ground);
+      feet = true;
     }
-    if (a.patrol && moved) {
-      // Keep illumination registered to the hand even outside the view.
-      town.movingLamp[0] = a.x + f.handX;
-      town.movingLamp[1] = mesh.position.y + f.handY;
-      town.movingLamp[2] = a.z + f.handZ;
-    }
-    if ((!visible && !force) || (!force && lapse < (distance < 5 ? 1 / 31 : distance < 13 ? 0.065 : 0.146)))
+    if (!updatePose) {
+      if (a.patrol) {
+        // Keep illumination registered to the hand even outside the view.
+        town.movingLamp[0] = a.x + f.handX;
+        town.movingLamp[1] = mesh.position.y + f.handY;
+        town.movingLamp[2] = a.z + f.handZ;
+      }
       continue;
+    }
     const working = f.walk < 0.04;
     const near = distance < (a.job ? 2.285 : f.end ? 1.69 : a.kind === 'guide' ? 5.7 : 3.84);
     const face = diff(Math.atan2(dx, dz) - f.yaw);
@@ -534,8 +559,7 @@ export function residents(town, player, state, dt, force = false) {
     f.turn += (look - f.turn) * (force ? 1 : 1 - Math.exp(-3.1 * lapse));
     const t = a.job === 'bongsan' || a.job === 'sandae' ? time : time + f.phase;
     mesh.rotation.y = f.yaw + (working ? 0.053 * sin(0.81 * t) : 0);
-    mesh.position.y =
-      town.elevation(a) + (a.platform ?? 0) + 0.007 + (a.night ? 0.02 * (1 + sin(1.72 * t)) : 0);
+    mesh.position.y = ground + (a.night ? 0.02 * (1 + sin(1.72 * t)) : 0);
     pose(
       f,
       f.gait,
@@ -547,19 +571,8 @@ export function residents(town, player, state, dt, force = false) {
         : 0.01,
       near
     );
-    // Keep the lower shoe in contact with the street as the other one
-    // swings past. Reuse the two shin matrices already needed by the GPU.
-    if (f.walk > 0) {
-      let low = Infinity;
-      for (let k = 6; k <= 7; k++) {
-        const a = f.bones[k].elements;
-        low = Math.min(
-          low,
-          a[1] * (k === 6 ? -0.1 : 0.1) + a[5] * 0.004 + Math.min(a[9] * -0.097, a[9] * 0.187) + a[13]
-        );
-      }
-      mesh.position.y += mesh.scale.y * (0.004 - low);
-    }
+    f.shoeLift = shoeLift(f);
+    mesh.position.y += f.shoeLift;
     expression(f, t, 0, dt === 0 && force);
     if (a.patrol) {
       const loc = lampCenter
@@ -586,6 +599,9 @@ export function residents(town, player, state, dt, force = false) {
 // route, goods, trading state or home position in the background.
 export function speak(f, player, eye, elapsed, speech) {
   const { mesh, actor } = f;
+  // The greeting pose replaces the walking legs with two planted feet.
+  mesh.position.y -= f.shoeLift;
+  f.shoeLift = 0;
   const dx = player.x - actor.x,
     dz = player.z - actor.z;
   const height = mesh.position.y + 1.51 * mesh.scale.y;

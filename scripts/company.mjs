@@ -5,10 +5,80 @@ import { Painting } from '../src/renderer.js';
 import { costume, distantCostume, pivots, cuffs } from '../src/world/costume.js';
 import { framing } from '../src/conversation.js';
 import { swatch } from '../src/world/attire.js';
-import { occupations, residents, speak, part } from '../src/world/actors.js';
+import { occupations, residents, speak, part, drawActor, beginDay } from '../src/world/actors.js';
 import { createStop } from '../src/world/visits.js';
 import { byId } from '../src/world/gazetteer.js';
 import { clearAt } from '../src/world/workshop.js';
+
+function checkFoot(town, f) {
+  const point = new THREE.Vector3();
+  let lowest = Infinity;
+  for (const k of [6, 7]) {
+    for (const z of [-0.097, 0.187]) {
+      point.set(k === 6 ? -0.1 : 0.1, 0.004, z).applyMatrix4(f.bones[k]);
+      lowest = Math.min(lowest, point.y);
+    }
+  }
+  const shoe = f.mesh.position.y + f.mesh.scale.y * lowest;
+  const street = town.elevation(f.actor) + 0.007 + 0.004 * f.mesh.scale.y;
+  assert.ok(Math.abs(shoe - street) < 0.001, town.stop.id + ' planted foot, error ' + (shoe - street));
+}
+
+test('a held leg pose stays planted between animation ticks on both level and rising streets', () => {
+  const painting = Object.assign(Object.create(Painting.prototype), {
+    scene: new THREE.Scene(),
+    ink: new THREE.ShaderMaterial({ uniforms: { lights: { value: null } } }),
+    shade: new THREE.MeshBasicMaterial(),
+    lamps: []
+  });
+  const town = {
+    stop: { id: 'slope', number: 1 },
+    start: { x: 0, z: 4, yaw: 0 },
+    blocks: [],
+    figures: [],
+    elevation: ({ x }) => Math.max(0, x) * 0.12
+  };
+  const actor = { kind: 'neighbour', art: 8, x: -2, z: 0, beat: { x: 6, z: 0 } };
+  drawActor({ town, painting, figures: town.figures }, actor);
+  beginDay(town, painting);
+  const [f] = town.figures;
+  f.wait = 0;
+  let time = 0;
+  for (const [distance, hz] of [[4, 60], [9, 120], [17, 30]]) {
+    let held = 0;
+    for (let i = 0; i < hz * 2; i++) {
+      const dt = 1 / hz;
+      const eye = { x: actor.x, z: distance, yaw: 0 };
+      const y = f.mesh.position.y - town.elevation(actor);
+      const last = f.lastPose;
+      time += dt;
+      residents(town, eye, { night: 0, time }, dt);
+      checkFoot(town, f);
+      if (last === f.lastPose) {
+        held++;
+        assert.ok(Math.abs(f.mesh.position.y - town.elevation(actor) - y) < 1e-8);
+      }
+    }
+    assert.ok(held > 0 && held < hz * 2);
+  }
+  assert.ok(actor.x > 1);
+  const ground = town.elevation(actor) + 0.007;
+  assert.ok(f.mesh.position.y > ground);
+  speak(f, town.start, 1.605, 0, 0);
+  speak(f, town.start, 1.605, 0.2, 0.2);
+  assert.ok(Math.abs(f.mesh.position.y - ground) < 1e-8);
+  part(f);
+  residents(town, town.start, { night: 0, time }, 0, true);
+  checkFoot(town, f);
+  // Pause on the slope and settle both shoes without retaining a stale lift.
+  for (let i = 0; i < 60; i++) {
+    time += 1 / 60;
+    residents(town, { x: actor.x, z: 1, yaw: 0 }, { night: 0, time }, 1 / 60);
+  }
+  assert.equal(f.walk, 0);
+  assert.ok(Math.abs(f.mesh.position.y - town.elevation(actor) - 0.007) < 1e-8);
+  painting.clear();
+});
 
 test('all 24 characters have solid profiles and a compact outfit for the far bank', () => {
   for (const [art, name] of occupations.entries()) {
@@ -61,19 +131,7 @@ test('streets are busy, anchored hosts work in place, walkers respect walls, lig
           assert.ok(clearAt(town, x, z, 0.284), id + ' ' + f.actor.name);
           moved.add(f);
         }
-        if (f.walk > 0 && !f.actor.night && f.lastPose === t * dt) {
-          const soles = [];
-          for (const [k, u] of [
-            [6, -0.1],
-            [7, 0.1]
-          ]) {
-            for (const z of [-0.097, 0.187])
-              soles.push(new THREE.Vector3(u, 0.004, z).applyMatrix4(f.bones[k]).y);
-          }
-          const shoe = f.mesh.position.y + f.mesh.scale.y * Math.min(...soles);
-          const street = town.elevation(f.actor) + 0.007 + 0.004 * f.mesh.scale.y;
-          assert.ok(Math.abs(shoe - street) < 0.001, id + ' planted foot');
-        }
+        if (f.walk > 0 && !f.actor.night) checkFoot(town, f);
         assert.ok(Math.hypot(x - f.mesh.position.x, z - f.mesh.position.z) < 1e-5);
         assert.ok(f.bones.every((m) => m.elements.every(Number.isFinite)));
       }
