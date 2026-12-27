@@ -62,6 +62,14 @@ for (const stop of chapters) {
   check(town.roadCost < 4000 + 11500 * town.paths.length, 'road budget');
   check(!!town.transport === (stop.year >= 1900 && ['seoul', 'jemulpo'].includes(stop.key)), 'rail date');
   check(town.figures.some((f) => f.actor.dayOnly) === (stop.year === 1919), 'rally date');
+  if (stop.key === 'seoul' && [1446, 1590, 1867, 1887, 1900].includes(stop.year)) {
+    for (const side of [-1, 1]) {
+      const row = town.blocks.filter(([l, t, r, b]) =>
+        Math.abs((l + r) / 2 - side * 3.687) < 0.01 && t > -36 && b < -24
+      );
+      check(row.length === (stop.year < 1600 ? 0 : 12), 'court rank stones ' + side);
+    }
+  }
   const path = routeFinder(town, town.start);
   for (const p of town.places) {
     check(clearAt(town, p.arrival.x, p.arrival.z) && path(p.arrival), 'path ' + p.name);

@@ -1,6 +1,6 @@
 import { PI, TAU, cos, sin, tint } from '../geometry.js';
 import { house, roof, lantern } from '../architecture.js';
-import { inkGate, paintedHall, passageGate } from '../world/palace.js';
+import { inkGate, paintedHall, passageGate, rankStones } from '../world/palace.js';
 import { plaque } from '../world/lettering.js';
 import { plant, field } from '../world/terrain.js';
 import { sides, wood, jade, red, soot, pale, hall, platform, crates, timber } from './craft.js';
@@ -221,15 +221,9 @@ export function railway(s, z, tram = false) {
 function audienceCourt(s,early) {
  // On the central path the raised strip is reserved for the king.
  const b=s.frame(0,-29);
+ // The two rows of carved stones belong to the rebuilt court only.
+ if (!early) rankStones(s, -6.34, .95);
  for(const q of sides){
-   for(let i=0;i<7;i++){
-     const z=i*1.25-3.75,x=q*3.64;
-     b.box(x,.096,z,.57,.192,.42,'a79c8c','stone');
-     b.box(x,.38,z,.36,.55,.206,'ddd2bb','stone');
-     b.box(x,.671,z,.303,.046,.236,'c1bba7','stone');
-     for(let j=0;j<3;j++)b.box(x,.538-j*.081,z+.107,.071,.027,.01,'706958');
-     s.block(x,z,.48,.32);
-   }
    for(let i=0;i<8;i++){
      const x=q*10.94,z=i*2.39-8;
      b.stick([x,0,z],[x,2.83,z],.136,red,.108,7,'timber');

@@ -90,6 +90,7 @@ test('every time crossing has a legible inscription and the court changes throug
   const court = (y) => inscription(at(y, 'seoul')).detail;
   assert.match(court(1600), /그을린/);
   assert.match(court(1867), /중건/);
+  assert.match(court(1900), /1899년.*전차/);
   assert.match(court(1935), /동쪽/);
 });
 

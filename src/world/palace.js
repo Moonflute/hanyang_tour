@@ -473,6 +473,23 @@ function hexagon(s){
   s.flush();
 }
 
+export function rankStones(s, firstZ, spacing) {
+  const b = s.b;
+  // Both sides of the main pathway have a complete group of twelve ranks.
+  const ranks=['正一品','從一品','正二品','從二品','正三品','從三品','正四品','正五品','正六品','正七品','正八品','正九品'];
+  for(const d of both){
+    for(const [j,r] of ranks.entries()){
+      const x=3.687*d,z=firstZ+j*spacing;
+      const h=1.02-j*.016;
+      b.box(x,.086,z,.537,.169,.421,'a89e8b','stone',false);
+      b.box(x,h*.51+.166,z,.39,h,.166,'d6cebd','stone',false);
+      b.box(x,h+.168,z,.446,.116,.218,'d2cbbb','paper');
+      inscription(b,r,x,h*.57+.148,z+.084,.321,.145);
+      s.block(x,z,.46,.3);s.shadow(x,z,1.1,.677);
+    }
+  }
+}
+
 function courtyard(s) {
   const b=s.frame();
   for(let j=0;j<46;j++){
@@ -490,19 +507,7 @@ function courtyard(s) {
     s.block(2.126*q,-106,.175,4.719);
     for(let j=0;j<=6;j++)b.turn(2.129*q,.128,-103.64-j*.789,[[.101,0],[.082,.552],[.102,.628],[.048,.721]],ivory,'paper',6);
   }
-  // Both sides of the main pathway have a complete group of twelve ranks.
-  const ranks=['正一品','從一品','正二品','從二品','正三品','從三品','正四品','正五品','正六品','正七品','正八品','正九品'];
-  for(const d of both){
-    for(const [j,r] of ranks.entries()){
-      const x=3.687*d,z=-125.917+j*.959;
-      const h=1.02-j*.016;
-      b.box(x,.086,z,.537,.169,.421,'a89e8b','stone',false);
-      b.box(x,h*.51+.166,z,.39,h,.166,'d6cebd','stone',false);
-      b.box(x,h+.168,z,.446,.116,.218,'d2cbbb','paper');
-      inscription(b,r,x,h*.57+.148,z+.084,.321,.145);
-      s.block(x,z,.46,.3);s.shadow(x,z,1.1,.677);
-    }
-  }
+  rankStones(s, -125.917, .959);
   s.flush();
   for(const d of both){
     lion(s,4.347*d,-102.87,true);
