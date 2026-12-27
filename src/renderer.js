@@ -1,4 +1,5 @@
 // Render pigment and depth, then set down outlines, washes and the dry paper grain.
+import {seasonInk} from './leisure/almanac.js';
 import * as THREE from 'three';
 import { surfaceLighting, atmosphere, lightField } from './lighting.js';
 import { river } from './places.js';
@@ -142,6 +143,9 @@ const finish = `
           vec4 wet=texture2D(paper,floorPos*.117);
           float pool=smoothstep(.36,.568,wet.r+.113*wet.g);
           vec3 sheen=mix(mistColor(),vec3(1.,.692,.325),smoothstep(.13,.42,color.r-color.b));
+          vec2 echo=vec2(p.x+ragged.x*.015,clamp(p.y+.57*(1.-p.y)+wet.g*.02,.0,.994));
+          vec4 reflected=texture2D(scene,echo);
+          if(reflected.a>.02)sheen=mix(sheen,reflected.rgb,.62);
           color=mix(color*.748,sheen,.23*pool*(.58+wet.g));
           color+=vec3(.26)*mood.z*pool*rings(floorPos*1.34)*road;
           color=mix(sample0.rgb,color,road*mood.z);
@@ -427,6 +431,7 @@ export class Painting {
   render(state, onlyRipples = false) {
     if (this.display.failed && !this.paper) this.switchToPaper();
     if (this.paper) onlyRipples = false;
+    seasonInk(this,state.season);
     const uniforms = this.settings;
     this.camera.updateMatrixWorld();
     uniforms.viewBasis.value.setFromMatrix4(this.camera.matrixWorld);
@@ -450,7 +455,7 @@ export class Painting {
         uniforms.track.value.set(Math.round(Math.cos(yaw)),Math.round(Math.sin(yaw)),x,z);
       }
       uniforms.pass.value.set(t,edge?edge.index*.831:0);
-      uniforms.climate.value.set(town.snow?1-t:0,(town.coast?1-t:0)+(edge?.water?t:0),town.stop.number*1.583,
+      uniforms.climate.value.set((state.season==='winter'||(town.snow&&state.season==='local'))?1-t:0,(town.coast?1-t:0)+(edge?.water?t:0),town.stop.number*1.583,
         (town.haze??1)*(1-t)+(edge?.water?1.13:1.34)*t);
       const a = state.fog > 0.8 ? 39 : 62;
       this.machineVisible=false;

@@ -157,6 +157,7 @@ class Kernel {
       position: this.copy(position.array),
       uv: this.copy(uv.array).byteOffset,
       tint: this.copy(tint.array).byteOffset,
+      colourVersion:tint.version,
       joint: joint ? this.copy(joint.array).byteOffset : 0,
       indices: this.copy(index.array, Uint32Array).byteOffset,
       version: position.version
@@ -168,6 +169,11 @@ class Kernel {
     const entry = this.buffers.get(geometry) ?? this.upload(geometry);
     if (!entry) return false;
     const position = geometry.attributes.position;
+    const colours=geometry.attributes.tint;
+    if(entry.colourVersion!==colours.version){
+      new Uint8Array(entry.position.buffer,entry.tint,colours.array.length).set(colours.array);
+      entry.colourVersion=colours.version;
+    }
     if (entry.version !== position.version) {
       entry.position.set(position.array);
       entry.version = position.version;

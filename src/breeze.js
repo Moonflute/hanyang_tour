@@ -1,4 +1,5 @@
 // Overlay projected brush marks without repainting the whole town every frame.
+import {inkWeather} from './leisure/almanac.js';
 import * as THREE from 'three';
 import { random } from './art.js';
 import { TAU, sin, cos } from './geometry.js';
@@ -224,6 +225,8 @@ export function breeze(camera, town, reduce, state, lamps) {
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, width, height);
+    inkWeather(ctx,town,eye,project,state,time,scale);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#302e28';
     const birds = (1 - state.rain) * (1 - state.night) * (1 - 0.87 * state.fog);
     for (let z = 0; birds > 0.01 && z < 3; z++) {
@@ -244,7 +247,7 @@ export function breeze(camera, town, reduce, state, lamps) {
         }
       }
     }
-    for (const z of leaves) {
+    if(state.season!=='winter') for (const z of leaves) {
       const W = (time / z.cycle + z.start) % 1;
       const C = W * TAU + z.phase;
       const q = cos(1.6 * C) * 0.81 + 1.43 * W + sin(time * 0.5) * W;
@@ -255,10 +258,10 @@ export function breeze(camera, town, reduce, state, lamps) {
           Math.min(1, W * 9, (1 - W) * 12) *
           (1 - 0.51 * state.rain - 0.25 * state.fog) *
           (1 - 0.7 * state.night);
-        ctx.fillStyle = z.color;
+        ctx.fillStyle = state.season==='spring'?'#ffded3':state.season==='summer'?'#71903f':state.season==='autumn'?'#ac4214':z.color;
         ctx.rotate(C * 1.42);
         ctx.scale(j * z.scale, j * z.scale * (0.27 + 0.69 * cos(3 * C)));
-        ctx.fill(z.petal?petal:leafPath);
+        ctx.fill(z.petal||state.season==='spring'?petal:leafPath);
       }
     }
     const power = 0.22 * state.dusk + 0.53 * state.night + 0.08 * state.rain;
@@ -282,7 +285,7 @@ export function breeze(camera, town, reduce, state, lamps) {
         ctx.drawImage(glow, -de, -de, 2 * de, 2 * de);
       }
       if (state.night > 0.01)
-        for (const [z, W, C] of fireflies) {
+        if(state.season!=='winter')for (const [z, W, C] of fireflies) {
           const q = Math.hypot(z - eye.x, W - eye.z);
           if (q > 8.5) continue;
           const j = project(
@@ -302,7 +305,7 @@ export function breeze(camera, town, reduce, state, lamps) {
         }
       ctx.globalCompositeOperation = 'source-over';
     }
-    if(town.snow&&state.rain<.33) {
+    if((state.season==='winter'||(town.snow&&state.season==='local'))&&state.rain<.33) {
       ctx.setTransform(1,0,0,1,0,0);
       ctx.fillStyle='#fffcf1';
       for(const [a,b,c,d] of motes){

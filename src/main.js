@@ -6,6 +6,7 @@ import { saluteDuration } from './world/lion.js';
 import { hasTrail, hammerFalls } from './world/trails.js';
 import { greet } from './encounters.js';
 import { conversations } from './conversation.js';
+import { homesteads,boughs } from './leisure/almanac.js';
 import { neighbours } from './leisure/living.js';
 import { residents } from './world/actors.js';
 import { createStop } from './world/visits.js';
@@ -99,6 +100,7 @@ async function init() {
   arrived(initial);
   scene.prepare(town);
   neighbours(scene,town);
+  homesteads(town,scene); boughs(scene,town);
   const player = {
     ...(town[destination]?.arrival ?? town.start)
   };
@@ -170,6 +172,7 @@ async function init() {
         Object.assign(town, next);
         scene.prepare(town);
   neighbours(scene,town);
+  homesteads(town,scene); boughs(scene,town);
         wind = breeze(scene.camera, town, reduce, state, scene.lamps);
         if (location.hash&&!stop.epoch) clearAnchor();
         arrived(stop);
@@ -209,6 +212,7 @@ async function init() {
     record.visit(town.stop);
     wind = breeze(scene.camera, town, reduce, state, scene.lamps);
     neighbours(scene,town);
+  homesteads(town,scene); boughs(scene,town);
     ui.enter(edge, opposite);
     ambience.update(true);
   });

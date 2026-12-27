@@ -1,0 +1,14 @@
+#skyDialog {overflow-y:auto;max-height:calc(100dvh - 120px)}
+#skyDialog .scenes[aria-label=시간대]{grid-template-columns:repeat(4,1fr)}
+.scenes.seasons {grid-template-columns:1.36fr repeat(4,1fr);gap:4px}
+.scenes.seasons button {min-height:42px;font-size:14px;white-space:nowrap;border-radius:2px}
+.scenes.seasons button::before {content:'';width:17px;height:3px;transform:rotate(-6deg);background:#986e4c;border-radius:80% 15%}
+.scenes.seasons button:nth-child(2)::before{background:#dc9987}
+.scenes.seasons button:nth-child(3)::before{background:#729052}
+.scenes.seasons button:nth-child(4)::before{background:#c36436}
+.scenes.seasons button:nth-child(5)::before{background:#a3b6c2}
+@media(max-height:570px){
+ #skyDialog{max-height:94dvh;width:min(365px,94vw)}
+ .scenes.seasons button{min-height:36px}
+ .scenes.seasons button::before{display:none}
+}

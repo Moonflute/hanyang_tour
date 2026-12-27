@@ -41,3 +41,21 @@ test('animals, exchanges and shelter across a downpour and sunset',()=>{
  assert.equal(species.size,5);
  assert.ok(nods>0&&sheltered>0);
 });
+
+import {seasonInk,homesteads,boughs} from '../src/leisure/almanac.js';
+test('winter, summer, blossom and autumn washes restore the exact local painting',()=>{
+ const w=studio(),town=createStop(w,byId.get('hanyang'));
+ homesteads(town,w);boughs(w,town);
+ assert.ok(town.eaves.length && town.screens.length);
+ const raw=w.scene.children.map(o=>o.geometry.attributes.tint.array.slice());
+ for(const season of ['winter','summer','spring','autumn','local']){
+   seasonInk(w,season);
+   const dirty=w.scene.children.filter((o,i)=>!Buffer.from(raw[i]).equals(Buffer.from(o.geometry.attributes.tint.array)));
+   if(season==='local')assert.equal(dirty.length,0);
+   else assert.ok(dirty.length>2);
+   const version=w.scene.children.map(o=>o.geometry.attributes.tint.version);
+   seasonInk(w,season);
+   assert.deepEqual(w.scene.children.map(o=>o.geometry.attributes.tint.version),version);
+ }
+ w.clear();
+});

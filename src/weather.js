@@ -1,6 +1,8 @@
 // The automatic day lasts four minutes. Weather and time can also be set independently.
 
+import {seasons} from './leisure/almanac.js';
 const durations = {
+  dawn: 29,
   day: 89,
   dusk: 58,
   night: 93
@@ -8,18 +10,18 @@ const durations = {
 const following = {
   day: 'dusk',
   dusk: 'night',
-  night: 'day'
+  night: 'dawn', dawn:'day'
 };
 const storageKey = 'hanyang-sky-1';
 const icons = {
-  day: 'sun',
+  dawn:'sunset', day: 'sun',
   dusk: 'sunset',
   night: 'moon',
   rain: 'rain',
   fog: 'fog'
 };
 const labels = {
-  day: '한낮',
+  dawn:'새벽',day: '한낮',
   dusk: '노을',
   night: '달밤',
   clear: '맑음',
@@ -29,6 +31,7 @@ const labels = {
 const smooth = (i) => i * i * (3 - 2 * i);
 
 export function weather(state, refresh, reduce) {
+  state.season='local';
   let hour = 'dusk';
   let sky = 'clear';
   let flow = !reduce;
@@ -39,25 +42,27 @@ export function weather(state, refresh, reduce) {
       hour = E.hour;
       sky = E.sky;
       flow = !!E.flow;
+      if(Object.hasOwn(seasons,E.season))state.season=E.season;
     }
   } catch {}
   const buttons = [...document.querySelectorAll('.scenes button')];
   const toggle = document.querySelector('#autoTime');
   const control = document.querySelector('#skyButton');
-  const target = () => [+(hour === 'dusk'), +(hour === 'night'), +(sky === 'rain'), +(sky === 'fog')];
-  const names = ['dusk', 'night', 'rain', 'fog'];
+  const target = () => [hour==='dawn'?.31:+(hour === 'dusk'), +(hour === 'night'), +(sky === 'rain'), sky==='fog'?1:hour==='dawn'?.46:0,+(hour==='dawn')];
+  const names = ['dusk', 'night', 'rain', 'fog','dawn'];
   let from = target();
   let to = target();
   let change = 1;
   let duration = 1;
   function display() {
-    for (const E of buttons) E.setAttribute('aria-pressed', E.dataset.hour === hour || E.dataset.sky === sky);
+    for (const E of buttons) E.setAttribute('aria-pressed', E.dataset.hour === hour || E.dataset.sky === sky||E.dataset.season===state.season);
     toggle.checked = flow;
     control.querySelector('use').setAttribute('href', '#' + icons[sky === 'clear' ? hour : sky]);
     control.title = labels[hour] + ' \xB7 ' + labels[sky] + ' (T)';
     control.setAttribute('aria-label', '시간과 날씨, ' + labels[hour] + ', ' + labels[sky]);
     document.body.dataset.hour = hour;
     document.body.dataset.sky = sky;
+    document.body.dataset.season=state.season;
   }
   function adjust(auto = false) {
     from = names.map((y) => state[y]);
@@ -72,7 +77,7 @@ export function weather(state, refresh, reduce) {
         JSON.stringify({
           hour,
           sky,
-          flow
+          flow,season:state.season
         })
       );
     } catch {}
@@ -83,7 +88,8 @@ export function weather(state, refresh, reduce) {
         hour = E.dataset.hour;
         flow = false;
         elapsed = 0;
-      } else {
+      } else if(E.dataset.season)state.season=E.dataset.season;
+      else {
         sky = E.dataset.sky;
       }
       adjust();

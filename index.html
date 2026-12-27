@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="./src/outings.css">
 <link rel="stylesheet" href="./src/touch.css">
 <link rel="stylesheet" href="./src/time.css">
+<link rel="stylesheet" href="./src/leisure.css">
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -148,7 +149,11 @@
 <dialog id="skyDialog" aria-labelledby="skyTitle">
   <button class="close" aria-label="풍경 설정 닫기"><svg><use href="#close"/></svg></button>
   <h2 id="skyTitle">시간과 날씨</h2>
+  <section aria-label="계절" class="scenes seasons">
+    <button data-season="local" title="고을의 원래 계절">고을빛</button><button data-season="spring">봄</button><button data-season="summer">여름</button><button data-season="autumn">가을</button><button data-season="winter">겨울</button>
+  </section>
   <section aria-label="시간대" class="scenes">
+    <button data-hour="dawn"><svg><use href="#sunset"/></svg>새벽</button>
     <button data-hour="day"><svg><use href="#sun"/></svg>한낮</button>
     <button data-hour="dusk"><svg><use href="#sunset"/></svg>노을</button>
     <button data-hour="night"><svg><use href="#moon"/></svg>달밤</button>
@@ -158,7 +163,7 @@
     <button data-sky="rain"><svg><use href="#rain"/></svg>비</button>
     <button data-sky="fog"><svg><use href="#fog"/></svg>안개</button>
   </section>
-  <label class="autoTime"><input type="checkbox" id="autoTime">시간이 흐르도록<span>한 바퀴 4분</span></label>
+  <label class="autoTime"><input type="checkbox" id="autoTime">시간이 흐르도록<span>한 바퀴 약 4분 30초</span></label>
 </dialog>
 <dialog id="scrollDialog" aria-labelledby="scrollTitle">
   <div class="parchment">
