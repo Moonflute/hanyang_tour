@@ -20,14 +20,20 @@ const slot=256,depth=86,cliffs=high*depth,extent=cliffs+cliffHeight+lowerMargin;
 export const cragInk=(b,choice,below,above,flip)=>washFace(b,cliffs,extent,choice,below,above,flip);
 export const leaves=dab.bind(null,extent);
 
-export async function paintedLetters(scale=1){
+export async function paintedLetters(scale=1, limit=4096){
+  scale=Math.min(scale,limit/extent);
   const c=document.createElement('canvas');
   c.width=Math.round(wide*slot*scale); c.height=Math.round(extent*scale);
   const brush=c.getContext('2d');
+  if(!brush)throw new Error('Canvas 2D unavailable');
   brush.scale(c.width/(wide*slot),c.height/extent);
   let seed=2613;
   dipBrush(brush,()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296,wide*slot,extent);
-  await Promise.allSettled([document.fonts.load('78px Hanja','光化門'),document.fonts.load('78px Batang','팔도길'),document.fonts.load('78px Dokdo','귤밭')]);
+  if(document.fonts?.load){
+    const ready=Promise.allSettled([document.fonts.load('78px Hanja','光化門'),document.fonts.load('78px Batang','팔도길'),document.fonts.load('78px Dokdo','귤밭')]);
+    // Keep painting with the system typeface if a font stalls.
+    await Promise.race([ready,new Promise(resolve=>setTimeout(resolve,2400))]);
+  }
   brush.textAlign='center';brush.textBaseline='middle';
   for(const [j,name] of names.entries()){
     const historic=j<traditional.length;

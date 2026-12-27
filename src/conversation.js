@@ -51,7 +51,7 @@ export function conversations(scene, town, player, state, wind, soft) {
       card = { paper: meeting.dialog.getBoundingClientRect(), width: innerWidth, height: innerHeight };
       next = 0;
     }
-    if (now < next) return;
+    if (now < next && !scene.display?.failed) return;
     const t = (now - focus.start) * 0.001;
     const speech = (now - focus.changed) * 0.001;
     const { figure: f } = focus;

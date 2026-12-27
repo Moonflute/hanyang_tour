@@ -4,6 +4,7 @@ import { surfaceLighting, atmosphere, lightField } from './lighting.js';
 import { river } from './places.js';
 import {branch,advance,frameFor,ease} from './world/connections.js';
 import { animateTrail } from './world/trails.js';
+import { usePaper } from './display.js';
 import { InkTime } from './ink-time.js';
 
 const inkVertex = `
@@ -192,13 +193,10 @@ function rockBoat(o,time){
 }
 
 export class Painting {
-  constructor(canvas, art) {
-    const renderer = (this.renderer = new THREE.WebGLRenderer({
-      canvas,
-      alpha: false,
-      antialias: false,
-      powerPreference: 'high-performance'
-    }));
+  constructor(display, art) {
+    this.display = display;
+    this.art = art;
+    this.renderer = display.gpu;
     const { atlas, panorama, paper } = art;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(57, 1, 0.042, 105);
@@ -328,8 +326,20 @@ export class Painting {
       fragmentShader: finish
     });
     this.pass.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
-    renderer.setClearColor(16777215, 0);
+    if (this.renderer && !display.failed) {
+      display.canvas.dataset.renderer = 'webgl2';
+      this.resize();
+    } else this.switchToPaper();
+  }
+  switchToPaper() {
+    const { zoom, view } = this.camera;
+    const offset = view?.enabled && { ...view };
+    this.paper = usePaper(this.display, this.art);
+    this.renderer = null;
     this.resize();
+    if (offset) this.lensAt(zoom, offset.offsetX, offset.offsetY, offset.fullWidth, offset.fullHeight);
+    else if (zoom !== 1) this.lensAt(zoom, 0, 0);
+    this.display.onPaper?.();
   }
   add(batch, shadow = false) {
     if (!batch.count) return;
@@ -341,19 +351,29 @@ export class Painting {
     return mesh;
   }
   resize(quality = 1) {
-    const screenWidth = innerWidth;
-    const screenHeight = innerHeight;
+    const screenWidth = Math.max(1, innerWidth);
+    const screenHeight = Math.max(1, innerHeight);
     const aspect = screenWidth / screenHeight;
-    const scale =
-      quality * Math.min(devicePixelRatio, 1.65, Math.sqrt(2400000 / (screenWidth * screenHeight)));
-    const width = Math.round(screenWidth * scale);
-    const height = Math.round(screenHeight * scale);
+    const scale = quality * Math.min(devicePixelRatio || 1, 1.65, this.display.limit / Math.max(screenWidth, screenHeight),
+      Math.sqrt(2400000 / (screenWidth * screenHeight)));
+    const width = Math.max(1, Math.round(screenWidth * scale));
+    const height = Math.max(1, Math.round(screenHeight * scale));
     this.camera.aspect = aspect;
     this.camera.fov = aspect < 1 ? 70 : 57;
     this.lensAt(1,0,0);
-    this.renderer.setSize(width, height, false);
-    this.target.setSize(width, height);
-    this.mirror.setSize(Math.max(2, Math.round(width * 0.44)), Math.max(2, Math.round(height * 0.44)));
+    if (this.paper) {
+      this.paper.resize(screenWidth, screenHeight, quality);
+      return;
+    }
+    try {
+      this.renderer.setSize(width, height, false);
+      this.target.setSize(width, height);
+      this.mirror.setSize(Math.max(2, Math.round(width * 0.44)), Math.max(2, Math.round(height * 0.44)));
+    } catch (error) {
+      console.warn('WebGL resize failed', error);
+      this.switchToPaper();
+      return;
+    }
 
     this.settings.aspect.value = aspect;
     this.settings.resolution.value.set(width, height);
@@ -382,6 +402,7 @@ export class Painting {
     if(this.inkTime)this.inkTime.initial=true;
   }
   prepare(town) {
+    if (this.paper) this.paper.base = null;
     this.town=town;
     if(town&&this.waterBounds) {
       const [lo,hi]=town.water??[0,0];
@@ -404,6 +425,8 @@ export class Painting {
     }
   }
   render(state, onlyRipples = false) {
+    if (this.display.failed && !this.paper) this.switchToPaper();
+    if (this.paper) onlyRipples = false;
     const uniforms = this.settings;
     this.camera.updateMatrixWorld();
     uniforms.viewBasis.value.setFromMatrix4(this.camera.matrixWorld);
@@ -466,6 +489,31 @@ export class Painting {
         this.frustum.intersectsBox(this.waterBounds);
       if(!this.showRiver)this.showRiver=this.extraWater?.some(b=>b.distanceToPoint(s)<22&&this.frustum.intersectsBox(b))??false;
       uniforms.reflectedWater.value=Number(this.showRiver);
+      if (this.paper) {
+        this.paper.render(this, state);
+        return;
+      }
+    }
+    // Scene construction and UI errors must never be mistaken for a GPU failure.
+    try {
+      this.paintGPU(onlyRipples);
+      if (!this.checkedGPU) {
+        this.checkedGPU = true;
+        const gl = this.renderer.getContext();
+        if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR) this.display.failed = true;
+      }
+    } catch (error) {
+      console.warn('WebGL draw failed', error);
+      this.display.failed = true;
+    }
+    if (this.display.failed) {
+      this.switchToPaper();
+      this.render(state);
+    }
+  }
+  paintGPU(onlyRipples) {
+    if (!onlyRipples) {
+      const r = this.camera;
       if (this.showRiver) {
         const o = this.reflected;
         o.copy(r);
@@ -474,7 +522,7 @@ export class Painting {
           o.view.offsetY=-o.view.offsetY;
           o.updateProjectionMatrix();
         }
-        o.position.y = 2 * river.level - s.y;
+        o.position.y = 2 * river.level - r.position.y;
         o.rotation.x = -r.rotation.x;
         this.ink.uniforms.clipLevel.value = river.level + 0.001;
         this.renderer.setRenderTarget(this.mirror);

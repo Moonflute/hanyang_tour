@@ -16,51 +16,153 @@ export const rects = Object.fromEntries(
   ])
 );
 
-export async function loadArt() {
-  const load = async (src) => {
+// A failure to fetch or decode one wash need not prevent a walk. Some
+// browsers also reject decode() for images they can display via onload.
+function loadImage(src) {
+  return new Promise((resolve) => {
     const image = new Image();
+    let retried = false;
+    const timer = setTimeout(() => finish(null), 8500);
+    function finish(value) {
+      image.onerror = image.onload = null;
+      clearTimeout(timer);
+      resolve(value);
+    }
+    image.onload = () => finish(image);
+    image.onerror = () => {
+      if (retried || src.startsWith('data:')) return finish(null);
+      retried = true;
+      image.src = src + '?retry=1';
+    };
     image.src = src;
-    await image.decode();
-    return image;
+  });
+}
+
+function brush(width, height) {
+  const sheet = document.createElement('canvas');
+  sheet.width = width;
+  sheet.height = height;
+  const ctx = sheet.getContext('2d');
+  if (!ctx) throw new Error('Canvas 2D unavailable');
+  return ctx;
+}
+
+function fit(image, limit) {
+  const scale = limit / Math.max(image.width, image.height);
+  if (scale >= 1) return image;
+  const g = brush(Math.round(image.width * scale), Math.round(image.height * scale));
+  g.drawImage(image, 0, 0, g.canvas.width, g.canvas.height);
+  return g.canvas;
+}
+
+// Emergency palette. Keep transparent borders on cutouts and shadows so
+// a missing texture never fills a street with opaque rectangular cards.
+function plainAtlas() {
+  const g = brush(1024, 1024);
+  const rng = random(457);
+  g.scale(0.25, 0.25);
+  const colors = {
+    timber: '#d5b38f',
+    roof: '#cbc7be',
+    paper: '#f4ecd9',
+    earth: '#e7dbc8',
+    boards: '#d9bb93',
+    stone: '#d4cfc3',
+    screen: '#efe4c2',
+    weave: '#ead1a9',
+    awning: '#ebdfd1',
+    white: '#fff'
   };
+  for (const [key, [x, y, w, h]] of Object.entries(areas)) {
+    if (colors[key]) {
+      g.fillStyle = colors[key];
+      g.fillRect(x, y, w, h);
+    } else if (key === 'pine' || key === 'maple') {
+      g.fillStyle = key === 'pine' ? '#617052' : '#c07542';
+      for (let i = 0; i < 85; i++) {
+        g.beginPath();
+        g.ellipse(
+          x + 70 + rng() * 370,
+          y + 100 + rng() * 312,
+          20 + 43 * rng(),
+          15,
+          rng() - 0.5,
+          0,
+          2 * Math.PI
+        );
+        g.fill();
+      }
+    } else if (key === 'shade' || key === 'lantern' || key === 'disc') {
+      const cx = x + w / 2,
+        cy = y + h / 2;
+      const grad = g.createRadialGradient(cx, cy, 0, cx, cy, w / 2);
+      grad.addColorStop(0, key === 'lantern' ? '#ffb555' : 'white');
+      grad.addColorStop(1, key === 'shade' ? '#fff0' : key === 'lantern' ? '#ca4722' : 'white');
+      g.fillStyle = grad;
+      g.beginPath();
+      g.arc(cx, cy, w / 2, 0, 2 * Math.PI);
+      g.fill();
+    } else if (key !== 'people') {
+      g.fillStyle = '#ecd5a7';
+      g.fillRect(x, y, w, h);
+      g.font = '170px Hanja, serif';
+      g.textBaseline = 'middle';
+      g.textAlign = 'center';
+      g.fillStyle = '#382e26';
+      g.fillText([...key].reverse().join(''), x + w / 2, y + h / 2);
+    }
+  }
+  return g.canvas;
+}
+
+function plainMountains() {
+  const g = brush(900, 300);
+  g.fillStyle = '#f9f2e3';
+  g.fillRect(0, 0, 900, 300);
+  for (let i = 0; i < 3; i++) {
+    g.fillStyle = ['#ddd5c5', '#c3c1b6', '#b0ada3'][i];
+    for (let x = 0; x < 900; x++) {
+      const y =
+        140 + i * 40 + 32 * Math.sin(x * 0.017 + i) + 11 * Math.sin(x * 0.07 + i * 3) + 3 * Math.sin(x * 0.4);
+      g.fillRect(x, y, 1, 300);
+    }
+  }
+  return g.canvas;
+}
+
+export async function loadArt(display) {
   const narrow = Math.min(innerWidth, innerHeight) <= 540;
-  const compact = narrow || navigator.deviceMemory <= 4;
+  const limit = display.gpu && !display.slow ? display.limit : 2048;
+  const side = Math.min(limit, navigator.deviceMemory <= 4 ? 2048 : narrow ? 3072 : 4096);
   const sheets = Promise.all([
-    load('./art/mountains.webp'),
-    load('./art/hanji.webp'),
-    paintedLetters(compact ? 0.75 : 1)
+    loadImage('./art/mountains.webp'),
+    loadImage('./art/hanji.webp'),
+    paintedLetters(narrow || navigator.deviceMemory <= 4 ? 0.75 : 1, limit)
   ]);
   const paper = noiseSheet();
   const [mountains, pattern, letters] = await sheets;
-  // Reduce the GPU footprint on phones. Keep all atlas coordinates in
-  // the original 4096-unit coordinate system, including brush insets.
-  let surface = pattern;
-  if (compact && globalThis.createImageBitmap) {
-    const side = navigator.deviceMemory <= 4 ? 2048 : 3072;
+  let surface = pattern ?? plainAtlas();
+  // Keep the original atlas coordinates and reserve room for render targets.
+  if (surface.width > side && globalThis.createImageBitmap) {
     try {
-      surface = await createImageBitmap(pattern, {
+      surface = await createImageBitmap(surface, {
         resizeWidth: side,
         resizeHeight: side,
         resizeQuality: 'high',
         premultiplyAlpha: 'none'
       });
     } catch {
-      // Browsers without resize options can upload the image directly.
+      // fit() below also works on browsers that cannot resize bitmaps.
     }
   }
-  const panorama = new THREE.Texture(mountains);
+  const panorama = new THREE.Texture(fit(mountains ?? plainMountains(), limit));
   panorama.needsUpdate = true;
   panorama.wrapS = THREE.MirroredRepeatWrapping;
-  const atlas = new THREE.Texture(surface);
+  const atlas = new THREE.Texture(fit(surface, side));
   atlas.flipY = false;
   atlas.anisotropy = 2;
   atlas.needsUpdate = true;
-  return {
-    panorama,
-    letters,
-    paper,
-    atlas
-  };
+  return { panorama, letters, paper, atlas, simplified: !mountains || !pattern };
 }
 
 function noiseSheet() {

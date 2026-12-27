@@ -139,7 +139,7 @@ export function encounters({ town, player, record, state, audio, stop, release, 
   };
   body.addEventListener('scroll',hint,{passive:true});
   new ResizeObserver(hint).observe(body);
-  document.fonts.addEventListener('loadingdone',hint);
+  document.fonts?.addEventListener?.('loadingdone',hint);
   let actor = null,
     nearby = null,
     reading = '',

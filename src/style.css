@@ -25,7 +25,7 @@ body {
   background: #f4f0e4;
   overflow: hidden;
 }
-#view {
+#view, #paperView {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -371,6 +371,28 @@ kbd {
   letter-spacing: 2px;
   color: var(--muted);
 }
+#splash.failed, #splash.slow { pointer-events: auto; }
+#splash:is(.failed,.slow) p {
+  max-width: min(87vw, 27em);
+  line-height: 1.8;
+  word-break: keep-all;
+  text-align: center;
+  letter-spacing: normal;
+}
+#splash .retry:not([hidden]) {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.retry button, .retry a {
+  padding: 11px 17px;
+  border: 1px solid #8f7460;
+  border-radius: 3px;
+  text-decoration: none;
+}
+.retry a { color: var(--paper); background: var(--red); }
+#paperStatus { text-align: center; color:var(--muted); font-size:14px; word-break:keep-all }
 .loadBar {
   margin-top: 18px;
   width: 170px;

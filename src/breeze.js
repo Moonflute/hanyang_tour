@@ -215,9 +215,9 @@ export function breeze(camera, town, reduce, state, lamps) {
       time += Math.min(0.14, (now - last) * 0.001);
     }
     last = now;
-    const scale = Math.min(1.6, devicePixelRatio);
-    const width = Math.round(innerWidth * scale);
-    const height = Math.round(innerHeight * scale);
+    const scale = Math.min(1.6, devicePixelRatio, Math.sqrt(2450000 / Math.max(1, innerWidth * innerHeight)));
+    const width = Math.max(1, Math.round(innerWidth * scale));
+    const height = Math.max(1, Math.round(innerHeight * scale));
     if (width !== canvas.width || height !== canvas.height) {
       canvas.width = width;
       canvas.height = height;

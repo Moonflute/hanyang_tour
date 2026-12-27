@@ -1,4 +1,5 @@
 // Initialize the scene and advance movement, ink and weather in the animation loop.
+import { openDisplay } from './display.js';
 import { Painting } from './renderer.js';
 import { loadArt } from './art.js';
 import { saluteDuration } from './world/lion.js';
@@ -63,7 +64,13 @@ async function init() {
       record.last);
   const destination = districtLink()?.place ?? palaceLink();
   const draft = capitalDraft(initial.id);
-  const scene = new Painting(document.querySelector('#view'), await loadArt());
+  const canvas = document.querySelector('#view');
+  const forced = new URLSearchParams(location.search).get('renderer') === 'canvas';
+  const display = openDisplay(canvas, forced);
+  const splash = document.querySelector('#splash p');
+  if (!display.gpu) splash.textContent = '호환 모드로 풍경을 그리는 중';
+  const art = await loadArt(display);
+  const scene = new Painting(display, art);
   const town = firstVillage(scene,initial,await draft,destination);
   record.visit(initial);
   scene.prepare(town);
@@ -169,9 +176,19 @@ async function init() {
   let lastRipple = 0;
   let lastCompany = 0;
   let slowFrames = 0;
-  const gl = scene.renderer.getContext();
-  const info = gl.getExtension('WEBGL_debug_renderer_info');
-  const soft = info && /SwiftShader|llvmpipe|software/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+  const soft = display.slow && !scene.paper;
+  display.refresh = refresh;
+  display.onPaper = () => {
+    const status = document.querySelector('#paperStatus');
+    const reason = forced ? '호환 모드로 걷고 있어요.' : 'WebGL 2를 사용할 수 없어 호환 모드로 걷고 있어요.';
+    status.hidden = false;
+    status.textContent = [
+      scene.paper && reason,
+      art.simplified && '일부 그림을 불러오지 못해 간략히 그렸어요. 새로고침하면 다시 불러옵니다.'
+    ].filter(Boolean).join(' ');
+    refresh();
+  };
+  if (scene.paper || art.simplified) display.onPaper();
   if (soft) {
     scene.ink.uniforms.atlas.value.anisotropy = 1;
   }
@@ -247,7 +264,7 @@ async function init() {
       !stride &&
       quality === 1
     ) {
-      if (activity.checked && now - lastCompany > (soft ? 510 : 64)) {
+      if (activity.checked && now - lastCompany > (scene.paper ? 98 : soft ? 510 : 64)) {
         const update = residents(town, player, state, Math.min(0.37, (now - lastCompany) * 0.001));
         lastCompany = now;
         if (update) {
@@ -257,12 +274,12 @@ async function init() {
           return;
         }
       }
-      if(((!reduce && scene.machineVisible) || (activity.checked && scene.performing)) && now-lastRipple>(soft?510:53)){
+      if(((!reduce && scene.machineVisible) || (activity.checked && scene.performing)) && now-lastRipple>(scene.paper?86:soft?510:53)){
         draw();
         lastRipple=now;
         return;
       }
-      if (!soft && !reduce && (scene.showRiver || state.rain > 0.01) && now - lastRipple > 48) {
+      if ((!soft || scene.paper) && !reduce && (scene.showRiver || state.rain > 0.01) && now - lastRipple > (scene.paper ? 174 : 48)) {
         scene.render(state, true);
         lastRipple = now;
       }
@@ -294,7 +311,10 @@ async function init() {
     } else {
       still += elapsed;
     }
-    if (soft) {
+    if (scene.paper) {
+      if (acting && quality === 1) resolution(0.7);
+      if (quality < 1 && still > 0.4) resolution(1);
+    } else if (soft) {
       if ((acting || shifting || state.intro > 0.12) && quality === 1) {
         resolution(Math.min(0.67, Math.sqrt(208000 / (innerHeight * innerWidth))));
       } else {
@@ -368,7 +388,9 @@ async function init() {
   scene.inkTime.update(scene.camera, player, 0);
   ui.update(false);
   draw();
-  document.querySelector('#splash').classList.add('ready');
+  const loader = document.querySelector('#splash');
+  loader.classList.remove('slow');
+  loader.classList.add('ready');
   const mapLink = () => /^#(map|atlas|seoul|haejwa|walk)(?:\/([a-z]+))?$/.exec(location.hash);
   const openBook = () => {
     if (districtLink() && !document.querySelector('dialog[open]') && !crossing) {
@@ -393,9 +415,16 @@ async function init() {
   if (mapLink()) requestAnimationFrame(() => requestAnimationFrame(openBook));
   requestAnimationFrame(frame);
 }
-init().catch((i) => {
-  console.error(i);
-  document.querySelector('.loadBar').hidden = true;
-  document.querySelector('#splash p').textContent =
-    '풍경을 불러오지 못했습니다. WebGL 2를 지원하는 브라우저에서 다시 열어 주세요.';
+init().catch((error) => {
+  console.error(error);
+  const splash = document.querySelector('#splash');
+  splash.classList.remove('ready');
+  splash.classList.add('failed');
+  splash.querySelector('.loadBar').hidden = true;
+  const noCanvas = error?.message === 'Canvas 2D unavailable';
+  if (noCanvas) splash.querySelector('#lightStart').hidden = true;
+  splash.querySelector('p').textContent = noCanvas
+    ? '그림을 표시하려면 Canvas 2D를 사용할 수 있는 브라우저가 필요해요.'
+    : '풍경을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.';
+  splash.querySelector('.retry').hidden = false;
 });

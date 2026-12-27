@@ -115,7 +115,32 @@
     <div id="joystick" aria-label="이동 조이스틱"><span><svg><use href="#walk"/></svg></span></div>
   </div>
   <div id="crossing" role="status"><span></span><b></b><small></small></div>
-  <div id="splash" role="status"><div class="splashTitle">팔도유람<span class="seal">朝鮮</span></div><div class="loadBar"></div><p>풍경을 그리는 중</p></div>
+  <div id="splash" role="status">
+    <div class="splashTitle">팔도유람<span class="seal">朝鮮</span></div>
+    <div class="loadBar"></div><p>풍경을 그리는 중</p>
+    <div class="retry" hidden>
+      <button type="button" id="reload">다시 시도</button>
+      <a href="?renderer=canvas" id="lightStart">호환 모드로 열기</a>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var splash = document.getElementById('splash');
+      var link = document.getElementById('lightStart');
+      var url = new URL(location.href);
+      var paper = url.searchParams.get('renderer') === 'canvas';
+      url.searchParams.set('renderer', 'canvas');
+      link.href = url.href;
+      link.hidden = paper;
+      document.getElementById('reload').onclick = function () { location.reload(); };
+      setTimeout(function () {
+        if (splash.classList.contains('ready') || splash.classList.contains('failed')) return;
+        splash.classList.add('slow');
+        splash.querySelector('p').textContent = '풍경을 준비하는 데 시간이 걸리고 있어요.';
+        splash.querySelector('.retry').hidden = false;
+      }, 14000);
+    })();
+  </script>
 </main>
 <dialog id="skyDialog" aria-labelledby="skyTitle">
   <button class="close" aria-label="풍경 설정 닫기"><svg><use href="#close"/></svg></button>
@@ -201,6 +226,7 @@
 <dialog id="menuDialog" aria-labelledby="menuTitle">
   <button class="close" aria-label="메뉴 닫기"><svg><use href="#close"/></svg></button>
   <h2 id="menuTitle">산책 설정</h2>
+  <p id="paperStatus" hidden></p>
   <div class="sliders">
     <label><span>시점 감도 <output for="sensitivity" id="speedValue">75%</output></span><input id="sensitivity" type="range" min=".25" max="2" step=".05" value=".75"></label>
     <label>먹 번짐<input id="wash" type="range" min="0" max="1.2" step=".1" value="1"></label>
