@@ -122,3 +122,29 @@ test('street shows, stop-specific sights, tram and resource release outside the 
   w.clear();
  }
 });
+
+import {directionAt} from '../src/audio.js';
+test('listener orientation and a continuous walk with the mountain spirit',()=>{
+ for(const yaw of [0,.5,1.6,3.2,6.2]){
+  const player={x:0,z:0,yaw};
+  assert.ok(Math.abs(directionAt(player,8*Math.sin(yaw),-8*Math.cos(yaw)))<1e-10);
+  assert.ok(directionAt(player,5*Math.cos(yaw),5*Math.sin(yaw))>.85);
+  assert.ok(directionAt(player,-5*Math.cos(yaw),-5*Math.sin(yaw))<-.85);
+ }
+ const w=studio(),town=createStop(w,byId.get('hanyang'));
+ arrange(town);
+ const {site,night}=town.fair;
+ assert.equal(night.length,3);
+ for(const key of night){
+  town.fair.pick=key;
+  for(let i=0;i<49;i++){
+   const pathGuide=key==='hermit'?{x:0,z:site.z+i,heading:0}:null;
+   present(w,town,pathGuide||site.point,{night:1,rain:0,peopleTime:i*.2,pathGuide});
+   assert.equal(town.fair.active,key);
+   const actor=town.fair.play.pieces[0];
+   assert.ok(Number.isFinite(actor.position.y));
+   if(pathGuide)assert.equal(actor.position.z,pathGuide.z);
+  }
+ }
+ w.clear();
+});

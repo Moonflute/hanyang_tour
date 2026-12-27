@@ -193,7 +193,17 @@ function pose(f, gait, time, speed, look, pitch, near, conversation = false) {
   const walk = cos(gait) * speed;
   if (dancing) return dance(turn, time, actor.job, actor.variant, look, pitch, conversation);
   const lift = sin(time * 1.12);
-  if (actor.job === 'lamp') {
+  if(actor.job==='ssireum'){
+    turn(0,.083+.037*sin(time*2.3),0,.044*cos(time*2.3));
+    turn(1,-.21,.17*sin(time*3.1),0);
+    turn(2,-.089,.032,.09);
+    turn(3,.071,-.055,-.085);
+  }else if(actor.job==='drummer'){
+    turn(0,.04+.05*gesture);
+    turn(1,-.05+gesture*.08);
+    turn(2,.61*sin(time*6)-.25);
+    turn(3,.06,-.03,.05);
+  }else if (actor.job === 'lamp') {
     turn(0, 0.014 + 0.011 * breath, walk * 0.066, 0.02 * walk);
     turn(1, pitch + 0.019 * breath, look * 0.83 + 0.053 * lift);
     turn(2, walk * -0.087 + 0.036 * lift, -0.032 * gesture, -0.016 * walk);

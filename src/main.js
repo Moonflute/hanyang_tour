@@ -312,7 +312,7 @@ async function init() {
     if (!reduce) {
       const before=state.time;
       state.time += Math.min(elapsed, 0.35);
-      if (town.stop.id==='hwangju' && hammerFalls(before,state.time)) ambience.mill();
+      if (!state.indoor&&town.stop.id==='hwangju' && hammerFalls(before,state.time)) ambience.mill();
     }
     state.living=activity.checked;
     if (activity.checked) state.peopleTime += Math.min(elapsed, 0.47);
@@ -342,6 +342,7 @@ async function init() {
       } else if (state.magic.kind === 'shower') ambience.update();
       if (reduce) wind(now, true);
     }
+    if(ambience.enabled)ambience.update();
     const shifting = sky.update(Math.min(elapsed, 0.4));
     if (state.indoor||ui.skyOpen || !ui.showWriting) poems.hide();
     else poems.update(elapsed);
@@ -400,7 +401,6 @@ async function init() {
         if(via)travel(via.to,{pass:{...player,x:-via.side*40}});
       }
     }
-    ambience.update();
     const walking = distance > 0.0003;
     const looking = !!scene.paper && Math.abs(player.pitch - scene.camera.rotation.x) > 0.00001;
     const acting = walking || Math.abs(turn) > 0.000001 || looking;

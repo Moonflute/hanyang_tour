@@ -3,7 +3,14 @@ import { branch, local, middle, halfSpan } from './world/connections.js';
 import { isSpan } from './world/waybook.js';
 import { river, shelter, bridges } from './places.js';
 
+// Unit vectors are in the horizontal plane of the visitor, whose forward
+// direction is (sin yaw, -cos yaw). Leave a little of each source in both ears.
+export function directionAt(player,x,z){
+ const dx=x-player.x,dz=z-player.z;
+ return .88*(dx*Math.cos(player.yaw)+dz*Math.sin(player.yaw))/Math.max(1.4,Math.hypot(dx,dz));
+}
 const files={
+  inn:'./sound/inn.mp3',reed:'./sound/reed.mp3',woodbell:'./sound/woodbell.mp3',
   morning:'./sound/morning.mp3', moon:'./sound/moon.mp3',
   crickets:'./sound/crickets.mp3', market:'./sound/market.mp3', sea:'./sound/sea.mp3',
   harbor:'./sound/harbor.mp3',tram:'./sound/tram.mp3', coin:'./sound/coin.mp3', paper:'./sound/paper.mp3',
@@ -53,6 +60,8 @@ export class Ambience {
     lfo.connect(amount).connect(filter.frequency);
     lfo.start();
     air.start();
+    this.brook=ctx.createStereoPanner?.()??ctx.createGain();
+    this.brook.connect(this.surroundings);
     const water = (h, d, u, p) => {
       const g = ctx.createBufferSource();
       const _ = ctx.createBiquadFilter();
@@ -69,7 +78,7 @@ export class Ambience {
       E.gain.value = h * 0.21;
       f.connect(E).connect(_.frequency);
       m.gain.value = 0;
-      g.connect(_).connect(m).connect(this.surroundings);
+      g.connect(_).connect(m).connect(h===917||h===2360?this.brook:this.surroundings);
       g.start(0, Math.random());
       f.start();
       return m.gain;
@@ -101,7 +110,7 @@ export class Ambience {
     take.currentTime=0;
     take.play().catch(()=>{});
   }
-  async effect(name,strength=1) {
+  async effect(name,strength=1,pan=0) {
     if(!this.enabled||this.muted||!(name in files))return;
     const ctx=this.context,start=ctx.currentTime,place=this.town.stop;
     const clip=await this.buffer(name);
@@ -110,7 +119,11 @@ export class Ambience {
     src.buffer=clip;
     gain.gain.value=strength*(name==='coin'?.78:.98);
     src.playbackRate.value=name==='paper'?1.04+Math.random()*.16:1;
-    src.connect(gain).connect(this.surroundings);
+    if(pan&&ctx.createStereoPanner){
+      const stereo=ctx.createStereoPanner();
+      stereo.pan.value=pan;
+      src.connect(gain).connect(stereo).connect(this.surroundings);
+    }else src.connect(gain).connect(this.surroundings);
     if(name==='tram'||name==='harbor'){
       if(this.fieldStop!==place||this.town.stop!==place)return;
       this.fieldClip?.stop();
@@ -121,7 +134,7 @@ export class Ambience {
   }
   // Load only audible loops. Stop silent sources and release the previous
   // score a few seconds after a time change, even if the camera stays still.
-  layer(name,level,music=false) {
+  layer(name,level,music=false,pan=0) {
     const ctx=this.context;
     let layer=this.layers.get(name);
     if(level<.005)level=0;
@@ -129,8 +142,11 @@ export class Ambience {
       if(!level||this.unavailable.has(name))return;
       const gain=ctx.createGain();
       gain.gain.value=0;
-      gain.connect(music?this.score:this.surroundings);
-      layer={gain,level:0};
+      const bus=music?this.score:this.surroundings;
+      const stereo=ctx.createStereoPanner?.();
+      if(stereo)gain.connect(stereo).connect(bus);
+      else gain.connect(bus);
+      layer={gain,level:0,stereo};
       this.layers.set(name,layer);
       this.buffer(name).then(clip=>{
         if(!clip||this.layers.get(name)!==layer)return;
@@ -142,6 +158,10 @@ export class Ambience {
         src.start();
       });
     }
+    if(layer.stereo&&layer.pan!==pan){
+      layer.stereo.pan.setTargetAtTime(pan,ctx.currentTime,.112);
+      layer.pan=pan;
+    }
     if(layer.level===level)return;
     layer.level=level;
     layer.gain.gain.setTargetAtTime(level,ctx.currentTime,music?.68:.34);
@@ -149,6 +169,7 @@ export class Ambience {
     if(!level)layer.release=setTimeout(()=>{
       layer.src?.stop();
       layer.gain.disconnect();
+      layer.stereo?.disconnect();
       this.layers.delete(name);
       this.samples.delete(name);
     },music?4100:2400);
@@ -193,6 +214,8 @@ export class Ambience {
     this.changed = time;
     const {water,coast,stall,stop}=this.town;
     const {x,z}=this.player;
+    const room=this.state.room;
+    const pan=(a,b)=>directionAt(this.player,a,b);
     const arrive=water?Math.max(0,1-Math.max(0,water[0]-z,z-water[1])/(coast?32:12)):0;
     let near=coast?arrive*.27:arrive;
     for(const [l,t,r,b] of this.town.pools??[]){
@@ -205,7 +228,7 @@ export class Ambience {
       if(stop.id==='hwangju')near=Math.max(near,.86*proximity(-44.51,0,21));
       if(stop.id==='gapsan')near*=.311;
     }
-    if(this.nature>0 && (stop.id==='pyeongchang'||stop.id==='myohyang')){
+    if(!room&&this.nature>0 && (stop.id==='pyeongchang'||stop.id==='myohyang')){
       const dx=37.84-x, dz=(stop.id==='pyeongchang'?-3.626:-6.393)-z;
       const d=Math.hypot(dx,dz,this.state.altitude||0);
       if(d<18&&time>=(this.nextChime??0)){
@@ -213,24 +236,43 @@ export class Ambience {
         this.chime(.19+.69*(1-d/18),.79*(dx*Math.cos(this.player.yaw)+dz*Math.sin(this.player.yaw))/Math.max(d,1));
       }
     }
-    const under=this.state.aloft?0:shelter(this.player,this.town.roofShade);
+    const under=room?.84:this.state.aloft?0:shelter(this.player,this.town.roofShade);
     const {rain,night,dusk}=this.state;
     const rail=this.town.transport;
     const quiet=[476,1251,1600,1919,1935,1944].includes(stop.year);
-    if(this.nature>0&&rail?.tram&&time>(this.nextBell??0)&&Math.hypot(rail.car.position.x-x,rail.z-z)<10){
-      this.effect('tram',quiet?.21:.39);
+    if(!room&&this.nature>0&&rail?.tram&&time>(this.nextBell??0)&&Math.hypot(rail.car.position.x-x,rail.z-z)<10){
+      this.effect('tram',quiet?.21:.39,pan(rail.car.position.x,rail.z));
       this.nextBell=time+22;
     }
-    if(this.nature>0&&stop.year>=1887&&coast&&z<3&&time>this.nextBell){
-      this.effect('harbor',.38);
+    if(!room&&this.nature>0&&stop.year>=1887&&coast&&z<3&&time>this.nextBell){
+      this.effect('harbor',.38,pan(6,-2));
       this.nextBell=time+31;
     }
     const crowd=!quiet&&stall?Math.max(0,1-Math.hypot(x-stall.x,z-stall.z)/13):0;
-    this.layer('morning',!quiet&&this.music>0?.83*(1-night):0,true);
-    this.layer('moon',!quiet&&this.music>0?1.1*night:0,true);
-    this.layer('crickets',this.nature>0?(night+.31*dusk)*(1-rain*.78)*1.45:0);
-    this.layer('sea',this.nature>0?Math.max(coast?arrive*.84:0,this.state.sailing?.81:0):0);
-    this.layer('market',this.nature>0?crowd*(1-night*.88)*(1-.44*rain)*.63:0);
+    const bank=water?(water[0]+water[1])*.5:0;
+    const channel=room?0:pan(x,bank);
+    if(this.brook.pan)this.brook.pan.setTargetAtTime(channel,time,.18);
+    const perch=this.town.seat;
+    const reed=room?+(room==='porch'||room==='shrine'):perch?Math.max(0,1-Math.hypot(x-perch.x,z-perch.z)/10):0;
+    const music=!quiet&&this.music>0;
+    const oldLevel=(1-reed)*(room?.43:1);
+    this.layer('morning',music?.83*(1-night)*oldLevel:0,true);
+    this.layer('moon',music?1.1*night*oldLevel:0,true);
+    this.layer('reed',music?.56*reed:0,true,room?pan(-2,-5):perch?pan(perch.x,perch.z):0);
+    this.layer('inn',room==='inn'&&this.nature>0?.85:0,false,pan(-2.8,-1.8));
+    this.layer('crickets',this.nature>0?(night+.31*dusk)*(1-rain*.78)*(room?.38:1.45):0);
+    this.layer('sea',!room&&this.nature>0?Math.max(coast?arrive*.84:0,this.state.sailing?.81:0):0,false,channel);
+    this.layer('market',!room&&this.nature>0?crowd*(1-night*.88)*(1-.44*rain)*.63:0,false,stall?pan(stall.x,stall.z):0);
+    const fair=this.town.fair;
+    if(!room&&this.nature>0&&fair?.play&&time>(this.nextRound??0)){
+      const {site,active}=fair;
+      const d=Math.hypot(x-site.x,z-site.z);
+      if(d<16&&['masks','drums','ssireum'].includes(active)){
+        this.effect(active==='ssireum'?'mallet':'drum',.58*(1-d/16),pan(site.x,site.z));
+        this.nextRound=time+13;
+      }
+    }
+    if(room)near=0;
     this.stream.setTargetAtTime(0.09 * near * near, time, 0.21);
     this.spray.setTargetAtTime(0.047 * near * near, time, 0.27);
     const shower=this.state.magic?.kind==='shower'?Math.sin(Math.PI*this.state.magic.elapsed/8.6):0;
@@ -256,7 +298,7 @@ export class Ambience {
     }
   }
   sing() {
-    if (this.enabled && !this.muted && this.state.rain < 0.35 && this.state.night < 0.38) {
+    if (!this.state.room && this.enabled && !this.muted && this.state.rain < 0.35 && this.state.night < 0.38) {
       const e = this.context;
       const t = 1560 + Math.random() * 1150;
       for (let n = 0; n < 3; n++) {
@@ -269,7 +311,12 @@ export class Ambience {
         s.gain.setValueAtTime(0.0001, a);
         s.gain.exponentialRampToValueAtTime(0.017, a + 0.035);
         s.gain.exponentialRampToValueAtTime(0.0001, a + 0.172);
-        r.connect(s).connect(this.surroundings);
+        const perch=this.town.trees?.[0];
+        if(perch&&e.createStereoPanner){
+          const stereo=e.createStereoPanner();
+          stereo.pan.value=directionAt(this.player,perch[0],perch[1]);
+          r.connect(s).connect(stereo).connect(this.surroundings);
+        }else r.connect(s).connect(this.surroundings);
         r.start(a);
         r.stop(a + 0.18);
       }
@@ -338,9 +385,9 @@ export class Ambience {
     const span=crossing?{kind:way.kind==='stone'?'stone':'timber'}:this.town.stop.id==='hanyang'?bridges.find(
       (l) => Math.abs(this.player.x - l.x) < l.half && Math.abs(this.player.z - river.z) < l.span
     ):this.town.crossings.some(([l,a,r,b])=>this.player.x>l&&this.player.x<r&&this.player.z>a&&this.player.z<b)?{kind:this.town.bridgeKind}:null;
-    const hall=this.town.roofShade?.find(([x,z,w,h])=>Math.abs(this.player.x-x)<w&&Math.abs(this.player.z-z)<h);
+    const hall=this.state.room?[0,0,5,4,'timber']:this.town.roofShade?.find(([x,z,w,h])=>Math.abs(this.player.x-x)<w&&Math.abs(this.player.z-z)<h);
     const wood=hall?hall[4]==='timber':span?.kind==='timber';
-    const snow=!!this.town.snow && !wood && !hall && !span;
+    const snow=(this.state.season==='winter'||!!this.town.snow&&this.state.season==='local') && !wood && !hall && !span;
     const noise = ctx.createBufferSource();
     noise.buffer = this.noise;
     const filter = ctx.createBiquadFilter();

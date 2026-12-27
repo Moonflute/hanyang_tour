@@ -1467,6 +1467,8 @@ const flowing = [
   [0.399, 1.207, 0.226]
 ];
 function reach(job, i) {
+  if(job==='ssireum')return [[-.25,1.17,.396],[.286,.949,.411]];
+  if(job==='drummer')return [[-.24,1.21,.356],[.243,1.196,.348]];
   if (!job) return hands[i];
   if (job === 'lamp')
     return [
@@ -1666,6 +1668,17 @@ function carriedLamp(b, l, far) {
   }
 }
 function tools(b, job, l, r, variant, far = false) {
+  if(job==='ssireum'){
+    b.joint=0;
+    b.bead(0,.841,0,.283,.054,.226,variant?'c14931':'2b7a90',9);
+    return;
+  }
+  if(job==='drummer'){
+    b.joint=2;
+    b.stick(l,[l[0]+.15,l[1]+.15,l[2]+.17],.018,log);
+    b.bead(l[0]+.15,l[1]+.15,l[2]+.17,.034,.042,.044,log,6);
+    return;
+  }
   if(job==='march')return flag(b,l,far);
   if (job === 'lamp') return carriedLamp(b, l, far);
   const [x, y, z] = l;

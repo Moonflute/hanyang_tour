@@ -1,4 +1,5 @@
-import {sights} from './fair.js';
+import {itinerary} from '../world/traveller.js';
+import {sights,moon} from './fair.js';
 import {houses,roomsFor,interior} from './houses.js';
 import {boughs} from './almanac.js';
 const $=q=>document.querySelector(q);
@@ -88,12 +89,26 @@ export function visits({scene,town,ui,player,state,ambience,refresh,wind,reduce}
   book.querySelector('p').textContent=town.stop.name+'에서 잠시 쉬어 가세요.';
   group('문 안으로',rooms.map(k=>[k,...houses[k].slice(0,2)]),enter);
   if(town.fair)group('저잣거리',town.fair.keys.map(k=>[k,...sights[k].slice(0,2)]),key=>{
-   if(state.night>=.53)$('button[data-hour="day"]').click();
-   if(state.rain>=.7)$('button[data-sky="clear"]').click();
+   if(document.body.dataset.hour==='night'||state.night>=.53)$('button[data-hour="day"]').click();
+   if(document.body.dataset.sky==='rain'||state.rain>=.7)$('button[data-sky="clear"]').click();
    town.fair.pick=key;town.fair.until=state.peopleTime+96;
    ui.teleport({...town.fair.site.point,pitch:key==='rope'?.11:-.068});
    ui.farewell(sights[key][2],sights[key][0]);
    if(['drums','masks'].includes(key))ambience.effect('drum',.86);
+  });
+  if(town.fair?.night.length)group('달밤의 옛이야기 · 창작',town.fair.night.map(k=>[k,...moon[k].slice(0,2)]),key=>{
+   const fair=town.fair;
+   $('button[data-hour="night"]').click();
+   fair.pick=key;fair.until=state.peopleTime+95;
+   const point={...fair.site.point,pitch:key==='cloud'?.125:-.082};
+   if(town.stop.id==='hanyang')point.z=fair.site.z+4.82;
+   ui.teleport(point);
+   ui.farewell(moon[key][2],moon[key][0]);
+   if(key==='hermit'){
+     const target=town.pond||town.trail||town.gallery||town.special||town.host;
+     const trip=itinerary(town,player,town.stop.id,target);
+     if(trip)ui.lead(trip,moon[key][0]);
+   }
   });
   if(!shelf.childElementCount)book.querySelector('p').textContent='이 시대의 풍경은 길을 따라 둘러보세요. 조선의 고을에서는 주막과 공방에도 들를 수 있어요.';
   ui.open(book);

@@ -487,6 +487,34 @@ export function controls(town, player, audio, refresh, record, travel, state) {
   const location = $('#location');
   const ui = {
     settings, open, farewell,
+    lead(trip,guide){
+      const {place,route}=trip;
+      const point=place.arrival;
+      const goal=town.places.find(p=>p.arrival===point)?.name||town.stop.landmark;
+      place.name=goal;
+      let wait=0;
+      const {site}=town.fair;
+      const spirit={x:site.x,z:site.z,heading:Math.atan2(player.x-site.x,player.z-site.z)};
+      place.update=(dt,eye,q)=>{
+        wait+=dt;
+        let p=eye,ahead=2.83;
+        for(let j=q.index;j<q.p.length;j++){
+          const next=q.p[j],dx=next.x-p.x,dz=next.z-p.z;
+          const length=Math.hypot(dx,dz);
+          if(length>ahead){p={x:p.x+dx* ahead/length,z:p.z+dz*ahead/length};break;}
+          ahead-=length;p=next;
+        }
+        const u=wait<1.26?0:1-Math.exp(-dt*(wait<2.7?1.43:6));
+        spirit.x+=(p.x-spirit.x)*u;spirit.z+=(p.z-spirit.z)*u;
+        const a=Math.atan2(p.x-eye.x,p.z-eye.z)-spirit.heading;
+        spirit.heading+=Math.atan2(Math.sin(a),Math.cos(a))*u;
+        return wait<2.7?0:1.49;
+      };
+      place.finish=()=>{state.pathGuide=null;refresh();};
+      state.magic={kind:'fireflies',elapsed:0,x:site.x,z:site.z,yaw:player.yaw};
+      path.go(place,route,()=>farewell('이곳이 바로 '+goal+'이라네. 저 풍경을 마음에 담아 가게.',guide));
+      state.pathGuide=spirit;
+    },
     showMap: (print, detail) => open(map, print, detail),
     teleport,
     meetRunner: story.meetRunner,
