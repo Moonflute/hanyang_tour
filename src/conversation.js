@@ -65,7 +65,9 @@ export function conversations(scene, town, player, state, wind, soft) {
     wind(now);
     // Stop the rest of the town and its clocks while the reader lingers.
     // A slower cadence after the greeting also cuts the cost on phones.
-    next = !active ? Infinity : now + (soft ? 385 : speech < 3.8 ? 52 : 141);
+    const greeting = speech < 3.8;
+    const interval = scene.paper?.fast ? (greeting ? 45 : 95) : soft ? 385 : greeting ? 52 : 141;
+    next = active ? now + interval : Infinity;
   }
   return { frame, release };
 }

@@ -228,6 +228,11 @@
   <h2 id="menuTitle">산책 설정</h2>
   <p id="paperStatus" hidden></p>
   <div class="sliders">
+    <label id="paperOptions" hidden>호환 모드 화질<select id="paperQuality">
+      <option value="auto">자동 조절</option>
+      <option value="detail">화질 우선</option>
+      <option value="smooth">부드러움 우선</option>
+    </select></label>
     <label><span>시점 감도 <output for="sensitivity" id="speedValue">75%</output></span><input id="sensitivity" type="range" min=".25" max="2" step=".05" value=".75"></label>
     <label>먹 번짐<input id="wash" type="range" min="0" max="1.2" step=".1" value="1"></label>
     <label>국악풍 연주<input id="music" type="range" min="0" max="100" value="46"></label>

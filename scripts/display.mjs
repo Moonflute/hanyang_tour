@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { PaperQuality } from '../src/paper-quality.js';
+import { WashQueue } from '../src/paper-queue.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openDisplay } from '../src/display.js';
@@ -177,5 +180,109 @@ test('WebGL reflections work and a driver reset preserves conversation framing a
   assert.equal(world.camera.view.offsetX, 35);
   assert.equal(world.camera.view.offsetY, 15);
   assert.equal(world.town, town);
+  world.clear();
+});
+
+test('automatic detail follows delivered frames without dropping below the original pixel budget', () => {
+  const q = new PaperQuality(true);
+  const floor = q.area(true);
+  let now = 0;
+  const feed = (dt, count) => {
+    for (let i = 0; i < count; i++) q.sample((now += dt));
+  };
+  feed(17, 64);
+  const raised = q.area(true);
+  assert.ok(raised > floor);
+  feed(33, 48);
+  assert.equal(q.area(true), raised);
+  feed(70, 80);
+  assert.equal(q.area(true), 105000);
+  assert.ok(q.area(false) >= 334000);
+  q.set('smooth');
+  feed(16, 80);
+  assert.equal(q.area(true), 105000);
+  q.set('detail');
+  feed(90, 80);
+  assert.ok(q.area(true) > floor);
+  assert.ok(q.area(false) > q.area(true));
+});
+
+test('resizing preserves the last frame and invalidates outstanding worker messages', (t) => {
+  const surface = canvas();
+  const p = new Painting(openDisplay(surface), art).paper;
+  const sent = [];
+  const worker = { postMessage: (job) => sent.push(job), terminate() {} };
+  const queue = new WashQueue(worker, p, null);
+  t.after(() => queue.stop());
+  const reply = (data) => worker.onmessage({ data });
+  reply({ ready: true });
+  const mock = { uniforms: new Float64Array(64), inkTime: new Uint8Array(512) };
+  p.present(p.image);
+  const w = surface.width;
+  queue.submit(p, mock);
+  queue.submit(p, mock);
+  mock.uniforms[1] = 4;
+  queue.submit(p, mock);
+  assert.equal(sent.length, 2);
+  assert.equal(queue.pending.params[1], 4);
+  p.fast = { queue, resize() {} };
+  p.resize(540, 330, 0.7);
+  assert.equal(surface.width, w);
+  reply(sent[1]);
+  assert.equal(sent.length, 2);
+  assert.equal(surface.width, w);
+  assert.equal(queue.pending, null);
+  assert.equal(queue.busy, false);
+  worker.onerror({ preventDefault() {} });
+  assert.equal(queue.submit(p, mock), false);
+});
+
+test('accelerated lighting, people, ink and reflections match new frames after every change', (t) => {
+  const el = canvas();
+  globalThis.__PAPER_WASM__ = readFileSync(new URL('../native/paper.wasm', import.meta.url)).toString(
+    'base64'
+  );
+  t.after(() => delete globalThis.__PAPER_WASM__);
+  const world = new Painting(openDisplay(el), art);
+  const p = world.paper;
+  assert.ok(p.fast);
+  const fast = p.fast;
+  let clock = 1;
+  for (const id of ['hanyang', 'bongsan']) {
+    world.clear();
+    const town = createStop(world, byId.get(id));
+    world.prepare(town);
+    const player = town.trail?.arrival ?? town.start;
+    world.camera.position.set(player.x, town.elevation(player) + 1.605, player.z);
+    world.camera.rotation.set(player.pitch, -player.yaw, 0);
+    residents(town, player, day, 0, true);
+    for (const lighting of [
+      day,
+      { dusk: 1, turn: 0.7 },
+      { dusk: 1, turn: 0.34 },
+      { dusk: 1 },
+      { night: 1, rain: 0.56, lamp: true },
+      { night: 1, rain: 0.56, lamp: true },
+      { night: 1, fog: 1 }
+    ]) {
+      const state = { ...day, ...lighting };
+      state.time = state.peopleTime = clock += 0.21;
+      residents(town, player, state, 0.21);
+      town.movingLamp = [player.x + Math.cos(state.time), 1.6, player.z - 2];
+      world.render(state);
+      const reused = el.output;
+      p.base = null;
+      world.render(state);
+      assert.deepEqual(el.output, reused, 'reused pixels in ' + id);
+      p.fast = null;
+      p.base = null;
+      world.render(state);
+      const error = el.output.reduce((sum, v, i) => sum + Math.abs(v - reused[i]), 0) / el.output.length;
+      assert.ok(error < 1, 'reference error ' + error + ' in ' + id);
+      p.fast = fast;
+      p.base = null;
+      world.render(state);
+    }
+  }
   world.clear();
 });

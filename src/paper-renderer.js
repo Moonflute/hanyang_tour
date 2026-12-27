@@ -3,6 +3,8 @@
 // The depth buffer stores 1 / eye distance. Every visible surface, including
 // the distant roof tiles, is sampled with perspective-correct coordinates.
 import * as THREE from 'three';
+import { paperKernel } from './paper-kernel.js';
+import { PaperQuality } from './paper-quality.js';
 
 const NEAR = 0.042;
 const clamp = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -72,27 +74,48 @@ export class PaperRenderer {
     this.projected = new Float32Array(0);
     this.regions = new WeakMap();
     this.clip = new Float64Array(4 * 5);
+    this.fast = paperKernel(this);
+    this.quality = new PaperQuality(!!this.fast);
     this.base = null;
   }
   resize(width, height, quality) {
-    const area = quality < 1 ? 105000 : 334000;
+    this.width = width;
+    this.height = height;
+    this.moving = quality < 1;
+    this.level = this.quality.level;
+    const area = Math.min(this.quality.area(this.moving), (this.fast?.maxPixels ?? 1050000) - 4096);
     const scale = Math.min(1, 2048 / Math.max(width, height), Math.sqrt(area / (width * height)));
     const w = Math.max(1, Math.round(width * scale)),
       h = Math.max(1, Math.round(height * scale));
     if (w === this.w && h === this.h) return;
-    this.w = this.ctx.canvas.width = w;
-    this.h = this.ctx.canvas.height = h;
+    this.fast?.queue?.cancel();
+    this.quality.reset();
+    this.w = w;
+    this.h = h;
+    this.base = null;
+    if (this.fast) {
+      this.fast.resize(this, w, h);
+      return;
+    }
     this.image = this.ctx.createImageData(w, h);
     this.depth = new Float32Array(w * h);
     this.pigment = new Uint32Array(w * h);
     this.backDepth = new Float32Array(w * h);
     this.backPigment = new Uint32Array(w * h);
-    this.base = null;
   }
 
+  present(image) {
+    // A resize clears the canvas. Keep the old picture until the new
+    // pixels are available, even during the switch to async rendering.
+    const canvas = this.ctx.canvas;
+    if (canvas.width !== this.w) canvas.width = this.w;
+    if (canvas.height !== this.h) canvas.height = this.h;
+    this.ctx.putImageData(image, 0, 0);
+    if (this.moving) this.quality.sample(performance.now());
+  }
   render(painting, state) {
+    if (this.level !== this.quality.level) this.resize(this.width, this.height, this.moving ? 0.7 : 1);
     const { camera, frustum, scene, viewProjection } = painting;
-    const { depth, pigment } = this;
     this.field = painting.ink.uniforms.lights.value.image.data;
     this.eye = camera.position;
     const stable =
@@ -100,6 +123,8 @@ export class PaperRenderer {
       this.matrix.equals(viewProjection) &&
       this.hazy === state.fog > 0.8 &&
       this.night === state.night > 0.29;
+    this.fast?.begin(this, painting, stable);
+    const { depth, pigment } = this;
     // Store the street while standing still. A moving puppet, passer-by,
     // boat or shadow never becomes part of the saved street.
     if (stable) {
@@ -138,8 +163,7 @@ export class PaperRenderer {
         this.backPigment.set(pigment);
       }
     }
-    this.finish(painting, state);
-    this.ctx.putImageData(this.image, 0, 0);
+    if (!this.finish(painting, state)) this.present(this.image);
   }
 
   // InkBatch writes adjacent brush strokes in order. Group successive faces
@@ -179,6 +203,7 @@ export class PaperRenderer {
     return groups;
   }
   drawMesh(geometry, actor, shadow, frustum, spirit) {
+    if (this.fast?.mesh(this, geometry, actor, shadow, spirit, frustum)) return;
     const { position, uv, tint, joint } = geometry.attributes;
     this.indices = geometry.index.array;
     this.points = position.array;
@@ -419,6 +444,7 @@ export class PaperRenderer {
     }
   }
   finish(painting, state) {
+    if (this.fast) return this.fast.finish(this, painting, state);
     const { w, h, depth, pigment, image, grain, eye, field } = this;
     const { dusk, night, rain, fog, motion, turn, intro, strength, time } = state;
     const { camera, town, inkTime, settings } = painting;

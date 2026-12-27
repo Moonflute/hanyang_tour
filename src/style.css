@@ -466,6 +466,19 @@ dialog h2 {
   align-items: center;
   gap: 8px;
 }
+#paperOptions[hidden] {
+  display: none;
+}
+#paperQuality {
+  width: 52%;
+  padding: 5px 7px;
+  font: inherit;
+  font-size: 15px;
+  color: inherit;
+  background: #f7f2e5;
+  border: 1px solid #79694f77;
+  border-radius: 4px;
+}
 .sliders input[type='range'] {
   width: 52%;
 }

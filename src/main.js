@@ -181,6 +181,26 @@ async function init() {
   display.onPaper = () => {
     const status = document.querySelector('#paperStatus');
     const reason = forced ? '호환 모드로 걷고 있어요.' : 'WebGL 2를 사용할 수 없어 호환 모드로 걷고 있어요.';
+    if (scene.paper) {
+      const paper = scene.paper;
+      const picker = document.querySelector('#paperQuality');
+      document.querySelector('#paperOptions').hidden = false;
+      try {
+        const mode = storage.getItem('paldo-paper-quality');
+        if (['smooth', 'detail'].includes(mode)) picker.value = mode;
+      } catch {}
+      const applyQuality = () => {
+        paper.quality.set(picker.value);
+        paper.resize(innerWidth, innerHeight, quality);
+      };
+      applyQuality();
+      picker.onchange = () => {
+        try { storage.setItem('paldo-paper-quality', picker.value); } catch {}
+        applyQuality();
+        refresh();
+      };
+      if (paper.fast?.queue) paper.fast.queue.refresh = refresh;
+    }
     status.hidden = false;
     status.textContent = [
       scene.paper && reason,
@@ -205,6 +225,7 @@ async function init() {
     const bob = ui.settings.bob ? Math.sin(steps * 2) * stride * 0.021 : 0;
     scene.camera.position.set(player.x, 1.605 + bob + state.altitude + town.elevation(player), player.z);
     scene.camera.rotation.set(player.pitch, -player.yaw, 0);
+    if (scene.paper) scene.paper.pipeline = quality < 1;
     scene.render(state);
     wind(performance.now(), true);
   }
@@ -215,7 +236,8 @@ async function init() {
     requestAnimationFrame(frame);
     if (!crossing&&ui.speaker) {
       poems.hide();
-      if(quality<1)resolution(1);
+      if (scene.paper) scene.paper.pipeline = false;
+      if (quality < 1) resolution(1);
       conversation.frame(ui.speaker,now,activity.checked);
       return;
     }
@@ -264,7 +286,8 @@ async function init() {
       !stride &&
       quality === 1
     ) {
-      if (activity.checked && now - lastCompany > (scene.paper ? 98 : soft ? 510 : 64)) {
+      const accelerated = !!scene.paper?.fast;
+      if (activity.checked && now - lastCompany > (accelerated ? 48 : scene.paper ? 98 : soft ? 510 : 64)) {
         const update = residents(town, player, state, Math.min(0.37, (now - lastCompany) * 0.001));
         lastCompany = now;
         if (update) {
@@ -274,12 +297,14 @@ async function init() {
           return;
         }
       }
-      if(((!reduce && scene.machineVisible) || (activity.checked && scene.performing)) && now-lastRipple>(scene.paper?86:soft?510:53)){
+      const animate = (!reduce && scene.machineVisible) || (activity.checked && scene.performing);
+      if (animate && now - lastRipple > (accelerated ? 48 : scene.paper ? 86 : soft ? 510 : 53)) {
         draw();
         lastRipple=now;
         return;
       }
-      if ((!soft || scene.paper) && !reduce && (scene.showRiver || state.rain > 0.01) && now - lastRipple > (scene.paper ? 174 : 48)) {
+      const rippling = (!soft || scene.paper) && !reduce && (scene.showRiver || state.rain > 0.01);
+      if (rippling && now - lastRipple > (accelerated ? 82 : scene.paper ? 174 : 48)) {
         scene.render(state, true);
         lastRipple = now;
       }
@@ -300,8 +325,10 @@ async function init() {
     if (distance > 0) border.step();
     ambience.update();
     const walking = distance > 0.0003;
-    const acting = walking || Math.abs(turn) > 0.000001;
+    const looking = !!scene.paper && Math.abs(player.pitch - scene.camera.rotation.x) > 0.00001;
+    const acting = walking || Math.abs(turn) > 0.000001 || looking;
     if (restart) {
+      scene.paper?.fast?.queue?.cancel();
       state.intro = reduce ? 0 : 0.93;
       move = spin = stride = 0;
       restart = false;
@@ -358,6 +385,9 @@ async function init() {
     residents(town, player, state, activity.checked ? dt : 0, !activity.checked || dirty);
     lastCompany = now;
     ui.update(acting || move > 0.186);
+    // Keep up with input while the worker finishes the last picture.
+    // The first still frame always renders synchronously.
+    if (acting && !dirty && scene.paper?.fast?.queue?.pending) return;
     draw();
     dirty = false;
   }
