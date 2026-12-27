@@ -6,6 +6,7 @@ import { saluteDuration } from './world/lion.js';
 import { hasTrail, hammerFalls } from './world/trails.js';
 import { greet } from './encounters.js';
 import { conversations } from './conversation.js';
+import { neighbours } from './leisure/living.js';
 import { residents } from './world/actors.js';
 import { createStop } from './world/visits.js';
 import { byId, provinces } from './world/gazetteer.js';
@@ -97,6 +98,7 @@ async function init() {
   }
   arrived(initial);
   scene.prepare(town);
+  neighbours(scene,town);
   const player = {
     ...(town[destination]?.arrival ?? town.start)
   };
@@ -167,6 +169,7 @@ async function init() {
         for (const k of Object.keys(town)) delete town[k];
         Object.assign(town, next);
         scene.prepare(town);
+  neighbours(scene,town);
         wind = breeze(scene.camera, town, reduce, state, scene.lamps);
         if (location.hash&&!stop.epoch) clearAnchor();
         arrived(stop);
@@ -205,6 +208,7 @@ async function init() {
     if (location.hash) clearAnchor();
     record.visit(town.stop);
     wind = breeze(scene.camera, town, reduce, state, scene.lamps);
+    neighbours(scene,town);
     ui.enter(edge, opposite);
     ambience.update(true);
   });
@@ -293,6 +297,7 @@ async function init() {
       state.time += Math.min(elapsed, 0.35);
       if (town.stop.id==='hwangju' && hammerFalls(before,state.time)) ambience.mill();
     }
+    state.living=activity.checked;
     if (activity.checked) state.peopleTime += Math.min(elapsed, 0.47);
     if (town.salute != null && (!activity.checked || state.peopleTime - town.salute >= saluteDuration)) {
       delete town.salute;

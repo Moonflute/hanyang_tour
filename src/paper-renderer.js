@@ -146,7 +146,7 @@ export class PaperRenderer {
         const u = mesh.userData;
         const shadow = mesh.material === painting.shade;
         const actor = u.actor != null;
-        const live = actor || u.mooring || u.machine || u.boat;
+        const live = actor || u.living || u.mooring || u.machine || u.boat;
         if ((shadow ? 2 : live ? 1 : 0) !== layer) continue;
         mesh.updateMatrixWorld();
         if (mesh.frustumCulled && !frustum.intersectsObject(mesh)) continue;

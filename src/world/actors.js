@@ -31,6 +31,7 @@ import { costume, distantCostume, pivots, cuffs } from './costume.js';
 import { InkBatch, sin, cos, PI, TAU } from '../geometry.js';
 import { setVisit, dailyStep, planOfDay } from './daily.js';
 import { walkWithLamp } from './lamplighter.js';
+import { manners, quicken, shelterStep } from '../leisure/rounds.js';
 import { clearAt } from './workshop.js';
 
 export function portrait(index) {
@@ -204,6 +205,8 @@ function pose(f, gait, time, speed, look, pitch, near, conversation = false) {
     const handling = actor.reached
       ? Math.max(0, Math.min(1, (f.wait - 0.24) * 2, (f.callDuration - f.wait) * 1.3)) * relaxed
       : 0;
+    const nod = f.nod > 0 ? .104 * sin(PI*f.nod/1.3) : 0;
+    const wash = actor.visiting==='well' ? handling * (.5+.5*sin(time*3.82)) : 0;
     const offer = handling * 0.5 * (1 + sin(time * 1.714));
     const bow =
       actor.visits && f.greeting > 0
@@ -219,13 +222,13 @@ function pose(f, gait, time, speed, look, pitch, near, conversation = false) {
             : 0;
     turn(
       0,
-      0.015 + bow + 0.074 * offer + 0.011 * breath + (bends ? 0.074 * (1 - gesture) * work : 0),
+      0.015 + nod + wash*.17 + bow + 0.074 * offer + 0.011 * breath + (bends ? 0.074 * (1 - gesture) * work : 0),
       walk * 0.067 + sin(0.513 * time) * 0.027,
       0.016 * walk
     );
     turn(
       1,
-      pitch + bow * 0.56 + concentration * handling + 0.031 * breath + (bends ? 0.12 * work : 0),
+      pitch + nod*.44 + bow * 0.56 + concentration * handling + 0.031 * breath + (bends ? 0.12 * work : 0),
       look * 0.84 + 0.093 * endedLook(time, look),
       0.036 * sin(0.796 * time)
     );
@@ -245,8 +248,8 @@ function pose(f, gait, time, speed, look, pitch, near, conversation = false) {
             : walk * 0.071;
     // The handles and both forearms move about the same shoulder axis
     // to keep the basket level and the carried objects inside it.
-    const carrying = 0.057 * lift - (actor.parcel ? 0.231 : 0.058) * offer;
-    turn(3, basket ? carrying : raised, fan ? 0.092 * p * work : 0, basket ? 0 : 0.023 * lift);
+    const carrying = -.41*wash + 0.057 * lift - (actor.parcel ? 0.231 : 0.058) * offer;
+    turn(3, basket ? carrying : raised - .32*wash, fan ? 0.092 * p * work : 0, basket ? 0 : 0.023 * lift);
     turn(8, basket ? carrying : 0, 0, i === 20 ? 0.037 * lift : 0);
     const pounding = i === 7 || i === 16 || i === 23;
     const write = i === 14 || i === 9;
@@ -258,15 +261,18 @@ function pose(f, gait, time, speed, look, pitch, near, conversation = false) {
           ? (0.097 + gesture * 0.61) * work
           : write
             ? 0.084 * gesture * work
-            : -0.11 * walk,
+            : -0.11 * walk - .32*wash,
       write ? -0.277 * gesture * work : i === 4 ? 0.088 * lift : 0,
       swaying ? 0 : write ? -0.126 * gesture * work : -0.018 * lift
     );
   }
+  // Almost constant backward travel of the stance leg near mid-stride.
+  const reach = Math.min(.335, 1.27 / ((f.stride || 6.36) * f.mesh.scale.y * .796));
+  const swing = reach * walk * (.79 + .21 * walk * walk);
   for (const d of [-1, 1]) {
     const k = d === -1 ? 4 : 5;
     const knee = Math.max(0, d * sin(gait)) * speed;
-    turn(k, d * 0.29 * walk - 0.189 * knee, 0, -d * 0.019, k);
+    turn(k, d * swing - 0.189 * knee, 0, -d * 0.019, k);
     turn(k + 2, 0.464 * knee, 0, 0, k);
   }
   turn(9, 0.012 * breath + 0.042 * walk, 0.051 * walk, -0.013 * walk);
@@ -413,6 +419,7 @@ export function beginDay(town, painting, eye = town.start) {
         f.yaw = f.mesh.rotation.y = f.actor.heading;
       }
     }
+    quicken(f);
     if (f.actor.night||f.actor.dayOnly) continue;
     f.shadowStart = b.count * 3;
     b.flat(0, 0, 0, 1.47, 0.87, '3f3329', 'shade', 0.46);
@@ -462,7 +469,7 @@ function step(town, f, dt, player, distance) {
     const angle = diff(Math.atan2(dx, dz) - f.yaw);
     f.yaw += clamp(angle, dt * 2.18);
     if (Math.abs(angle) < 0.65 && remaining > 0.025) {
-      const length = Math.min(remaining, dt * f.pace);
+      const length = Math.min(remaining, dt * f.pace * (f.hurry ?? 1));
       const x = actor.x + (dx * length) / remaining,
         z = actor.z + (dz * length) / remaining;
       const blocked = town.figures.some((other) => {
@@ -483,7 +490,7 @@ function step(town, f, dt, player, distance) {
         actor.x = x;
         actor.z = z;
         advance = length;
-        f.gait += length * 6.36;
+        f.gait += length * (f.stride ?? 6.36);
       }
     } else if (remaining <= 0.025) {
       f.target ^= 1;
@@ -527,11 +534,13 @@ export function residents(town, player, state, dt, force = false) {
     const lapse = time - f.lastPose;
     const visible =
       force || distance < 2.4 || -dx * sin(player.yaw) + dz * cos(player.yaw) > -0.19 * distance;
-    const moved = a.patrol
+    if(state.living && dt>0 && distance<28) manners(town,f,time,dt);
+    const cover = state.living && dt>0 ? shelterStep(town,f,state,dt,player) : null;
+    const moved = cover ?? (a.patrol
       ? walkWithLamp(town, f, dt, player, distance)
       : f.end &&
         dt > 0 &&
-        (a.visits ? dailyStep(town, f, state, dt, player) : step(town, f, dt, player, distance));
+        (a.visits ? dailyStep(town, f, state, dt, player) : step(town, f, dt, player, distance)));
     const poseInterval = distance < 5 ? 1 / 31 : distance < 13 ? 0.065 : 0.146;
     const updatePose = force || (visible && lapse >= poseInterval);
     if (!moved && !updatePose) continue;

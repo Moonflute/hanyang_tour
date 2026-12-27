@@ -466,6 +466,11 @@ export class Painting {
         this.performing=Math.abs(s.z-rail.z)<29;
       }
       for (const o of this.scene.children) {
+        if(o.userData.living){
+          o.userData.living(o,s,state);
+          if(o.visible && state.living) this.performing=true;
+          continue;
+        }
         if(o.userData.machine){
           const {x,y,z}=o.userData.machine;
           o.visible=(x-s.x)**2+(z-s.z)**2<34*34;

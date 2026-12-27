@@ -292,7 +292,7 @@ export function dailyStep(town, f, state, dt, player) {
       if (!blocked) {
         a.x = x;
         a.z = z;
-        f.gait += d * 6.41;
+        f.gait += d * (f.stride ?? 6.41);
         stride = d;
         f.stuck = 0;
         f.hindered = max(0, (f.hindered ?? 0) - d * 0.833);
