@@ -165,6 +165,35 @@ static void clip(const Vec *p, const UV *uv, const u32 *idx, const u8 *t) {
 #undef V
 }
 
+// Conservative visibility of static street blocks. The box can only be
+// skipped if even its nearest corner lies behind every covered sample.
+// Alpha cutouts leave holes in depth and therefore do not hide a block.
+EXPORT(hidden)
+int hidden(double x, double y, double z, double X, double Y, double Z) {
+  const double *m = mat[0];
+  double nearest = 1e6, lo = 2, hi = -2, top = 2, bottom = -2;
+  for (int i = 0; i < 8; i++) {
+    double a = i & 1 ? X : x, b = i & 2 ? Y : y, c = i & 4 ? Z : z;
+    double d = a*m[3] + b*m[7] + c*m[11] + m[15];
+    if (d <= NEAR) return 0;
+    nearest = min(nearest, d);
+    double u = (a*m[0] + b*m[4] + c*m[8] + m[12]) / d;
+    double v = -(a*m[1] + b*m[5] + c*m[9] + m[13]) / d;
+    lo = min(lo,u); hi = max(hi,u);
+    top = min(top,v); bottom = max(bottom,v);
+  }
+  int l = max(0, floor((1+lo)*.5*frame.w)), r = min(frame.w,ceil((1+hi)*.5*frame.w));
+  int t = max(0, floor((1+top)*.5*frame.h)), b = min(frame.h,ceil((1+bottom)*.5*frame.h));
+  if ((r-l)*(b-t) > 4200) return 0;
+  double q = 1.00001 / nearest;
+  for (int j = t; j < b; j++) {
+    const float *row = frame.depth + frame.w*j;
+    for (int i = l; i < r; i++)
+      if (row[i] <= q) return 0;
+  }
+  return 1;
+}
+
 EXPORT(draw)
 void draw(const Vec *points, const UV *uv, const u8 *tint, const u8 *joints, const u32 *indices, Vec *p,
           int begin, int end, int low, int high, int mode) {

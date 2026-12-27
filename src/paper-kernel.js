@@ -195,6 +195,8 @@ class Kernel {
         high;
       for (const g of paper.sections(geometry)) {
         if (!frustum.intersectsBox(g.box)) continue;
+        const { min, max } = g.box;
+        if (this.fn.hidden(min.x, min.y, min.z, max.x, max.y, max.z)) continue;
         if (g.i !== end) {
           if (start >= 0) draw(points, uv, tint, joint, indices, projected, start, end, low, high, mode);
           start = g.i;

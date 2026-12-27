@@ -292,7 +292,7 @@ async function init() {
     scene.camera.position.set(player.x, 1.605 + bob + state.altitude + scene.town.elevation(player) - (state.sitHeight||0), player.z);
     scene.camera.rotation.set(player.pitch, -player.yaw, 0);
     if (scene.paper) scene.paper.pipeline = quality < 1;
-    if(!state.indoor)present(scene,town,player,state);
+    if (!state.indoor) present(scene, town, player, state);
     scene.render(state);
     wind(performance.now(), true);
   }

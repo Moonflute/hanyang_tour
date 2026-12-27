@@ -286,3 +286,37 @@ test('accelerated lighting, people, ink and reflections match new frames after e
   }
   world.clear();
 });
+
+test('the depth check skips hidden batches without changing any painted pixel', (t) => {
+  globalThis.__PAPER_WASM__ = readFileSync(new URL('../native/paper.wasm', import.meta.url)).toString('base64');
+  t.after(() => delete globalThis.__PAPER_WASM__);
+  const el=canvas(),world=new Painting(openDisplay(el),art);
+  const p=world.paper,fast=p.fast,fn=fast.fn;
+  const town=createStop(world,byId.get('hanyang'));
+  world.prepare(town);
+  let skipped=0;
+  for(const point of [town.start,town.pond.arrival,town.throne.arrival,town.market.arrival]){
+    for(const turn of [0,1.7,-1.37]){
+      world.camera.position.set(point.x,1.605,point.z);
+      world.camera.rotation.set(point.pitch,-point.yaw+turn,0);
+      p.base=null;
+      fast.fn={...fn,hidden(...args){
+        const hidden=fn.hidden(...args);
+        skipped+=hidden;
+        return hidden;
+      }};
+      world.render(day);
+      const painted=el.output;
+      const depth=p.depth.slice();
+      const pigment=p.pigment.slice();
+      p.base=null;
+      fast.fn={...fn,hidden:()=>0};
+      world.render(day);
+      assert.deepEqual(p.depth,depth);
+      assert.deepEqual(p.pigment,pigment);
+      assert.deepEqual(el.output,painted);
+    }
+  }
+  assert.ok(skipped>50);
+  world.clear();
+});

@@ -117,7 +117,7 @@ export function passages() {
       if (!pending && clock - last > 62 && clock - since > 27) {
         const cue = sky === 'clear' ? hour : sky;
         const next = here && (offsets.get(here) ?? 0) < occasions[here].length ? here : cue;
-        if ((offsets.get(next) ?? 0) < occasions[next].length) schedule(next, 3, 14, 60);
+        if ((offsets.get(next) ?? 0) < (occasions[next]?.length??0)) schedule(next, 3, 14, 60);
         else since = clock;
       }
       if (!pending || clock < pending.time || state.intro > 0.1 || state.magic || state.turn > 0.28) return;

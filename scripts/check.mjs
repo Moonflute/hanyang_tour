@@ -125,7 +125,7 @@ test('turning reveals new ink and leaves it to dry', () => {
   assert.equal(ink.drying, false);
 });
 
-test('all nine sky settings, persistence and four minute cycle', () => {
+test('all sixty season, sky and light combinations, persistence and the 269 second cycle', () => {
   const choices = (key, values) =>
     values.map((v) => ({
       dataset: { [key]: v },
@@ -133,9 +133,10 @@ test('all nine sky settings, persistence and four minute cycle', () => {
         this[k] = v;
       }
     }));
-  const hours = choices('hour', ['day', 'dusk', 'night']),
+  const seasons = choices('season', ['local','spring','summer','autumn','winter']);
+  const hours = choices('hour', ['day', 'dusk', 'night', 'dawn']),
     skies = choices('sky', ['clear', 'rain', 'fog']);
-  const buttons = [...hours, ...skies],
+  const buttons = [...hours, ...skies, ...seasons],
     toggle = {},
     control = {
       setAttribute() {},
@@ -163,16 +164,23 @@ test('all nine sky settings, persistence and four minute cycle', () => {
     const tick = (t) => {
       for (let i = 0; i < 4 * t; i++) sky.update(0.25);
     };
-    for (const h of hours)
+    for (const season of seasons) {
+     season.onclick();
+     for (const h of hours)
       for (const s of skies) {
         h.onclick();
         s.onclick();
         tick(2);
-        for (const k of ['dusk', 'night', 'rain', 'fog']) {
-          assert.equal(state[k], Number(h.dataset.hour === k || s.dataset.sky === k));
-        }
-        assert.equal(buttons.filter((b) => b['aria-pressed']).length, 2);
+        const dawn = h.dataset.hour === 'dawn';
+        assert.equal(state.season,season.dataset.season);
+        assert.equal(state.dawn,+dawn);
+        assert.equal(state.night,+(h.dataset.hour==='night'));
+        assert.equal(state.rain,+(s.dataset.sky==='rain'));
+        assert.equal(state.dusk,dawn ? .31 : +(h.dataset.hour==='dusk'));
+        assert.equal(state.fog,s.dataset.sky==='fog'?1:dawn?.46:0);
+        assert.equal(buttons.filter((b) => b['aria-pressed']).length, 3);
       }
+    }
     const persisted = saved,
       snapshot = { ...state };
     hours[0].onclick();
@@ -187,6 +195,10 @@ test('all nine sky settings, persistence and four minute cycle', () => {
     tick(58);
     assert.equal(document.body.dataset.hour, 'night');
     tick(93);
+    assert.equal(document.body.dataset.hour, 'dawn');
+    tick(12);
+    assert.equal(state.dawn,1);
+    tick(17);
     assert.equal(document.body.dataset.hour, 'day');
     tick(12);
     assert.equal(state.rain, 1);

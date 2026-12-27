@@ -25,7 +25,7 @@ test('each original verse fits two columns and is safe to reopen from the journa
       assert.ok(poemPlace(id));
     }
   }
-  assert.equal(words.size, 131);
+  assert.equal(words.size, 133);
   for (const id of ['constructor', 'bogus', 'rain--2', 'rain-80', 'rain-constructor', '__proto__-4'])
     assert.ok(!poemById(id));
 });
@@ -127,4 +127,14 @@ test('temple poems belong to the inner grounds and use the journal key of their 
       assert.deepEqual(read, [x === 5 ? id : verse + '-0']);
     }
   }
+});
+
+test('a long pause at dawn eventually shows both dawn couplets, then rests',()=>{
+ const town={stop:byId.get('hanyang'),crossings:[],stall:{x:17,z:4}};
+ const cycle=passages(),shown=[];
+ for(let t=0;t<550;t++){
+   const id=cycle.check(.6,town,{x:0,z:0},{},{hour:'dawn',sky:'clear'},true);
+   if(id)shown.push(id);
+ }
+ assert.deepEqual(shown,['hanyang','dawn-0','dawn-1']);
 });

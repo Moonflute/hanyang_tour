@@ -111,7 +111,7 @@ export function weather(state, refresh, reduce) {
       if (change >= 1) return false;
       change = Math.min(1, change + dt / duration);
       const ratio = smooth(change);
-      names.forEach((v, b) => (state[v] = from[b] + (to[b] - from[b]) * ratio));
+      names.forEach((v, b) => (state[v] = change===1?to[b]:from[b] + (to[b] - from[b]) * ratio));
       return true;
     }
   };
