@@ -6,6 +6,7 @@ import { saluteDuration } from './world/lion.js';
 import { hasTrail, hammerFalls } from './world/trails.js';
 import { greet } from './encounters.js';
 import { conversations } from './conversation.js';
+import { passage } from './leisure/crossing.js';
 import { homesteads,boughs } from './leisure/almanac.js';
 import { neighbours } from './leisure/living.js';
 import { residents } from './world/actors.js';
@@ -128,7 +129,7 @@ async function init() {
   const veil = document.querySelector('#crossing');
   function travel(destination, landmark, onArrival) {
     const stop = typeof destination === 'string' ? byId.get(destination) : destination;
-    if (!stop || crossing) return;
+    if (!stop || crossing || veil.classList.contains('wash')) return;
     state.magic = null;
     if (stop === town.stop) {
       if(landmark==='goods')ui.meetRunner();
@@ -141,6 +142,8 @@ async function init() {
     veil.querySelector('b').textContent = stop.name;
     veil.querySelector('small').textContent = stop.landmark;
     veil.dataset.paper = '';
+    veil.classList.remove('reveal');
+    const unfold=passage(veil,stop,!reduce&&!landmark?.pass);
     veil.classList.add('open');
     ui.stop();
     setTimeout(
@@ -155,7 +158,7 @@ async function init() {
           next=stop.epoch ? (await loadEra()).buildTime(draft,stop) : createStop(draft,stop);
         }catch(error){
           scene.release(draft.scene);
-          veil.classList.remove('open');
+          veil.classList.remove('wash','open');
           crossing=false;
           console.error(error);
           showTravelError();
@@ -181,9 +184,9 @@ async function init() {
         ambience.update(true);
         crossing = false;
         onArrival?.();
-        requestAnimationFrame(() => requestAnimationFrame(() => veil.classList.remove('open')));
+        requestAnimationFrame(() => requestAnimationFrame(() => unfold ? unfold() : veil.classList.remove('open')));
       },
-      reduce ? 20 : landmark?.pass ? 115 : 390
+      reduce ? 20 : landmark?.pass ? 115 : unfold ? 1470 : 390
     );
   }
   const ui = controls(town, player, ambience, refresh, record, travel, state);

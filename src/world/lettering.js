@@ -6,7 +6,7 @@ import { stops } from './gazetteer.js';
 
 // Traditional horizontal plaques are read from the right. Wayfinding for
 // the traveller is in Korean, left to right, and is on its own wooden board.
-const traditional=['光化門','興禮門','勤政門','勤政殿','慶會樓','香遠亭','景福宮','思政殿','長安門','華虹門',
+const traditional=['光化門','興禮門','弘禮門','勤政門','勤政殿','慶會樓','香遠亭','景福宮','思政殿','長安門','華虹門',
   '訪花隨柳亭','大同門','練光亭','浮碧樓','百祥樓','廣寒樓','鏡浦臺','竹西樓','洗兵館','藏經板殿',
   '海印寺','月精寺','普賢寺','江華府','咸興本宮','月華亭','拱北樓','芙蓉堂','鎭南樓','淸風樓','迎恩門',
   '泰和殿','七星門','淸安寺','洛山寺','迎春樓','客舍','江陵府','開城府','濟州牧','大靜縣','平壤府','義州府',

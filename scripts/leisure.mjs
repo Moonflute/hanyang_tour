@@ -59,3 +59,16 @@ test('winter, summer, blossom and autumn washes restore the exact local painting
  }
  w.clear();
 });
+
+import {chapters} from '../src/time/years.js';
+import {inscription} from '../src/leisure/crossing.js';
+test('every time crossing has a legible inscription and the court changes through war and rebuilding',()=>{
+ for(const stop of chapters){
+   const info=inscription(stop);
+   for(const t of [info.poem,info.detail])assert.ok(t.length>2&&!t.includes('undefined'),stop.id);
+ }
+ const court=y=>inscription(at(y,'seoul')).detail;
+ assert.match(court(1600),/그을린/);
+ assert.match(court(1867),/중건/);
+ assert.match(court(1935),/동쪽/);
+});

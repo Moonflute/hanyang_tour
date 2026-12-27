@@ -218,6 +218,38 @@ export function railway(s, z, tram = false) {
   }
 }
 // The front of the palace stays at the same coordinates when the year changes.
+function audienceCourt(s,early) {
+ // On the central path the raised strip is reserved for the king.
+ const b=s.frame(0,-29);
+ for(const q of sides){
+   for(let i=0;i<7;i++){
+     const z=i*1.25-3.75,x=q*3.64;
+     b.box(x,.096,z,.57,.192,.42,'a79c8c','stone');
+     b.box(x,.38,z,.36,.55,.206,'ddd2bb','stone');
+     b.box(x,.671,z,.303,.046,.236,'c1bba7','stone');
+     for(let j=0;j<3;j++)b.box(x,.538-j*.081,z+.107,.071,.027,.01,'706958');
+     s.block(x,z,.48,.32);
+   }
+   for(let i=0;i<8;i++){
+     const x=q*10.94,z=i*2.39-8;
+     b.stick([x,0,z],[x,2.83,z],.136,red,.108,7,'timber');
+     b.box(x,2.69,z,.74,.19,.67,jade);
+     b.box(x,2.47,z,.38,.11,.54,'ab7037');
+     b.box(x,2.93,z,1.92,.18,2.4,wood,'boards');
+     b.stick([x,3.46,z-1.23],[x,3.46,z+1.23],.116,soot,.12,6);
+     for(const sign of sides)b.quad([x,3.49,z-1.22],[x,3.49,z+1.22],[x+sign*1.46,2.98,z+1.22],[x+sign*1.46,2.98,z-1.22],'868783','roof');
+     s.block(x,z,.33,.34);
+   }
+ }
+ for(let i=0;i<12;i++)for(let j=-2;j<=2;j++)b.flat(j*.83,.024,i*1.01-6,.81,.996,j===0?'decfbb':i%2?'c5b9a4':'c8bca8','stone');
+ if(early){
+   passageGate(s,0,-22,'弘禮門',false);
+   platform(s,0,-41,17.5,10.7,.96);
+   paintedHall(s,0,-41,14,7.72,.96,3.74,5,{roofRise:1.69,rich:false});
+   paintedHall(s,0,-41,11.92,6.18,5.04,3.02,5,{sign:'勤政殿',roofRise:2.88,rich:false});
+ }
+ s.flush();
+}
 export function capital(s) {
   const { town } = s,
     y = town.stop.year;
@@ -267,6 +299,16 @@ export function capital(s) {
         j % 3 ? 'pine' : 'maple'
       );
     if (y === 1796) field(s, 5, -18, 6, 5);
+    const rem=s.frame(0,-10);
+    for(let j=0;j<155;j++){
+      const x=s.rand()*16-8,z=s.rand()*4-2;
+      if(y===1796){
+        for(let l=-1;l<=1;l++)
+          rem.tri([x-.04,.29,z],[x+.039,.29,z+.018],[x+l*.14,.34+s.rand()*.68,z+s.rand()*.14],l?'7b803d':'a89948');
+      }else{
+        rem.box(x,.31+s.rand()*.035,z,.104+s.rand()*.18,.062,.184,j%3?'443932':'967a62','stone');
+      }
+    }
   } else {
     inkGate(s, -11, rich && y !== 1919);
     for (const d of sides) {
@@ -275,6 +317,7 @@ export function capital(s) {
       roof(b, 12.22, 1.52, 2.89, 0.46, false, true);
       s.block(0, 0, 12, 1.12);
     }
+    if (y<1919) audienceCourt(s,!rich);
     if (rich && y !== 1919) {
       passageGate(s, 0, -23, '興禮門', true);
       platform(s, 0, -42, 19.6, 12, 1.21);
@@ -308,7 +351,7 @@ export function capital(s) {
           (b.lamps ??= []).push([u, 3.16, v, 0.56]);
         }
       }
-    } else {
+    } else if(y===1919) {
       hall(s, 0, -38, 14, 3.47, y === 1919 ? '76604c' : '864b33', 0.61, 2);
       platform(s, 0, -38, 16, 9, 0.62);
       if (y === 1919) timber(s.frame(), 8, -27);
