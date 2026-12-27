@@ -445,6 +445,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
         }
         return;
       }
+      if(!C.repeat&&C.code==='KeyP')$('#album').click();
       if(!C.repeat&&C.code==='KeyV')$('#visits').click();
       if (C.code === 'Space' && C.target.tagName !== 'BUTTON') {
         C.preventDefault();

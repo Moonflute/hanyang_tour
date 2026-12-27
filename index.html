@@ -61,6 +61,7 @@
       <button class="round" id="menu" aria-label="메뉴" title="메뉴 (Esc)" aria-haspopup="dialog"><svg><use href="#bars"/></svg></button>
     </nav>
     <div id="leisure">
+      <button id="album" aria-haspopup="dialog" title="내 화첩 (P)"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zm0 12 5-6 5 6 3-3 5 5M6 4v16"/><circle cx="15.5" cy="8.8" r="1.65"/></svg><span>화첩</span></button>
       <button id="visits" aria-haspopup="dialog" title="골목 마실 (V)"><svg viewBox="0 0 24 24"><path d="M3 11h18L12 4ZM7 11v8m10-8v8M3 19h18M12 2v3M2 9l1 2m19-2-1 2M5 14h14"/></svg><span>마실</span></button>
     </div>
     <div id="indoors" hidden><button id="outside">거리로</button><button id="sit">앉기</button><button id="participate"></button></div>
@@ -150,6 +151,17 @@
     })();
   </script>
 </main>
+<dialog class="outing-page" id="albumDialog" aria-labelledby="albumTitle">
+  <button class="close" aria-label="화첩 접기"><svg><use href="#close"/></svg></button>
+  <h2 id="albumTitle">나의 화첩</h2>
+  <div class="brush-tabs" role="group" aria-label="화첩 펼치기">
+    <button data-page="today">지금 풍경</button>
+    <button data-page="sheets">내 그림</button>
+    <button data-page="steps">유람 일지</button>
+  </div>
+  <div id="albumBody"></div>
+  <p role="status" id="albumNote"></p>
+</dialog>
 <dialog class="outing-page" id="visitsDialog" aria-labelledby="visitsTitle">
   <button class="close" aria-label="접기"><svg><use href="#close"/></svg></button>
   <h2 id="visitsTitle">골목 마실</h2>

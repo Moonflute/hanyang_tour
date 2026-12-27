@@ -148,3 +148,22 @@ test('listener orientation and a continuous walk with the mountain spirit',()=>{
  }
  w.clear();
 });
+
+import {itineraryLog,caption} from '../src/leisure/album.js';
+test('travel diary handles missing and invalid storage, history visits and original poetry',()=>{
+ let value='[null,{"id":"stale","date":1234}]';
+ const storage={getItem(){return value;},setItem(_,v){value=v;}};
+ const log=itineraryLog(storage);
+ assert.equal(log.rows.length,0);
+ const sky={season:'local',hour:'day',sky:'clear'};
+ for(const stop of [...stops,...chapters]){
+  const info=caption({stop,area:()=>stop.name},{},{},sky);
+  assert.ok(info.line.includes('/')&&!info.title.includes('undefined'),stop.id);
+  log.add(stop);log.add(stop);
+ }
+ assert.equal(log.rows.length,Math.min(stops.length+chapters.length,120));
+ assert.deepEqual(log.rows,itineraryLog(storage).rows);
+ const session=itineraryLog();
+ session.add(byId.get('hanyang'));
+ assert.ok(!session.saved&&session.rows.length===1);
+});

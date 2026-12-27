@@ -7,6 +7,7 @@ import { hasTrail, hammerFalls } from './world/trails.js';
 import { greet } from './encounters.js';
 import { conversations } from './conversation.js';
 import { arrange,present } from './leisure/fair.js';
+import { sketchbook, itineraryLog } from './leisure/album.js';
 import { visits } from './leisure/visits.js';
 import { passage } from './leisure/crossing.js';
 import { homesteads,boughs } from './leisure/almanac.js';
@@ -38,6 +39,7 @@ async function init() {
     storage = window.localStorage;
   } catch {}
   const record = journal(storage);
+  const traces=itineraryLog(storage);
   function clearAnchor() {
     // Standalone HTML may run in a browser that disallows file: rewrites.
     try {
@@ -92,6 +94,7 @@ async function init() {
   const scene = new Painting(display, art);
   const town = initial.epoch ? periodScene.buildTime(scene,initial) : firstVillage(scene,initial,await draft,destination);
   function arrived(stop) {
+    traces.add(stop);
     const time=stop.epoch;
     if(!time)record.visit(stop);
     document.body.classList.toggle('history',!!time);
@@ -223,6 +226,7 @@ async function init() {
     state.magic = null;
     if (location.hash) clearAnchor();
     record.visit(town.stop);
+    traces.add(town.stop);
     wind = breeze(scene.camera, town, reduce, state, scene.lamps);
     dress();
     ui.enter(edge, opposite);
@@ -292,6 +296,21 @@ async function init() {
     scene.render(state);
     wind(performance.now(), true);
   }
+  sketchbook({ui,town,player,state,traces,travel,ambience,expose(){
+    // WebGL may discard the composited surface before the next task.
+    // Draw synchronously at rest quality and copy it in the same task.
+    scene.paper?.fast?.queue?.cancel();
+    if(quality!==1)resolution(1);
+    const {intro,motion,turn}=state;
+    state.intro=state.motion=state.turn=0;
+    try{
+      draw();
+      return scene.paper?.ctx.canvas??canvas;
+    }finally{
+      Object.assign(state,{intro,motion,turn});
+      refresh();
+    }
+  }});
   function frame(now) {
     const elapsed = Math.max(0.001, (now - previous) * 0.001);
     const dt = Math.min(0.225, elapsed);
