@@ -3,6 +3,9 @@
 import { random } from '../art.js';
 import { recordYears, tooth } from './calendar.js';
 
+import { fields } from '../history/catalog.js';
+const special = new Set(fields.map((a) => a.year)),
+  dates = new Set([...recordYears.keys(), ...special]);
 const tau = Math.PI * 2,
   patina = '#312018',
   dark = '#251712',
@@ -234,12 +237,21 @@ export function clockwork(el) {
     main.style.transform = 'rotate(' + angle + 'deg)';
     sides.forEach((pin, i) => (pin.style.transform = 'rotate(' + (i * 9 - angle * 3.6) + 'deg)'));
     c.clearRect(-100, -100, 200, 200);
-    for (const stamp of recordYears.keys()) {
+    for (const stamp of dates) {
       const offset = tooth(stamp) - tooth(year);
       if (Math.abs(offset) > 13) continue;
       c.save();
       c.rotate((-offset * tau) / 36);
       c.translate(0, -68);
+      if (special.has(stamp)) {
+        c.fillStyle = '#722219';
+        c.strokeStyle = '#ffdf87';
+        c.lineWidth = 1.45;
+        c.beginPath();
+        c.arc(0, 0, 5.63, 0, tau);
+        c.fill();
+        c.stroke();
+      }
       paint(c, new Path2D('M0 -4L3.6 0L0 5L-3.6 0Z'), '#c32313', '#ffd797', 0.99);
       c.restore();
     }

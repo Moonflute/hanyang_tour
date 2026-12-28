@@ -1,3 +1,4 @@
+import { fields, inYear } from '../history/catalog.js';
 import { at, stopsIn, related, events, epochs, yearText } from './years.js';
 import {
   dateLabel,
@@ -33,8 +34,8 @@ function age(y) {
   return '일제강점기';
 }
 
-export function timeBook({ town, map, register, title, record, fold, travel, audio, display }) {
-  let selected = town.history ? town.stop : at(552, 'han');
+export function timeBook({ town, map, register, title, record, fold, travel, audio, display, initialYear }) {
+  let selected = validYear(+initialYear) ? at(+initialYear) : town.history ? town.stop : at(552, 'han');
   let year = selected.year,
     list = stopsIn(year),
     overlay = null,
@@ -78,28 +79,50 @@ export function timeBook({ town, map, register, title, record, fold, travel, aud
     paint();
     if (page) content();
   }
+  let choice;
   function paint() {
+    const today = inYear(year);
+    // Dongnae and Busanjin are closer than a single touch target. Their
+    // shared seal opens the full sequence in lunar calendar order.
+    const seals = today
+      .filter((a) => a.key !== 'busanjin')
+      .map((a) => ({ ...a, name: a.key === 'dongnae' ? '동래' : a.name }));
+    const loc = list.concat(seals);
+    choice = seals;
     const owner = hanOwner(year);
     const ageName = age(year);
     if ($('.chronicle-name').textContent !== ageName) $('.chronicle-name').textContent = ageName;
     const note = actualRecord();
     notice.classList.toggle('dated', !!note);
+    notice.classList.toggle('has-field', !!today.length && !overlay);
     const news = overlay
       ? dateLabel(overlay) + ' 경계 지우기 ×'
-      : owner && year >= 314 && year < 660
-        ? '한강 하류 · ' + owner
-        : note
-          ? note.name
-          : periodAt(year)[2];
+      : today.length
+        ? today.length > 1
+          ? '임진왜란 · 현장 ' + today.length + '곳 〉'
+          : today[0].title + ' 〉'
+        : owner && year >= 314 && year < 660
+          ? '한강 하류 · ' + owner
+          : note
+            ? note.name
+            : periodAt(year)[2];
     if (notice.textContent !== news) {
       notice.textContent = news;
       notice.setAttribute('aria-label', overlay ? '비교선 지우기' : news + ' · 기록 열기');
     }
-    const chart = print(year, list, incident, overlay);
-    trace = map.chronicle(chart, list, mapLabels, choose, back);
+    const chart = print(year, loc, incident, overlay);
+    trace = map.chronicle(chart, loc, mapLabels, choose, back);
     trace(list.findIndex((p) => p.key === selected.key));
   }
   function choose(i, focus = false) {
+    if (i >= list.length) {
+      const field = choice[i - list.length];
+      show('fields');
+      const b = roll.querySelector('[data-scene="' + field.key + '"]');
+      b?.setAttribute('aria-current', 'true');
+      b?.scrollIntoView({ block: 'nearest' });
+      return;
+    }
     selected = list[i];
     if (incident) {
       map.restoreEvent();
@@ -165,7 +188,34 @@ export function timeBook({ town, map, register, title, record, fold, travel, aud
         : '';
     let header = '',
       body = '';
-    if (page === 'entry') {
+    const today = inYear(year);
+    const see = today.length
+      ? '<button class="see-fields" data-page="fields">이 해의 현장 ' + today.length + '곳 〉</button>'
+      : '';
+    if (page === 'fields' || page === 'allFields') {
+      const all = page === 'allFields';
+      header = all ? '시대별 현장' : dateLabel(year) + ' · 현장';
+      body =
+        '<div class="field-list">' +
+        (all ? fields : today)
+          .map(
+            (a) =>
+              '<button data-scene="' +
+              a.key +
+              '"><small>' +
+              (all ? a.year + '년 · ' : '') +
+              a.when +
+              '</small>' +
+              a.title +
+              ' 〉</button>'
+          )
+          .join('') +
+        '</div>' +
+        (all
+          ? ''
+          : '<div class="destinations"><button data-page="allFields">모든 현장</button><button data-page="records">시대 기록</button></div>') +
+        '<p class="guide">장소를 누르면 그날의 풍경 속으로 들어갑니다. 인원과 이동 거리, 시간은 줄여 그렸습니다.</p>';
+    } else if (page === 'entry') {
       header = '연도 맞추기';
       body = `<form class="year-form">
         <div class="direct-year">
@@ -181,7 +231,7 @@ export function timeBook({ town, map, register, title, record, fold, travel, aud
       body = `<small>${dateLabel(year)} · ${age(year)}</small>
         <p class="scene">${selected.scene}</p>${reference}
         <div class="set-out"><button class="begin">${icon('walk')}${town.stop.id === selected.id ? '계속 걷기' : name + ' 걷기'}</button><button data-page="records">기록</button></div>
-        ${compare}`;
+        ${see}${compare}`;
     } else if (page === 'event') {
       header = incident.name;
       const dates = marksFor(incident.id).filter(validYear);
@@ -191,7 +241,7 @@ export function timeBook({ town, map, register, title, record, fold, travel, aud
         <div class="refs">${citations(incident.refs)}</div><button data-page="records">기록으로 돌아가기</button>`;
     } else if (page === 'records') {
       header = dateLabel(year) + ' · ' + age(year);
-      body = `<p>${e.history}</p>${reference}
+      body = `${see}<p>${e.history}</p>${reference}
         <div class="destinations">${places}</div>
         <div class="timeline"><h4>앞뒤의 기록</h4>${eventList.map((a) => `<button data-event="${a.id}"><small>${a.when}</small>${a.name}</button>`).join('')}</div>
         <button data-page="events">기록 전체 보기 〉</button>
@@ -219,6 +269,7 @@ export function timeBook({ town, map, register, title, record, fold, travel, aud
       body = `<div class="folio-tools">
         ${town.history ? '<button class="resume">팔도 복귀</button>' : ''}
         <button data-page="records">이 시대의 기록</button>
+        <button data-page="allFields">시대별 현장</button>
         <button data-page="entry">연도 맞추기</button>
         <button data-page="eras">시대별 산책</button>
         <button data-page="events">역사 기록</button>
@@ -227,7 +278,7 @@ export function timeBook({ town, map, register, title, record, fold, travel, aud
         <button data-view="local">고을도</button>
         ${town.history ? '' : '<button data-view="national">팔도 지도</button><button data-view="collection">고지도</button><button data-view="walks">유람길</button>'}
         </div><h4>산책할 곳</h4><div class="destinations">${places}</div>
-        <p class="guide">태엽을 천천히 돌리면 한 해씩, 빠르게 돌리면 여러 해가 넘어갑니다. 붉은 눈금은 기록이 있는 해입니다. 지도에서 고을 이름을 눌러 길을 떠나세요.</p>`;
+        <p class="guide">태엽을 천천히 돌리면 한 해씩, 빠르게 돌리면 여러 해가 넘어갑니다. 붉은 눈금은 기록, 금빛 테두리는 현장이 있는 해입니다. 지도에서 고을 이름을 눌러 길을 떠나세요.</p>`;
     }
     roll.innerHTML = `<div class="roll-head"><h3>${header}</h3>${close}</div><div class="reading-time">${body}</div>`;
     if (page === 'entry') $('.year-form').onsubmit = submit;
@@ -283,6 +334,10 @@ export function timeBook({ town, map, register, title, record, fold, travel, aud
         if (town.stop.id !== target.id) travel(target);
       });
     } else if (b.matches('.resume')) fold(() => travel(record.last, 'resume'));
+    else if (d.scene)
+      fold(() => {
+        location.hash = 'scene/' + d.scene;
+      });
     else if (d.page) show(d.page);
     else if (d.view) display(d.view);
     else if (d.map) {
@@ -311,7 +366,7 @@ export function timeBook({ town, map, register, title, record, fold, travel, aud
   $('.chronicle-name').onclick = () => show('records');
   links.onclick = () => (page ? back() : show('menu'));
   $('.finish').onclick = () => fold();
-  notice.onclick = read;
+  notice.onclick = () => (!overlay && inYear(year).length ? show('fields') : read());
   paint();
   return {
     back,

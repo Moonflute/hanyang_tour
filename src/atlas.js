@@ -233,7 +233,7 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
       b.setAttribute('aria-pressed', b.classList.contains(mode));
     register.scrollTop = 0;
     if (mode==='chronos') {
-      const show=()=>{chronicle=printBlock({map,register,town,title,record,travel,fold:hide,audio,display});};
+      const show=()=>{chronicle=printBlock({map,register,town,title,record,travel,fold:hide,audio,display,initialYear:detail});};
       if(printBlock)show();
       else{
         title('시공유람');

@@ -35,7 +35,7 @@ def build():
     titles = '나의화첩골목마실시공유람역사지리기록동해북서남팔도유람길대동여지도고을수선전도해좌팔도유람한양팔도여도여정봇짐그림밤벗호롱불기록산책여행견문록'
     common = '--unicodes=U+0020-007E,U+00B7'
     subset(options.batang, 'batang', text, common)
-    subset(options.dokdo, 'dokdo', titles + names + ''.join(v for p,v in sources.items() if p.parent.name == 'life') + sources[Path('src/leisure/album.js')] + sources[Path('src/verses.js')] + sources[Path('src/time/calendar.js')] + sources[Path('src/time/book.js')] + sources[Path('src/time/years.js')] + sources[Path('src/time/borders.js')] + sources[Path('src/time/register.js')], common)
+    subset(options.dokdo, 'dokdo', titles + names + ''.join(v for p,v in sources.items() if p.parent.name in ('life','history')) + sources[Path('src/leisure/album.js')] + sources[Path('src/verses.js')] + sources[Path('src/time/calendar.js')] + sources[Path('src/time/book.js')] + sources[Path('src/time/years.js')] + sources[Path('src/time/borders.js')] + sources[Path('src/time/register.js')], common)
     subset(options.zheng, 'ink', main, common)
     face = ['--font-number='+str(options.face)] if options.face is not None else []
     subset(options.noto, 'hanja', hanja, *face)

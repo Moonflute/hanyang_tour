@@ -1,3 +1,4 @@
+import {wartime} from '../history/streets.js';
 import { sights } from './sights.js';
 import { sluice } from '../world/district.js';
 import { PI, sin, cos } from '../geometry.js';
@@ -399,6 +400,7 @@ export function buildTime(painting, stop) {
   town.area = (p) => (p.z >= 25 ? '고갯길' : p.z >= 12 ? '마을 어귀' : p.z >= 0 ? '장터' : town.site.title);
   town.places.unshift({ name: stop.name + ' 첫길', ...town.start, arrival: town.start });
   life(s);
+  wartime(s);
   town.places.push(...(town.passes ?? []));
   s.flush();
   beginDay(town, painting, town.start);

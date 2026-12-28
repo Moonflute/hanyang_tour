@@ -215,6 +215,12 @@ function pose(f, gait, time, speed, look, pitch, near, conversation = false) {
     turn(1,-.21,.17*sin(time*3.1),0);
     turn(2,-.089,.032,.09);
     turn(3,.071,-.055,-.085);
+  }else if(actor.job==='march'||actor.job==='cheer'){
+    const cheer = actor.cheer ?? 0;
+    turn(0,.025,walk*.072);
+    turn(1,-.18*cheer,look*.27);
+    turn(2,actor.job==='march'?-.16-.21*cheer:walk*.23-cheer*2.55,.03,.14*cheer);
+    turn(3,-walk*.23-cheer*2.48,0,-.39*cheer);
   }else if(actor.job==='drummer'){
     turn(0,.04+.05*gesture);
     turn(1,-.05+gesture*.08);

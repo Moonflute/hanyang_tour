@@ -1062,3 +1062,29 @@ body:has(#mapDialog.time-sheet[open]) #hud {
     transition: none;
   }
 }
+.times .field-seal span,.times .field-seal:hover span {
+  display:grid;
+  place-items:center;
+  width:36px;
+  height:36px;
+  padding:0;
+  font:bold 12px Batang,serif;
+  border:1px solid #6a1d0d;
+  color:#fff1cf;
+  border-radius:50%;
+  background:radial-gradient(circle at 32% 20%,#b44724,#822812 74%);
+  box-shadow:inset 0 0 0 2px #bc5331,inset 0 0 0 3px #fac57b,0 1px 4px #3b1a0b81;
+}
+.epoch-note.has-field {background:linear-gradient(95deg,#6b2819df,#8d321bf2 15% 85%,#5c271aee)}
+.reading-time .see-fields {color:#91361f; font-weight:bold}
+.field-list { display:grid }
+.field-list button {
+  text-align:left;
+  padding:.52em .35em;
+  border-bottom:1px dashed #93562959;
+  font-weight:bold;
+}
+.field-list small{display:block;color:#704023;font-weight:normal}
+.field-list button[aria-current]{background:#92361819;color:#8b2b18;border-left:3px solid}
+.times .field-list button {display:grid;text-align:left;justify-content:start;gap:2px;line-height:1.32}
+.times .field-list small{font-size:.89em}

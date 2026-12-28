@@ -85,10 +85,12 @@ function railwayDay(trip) {
       house(s, 8.69, [null, '藥', '布', '茶', null][i + 2] ?? null, 3.3, 5.2, { simple: true });
       s.flush();
     }
+  const walkers=[];
   for (let i = 0; i < 17; i++) {
     const d = i % 3 === 1 && Math.abs(i - 8) > 3 ? 1 : -1,
       x = (i - 8) * 1.777;
-    cast.person([1, 5, 3, 7, 6, 0, 2][i % 7], x, d * (3.21 + s.rand() * 1.17), d === 1 ? PI : 0, 'parent');
+    const f=cast.person([1, 5, 3, 7, 6, 0, 2][i % 7], x, d * (3.21 + s.rand() * 1.17), d === 1 ? PI : 0, 'parent');
+    walkers.push([f,x,d,f.actor.z]);
   }
   for (const x of [-11.3, 11.3]) {
     const b = s.frame(x, -3.17);
@@ -103,6 +105,11 @@ function railwayDay(trip) {
   return (t) => {
     const x = -17 + t * 1.86;
     world.transport.car.position.x = x;
+    for(const [f,u,d,z] of walkers){
+      const approach=Math.min(1,Math.max(0,(x-u+7)/6));
+      const q=Math.sin(approach*PI/2);
+      cast.walk(f,u+.32*q,z-d*q*.77,(d===1?PI:0)+d*.43*Math.tanh((u-x)*.21),t*4.84,Math.sin(approach*PI)*.72);
+    }
     for (const { f, x: u } of riders) {
       cast.walk(f, x + u, 0.58, 0);
       f.actor.platform = 0.982;

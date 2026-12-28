@@ -7,6 +7,8 @@ export function purse(year, change, place) {
   const key = 'sigong-pouch-' + year;
   let p = sessions.get(year);
   const coins = year >= 1678;
+  const cost = (year >= 1592 && year <= 1598) || [1627,1636,1637].includes(year) ? 2 : 1;
+  const balance=()=>Math.max(0,3-p.items.length*cost);
   if (!p) {
     p = { items: [], coins };
     try {
@@ -17,14 +19,14 @@ export function purse(year, change, place) {
     sessions.set(year, p);
   }
   if (year < 1910) {
-    if (change === 'get' && at(year, place)?.key === place && p.items.length < 3) p.items.push(place);
+    if (change === 'get' && at(year, place)?.key === place && balance() >= cost) p.items.push(place);
     if (change === 'give' && Number.isInteger(place) && p.items[place]) p.items.splice(place, 1);
     if (change === 'get' || change === 'give')
       try {
         localStorage.setItem(key, JSON.stringify(p.items));
       } catch {}
   }
-  return { items: p.items.slice(), coins, balance: 3 - p.items.length };
+  return { items: p.items.slice(), coins, cost, balance: balance() };
 }
 const crafts = {
   grain: ['곡식 고르기', '손바닥에 한 줌 얹고 흔들면 가벼운 쭉정이가 위로 떠오릅니다.'],
@@ -144,14 +146,15 @@ export function scrolls({
             content += group(
               action(
                 'get',
-                pouch.coins ? goods + ' 한 닢에 사기' : '천으로 ' + goods + ' 받기',
+                pouch.coins ? goods + ' 한 닢에 사기' : (pouch.cost===2?'천 두 묶음으로 ':'천으로 ') + goods + ' 받기',
                 '',
-                !pouch.balance
+                pouch.balance < pouch.cost
               ),
               ...pouch.items.map((k, i) =>
                 action('give.' + i, site(at(year, k)).goods + (pouch.coins ? ' 한 닢에 팔기' : ' 돌려주기'))
               )
             );
+          if(pouch.cost===2)content+=meta('전란으로 물자가 귀해졌어요. 물건 하나에 천 두 묶음을 쓰며, 돌려주면 되찾습니다. 실제 시세와는 차이가 있습니다.');
           content += meta('이 해의 산책에서만 쓰는 체험용 수량입니다. 시대를 바꿔도 따로 간직합니다.');
         }
       }

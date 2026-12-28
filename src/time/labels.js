@@ -15,12 +15,13 @@ export function mapLabels(root, places, regions, choose) {
     root.append(node);
     return node;
   });
-  const pins = places.map(({ name, key }, i) => {
+  const pins = places.map(({ name, key, kind, title }, i) => {
     const el = document.createElement('button');
-    el.dataset.place = key;
-    el.className = 'time-pin';
-    el.innerHTML = '<span>' + name + '</span>';
-    el.setAttribute('aria-label', name + ' 산책 정보 열기');
+    if (kind) el.dataset.field = key;
+    else el.dataset.place = key;
+    el.className = kind ? 'time-pin field-seal' : 'time-pin';
+    el.innerHTML = '<span>' + (kind ? '현장' : name) + '</span>';
+    el.setAttribute('aria-label', kind ? title + ' 현장 열기' : name + ' 산책 정보 열기');
     el.onclick = (e) => choose(i, e);
     root.append(el);
     return el;
@@ -128,7 +129,16 @@ export function mapLabels(root, places, regions, choose) {
     root.style.setProperty('--state-text', landSize + 'px');
     for (const [i, p] of places.entries()) {
       const [u, v] = spots[i];
-      tag(pins[i], u, v, Math.max(23, (p.name.length * width + 21) / 2), 21, true, u < w * 0.5 ? -1 : 1, i);
+      tag(
+        pins[i],
+        u,
+        v,
+        p.kind ? 23 : Math.max(23, (p.name.length * width + 21) / 2),
+        21,
+        true,
+        u < w * 0.5 ? -1 : 1,
+        i
+      );
     }
     for (const [i, p] of regions.entries()) {
       const [u, v] = screen(p.point);

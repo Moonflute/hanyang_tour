@@ -53,6 +53,7 @@
       <h1>시공유람<span class="seal" aria-hidden="true">時空</span></h1>
       <div class="where"><svg><use href="#pin"/></svg><span id="location">버들냇가</span></div>
       <button id="eras" aria-haspopup="dialog" title="시대 선택 (Y)"><span>시대 선택</span><i>⌄</i></button>
+      <button id="currentField" hidden></button>
     </header>
     <nav aria-label="화면 설정">
       <button class="round" id="skyButton" aria-label="시간과 날씨" title="시간과 날씨 (T)" aria-haspopup="dialog"><svg><use href="#sunset"/></svg><span>풍경</span></button>
@@ -64,6 +65,16 @@
       <button id="album" aria-haspopup="dialog" title="내 화첩 (P)"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zm0 12 5-6 5 6 3-3 5 5M6 4v16"/><circle cx="15.5" cy="8.8" r="1.65"/></svg><span>화첩</span></button>
       <button id="visits" aria-haspopup="dialog" title="골목 마실 (V)"><svg viewBox="0 0 24 24"><path d="M3 11h18L12 4ZM7 11v8m10-8v8M3 19h18M12 2v3M2 9l1 2m19-2-1 2M5 14h14"/></svg><span>마실</span></button>
     </div>
+    <section id="fieldClock" hidden aria-label="현장 시간과 관람 위치">
+      <button id="clockFace" aria-expanded="false" aria-controls="playTools" aria-label="현장 시간과 관람 위치 조절"><i></i><span></span>⌄</button>
+      <div id="playTools" hidden>
+        <div><strong id="clockDate"></strong><output id="timeRead"></output></div>
+        <input id="progressTime" type="range" min="0" max="36" value="0" step=".1" aria-label="현장 재생 위치">
+        <div><button id="freeze">멈춤</button><button id="slowTime" aria-pressed="false">느리게</button><button id="rewind">처음</button><button id="fieldMap">지도</button></div>
+        <div id="viewpoints"></div>
+      </div>
+    </section>
+    <div id="fieldVerse" hidden></div>
     <div id="indoors" hidden><button id="outside">거리로</button><button id="sit">앉기</button><button id="participate"></button></div>
     <div id="overhear" hidden><b></b><span></span></div>
     <div id="farewell" hidden aria-live="polite" aria-atomic="true"><b></b><span></span></div>

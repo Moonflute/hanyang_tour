@@ -422,7 +422,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     'ArrowDown'
   ];
   window.addEventListener('keydown', (C) => {
-    if (pages.some(p=>p.open)||reach.open || C.isComposing || C.target.matches?.('input[type="search"],select')) return;
+    if (pages.some(p=>p.open)||reach.open || C.isComposing || C.target.matches?.('input[type="search"],#progressTime,select')) return;
     if (!(C.altKey || C.ctrlKey || C.metaKey)) {
       if ($('#crossing').classList.contains('open')) return;
       if (story.open) {
@@ -440,6 +440,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
       }
       if (state.indoor&&['KeyY','KeyB','KeyM','Space','Escape'].includes(C.code)){
         if(C.code==='Escape')$('#outside').click();
+        if(!C.repeat&&state.tour?.info&&['KeyM','KeyY'].includes(C.code))$('#fieldMap').click();
         if(C.code==='Space' && C.target.tagName!=='BUTTON'){
            C.preventDefault();if(!C.repeat)$('#participate').click();
         }

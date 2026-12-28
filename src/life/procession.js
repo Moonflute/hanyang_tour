@@ -286,11 +286,18 @@ export function procession(painting) {
         '\n《원행을묘정리의궤》 반차도와 화성행행도 병풍을 참고해 가는 길과 인원을 줄여 그렸습니다. 병풍 속 한강주교환어도는 돌아오는 길입니다.'
       );
     },
+    timeline(t,p) {
+      z=Math.max(end,spots[0][1]-1.38*t);
+      this.elapsed=t;
+      follow=false;
+      Object.assign(p,lookout(2.54,z+2.06,0,z-.36,.046));
+      this.place(p);
+    },
     jump(i, p) {
       z = spots[i][1];
       follow = false;
       this.active = true;
-      this.elapsed = 0;
+      this.elapsed = (spots[0][1]-z)/1.38;
       Object.assign(p, goal(i));
       this.place(p);
     },
@@ -302,7 +309,8 @@ export function procession(painting) {
       this.place(p);
     },
     step(dt, p, dx, dz) {
-      this.elapsed += dt;
+      if(!this.active){this.move(p,dx,dz);return;}
+      this.elapsed = Math.min((spots[0][1]-end)/1.38,this.elapsed + dt);
       const previous = z;
       z = Math.max(end, z - dt * 1.38);
       if (dx || dz) follow = false;

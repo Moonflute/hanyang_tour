@@ -5,7 +5,7 @@ import { ensemble } from './ensemble.js';
 import { walk } from '../town.js';
 import { InkBatch, PI } from '../geometry.js';
 
-export function route(painting, key, year, far, near, width = 6.7, water = null, bridge = 0) {
+export function route(painting, key, year, far, near, width = 6.7, water = null, bridge = 0, custom = false) {
   const world = {
     stop: { id: key, year, number: 17 },
     figures: [],
@@ -19,59 +19,61 @@ export function route(painting, key, year, far, near, width = 6.7, water = null,
   const cast = ensemble(painting, world);
   const bounds = world.blocks;
   world.extras = cast.stage.figures;
-  bounds.push(
-    [-90, far - 6, 90, far],
-    [-90, near, 90, near + 6],
-    [-90, far, -width, near],
-    [width, far, 90, near]
-  );
-  const ground = (a, b) => {
-    for (let z = a; z < b; z += 12) {
-      const d = Math.min(12, b - z);
-      for (let i = -5; i < 5; i++)
-        s.b.flat(
-          12 * i + 6,
-          -0.006,
-          z + d * 0.5,
-          12,
-          d,
-          Math.abs(i + 0.5) < 1 ? 'eee1c8' : 'cebfa1',
-          'earth'
-        );
-      for (const x of [-1, 1])
-        for (let i = 0; i < 13; i++) {
-          const u = x * (2.2 + s.rand() * 4),
-            v = z + s.rand() * d;
-          s.b.flat(u, 0.003, v, 0.07 + 0.13 * s.rand(), 0.09, '897558', 'shade', 0.41);
+  if (!custom) {
+    bounds.push(
+      [-90, far - 6, 90, far],
+      [-90, near, 90, near + 6],
+      [-90, far, -width, near],
+      [width, far, 90, near]
+    );
+    const ground = (a, b) => {
+      for (let z = a; z < b; z += 12) {
+        const d = Math.min(12, b - z);
+        for (let i = -5; i < 5; i++)
+          s.b.flat(
+            12 * i + 6,
+            -0.006,
+            z + d * 0.5,
+            12,
+            d,
+            Math.abs(i + 0.5) < 1 ? 'eee1c8' : 'cebfa1',
+            'earth'
+          );
+        for (const x of [-1, 1])
+          for (let i = 0; i < 13; i++) {
+            const u = x * (2.2 + s.rand() * 4),
+              v = z + s.rand() * d;
+            s.b.flat(u, 0.003, v, 0.07 + 0.13 * s.rand(), 0.09, '897558', 'shade', 0.41);
+          }
+      }
+    };
+    if (!water) ground(far - 28, near + 24);
+    else {
+      const [a, b] = water;
+      ground(far - 28, a);
+      ground(b, near + 24);
+      s.b.flat(0, -1.08, (a + b) / 2, 156, b - a + 0.1, 'ff00ff', 'white', 0);
+      for (const z of water) s.b.box(0, -0.69, z, 125, 1.35, 0.17, '938675', 'stone');
+      bounds.push([-90, a, -bridge, b], [bridge, a, 90, b]);
+      for (const z of water)
+        for (const side of [-1, 1]) {
+          for (let i = 0; i < 8; i++)
+            rock(s, side * (6 + i * 3), -1.14, z, 1.1 + s.rand(), 1 + s.rand() * 0.85);
+          plant(s, side * 7.25, z + (z === a ? -2 : 2), 6, 'willow', side * 0.19);
         }
     }
-  };
-  if (!water) ground(far - 28, near + 24);
-  else {
-    const [a, b] = water;
-    ground(far - 28, a);
-    ground(b, near + 24);
-    s.b.flat(0, -1.08, (a + b) / 2, 156, b - a + 0.1, 'ff00ff', 'white', 0);
-    for (const z of water) s.b.box(0, -0.69, z, 125, 1.35, 0.17, '938675', 'stone');
-    bounds.push([-90, a, -bridge, b], [bridge, a, 90, b]);
-    for (const z of water)
-      for (const side of [-1, 1]) {
-        for (let i = 0; i < 8; i++)
-          rock(s, side * (6 + i * 3), -1.14, z, 1.1 + s.rand(), 1 + s.rand() * 0.85);
-        plant(s, side * 7.25, z + (z === a ? -2 : 2), 6, 'willow', side * 0.19);
-      }
-  }
-  s.flush();
-  const city = key === 'streetcar';
-  mountainRange(s, 'hills', key === 'envoy' ? -76 : city ? -41 : far - 14);
-  s.flush();
-  for (let v = near + 7; !city && v > far - 13; v -= 8.9) {
-    if (water && v >= water[0] && v <= water[1]) continue;
-    for (const d of [-1, 1]) {
-      rock(s, d * (19 + s.rand() * 9), -0.48, v, 7.2, 4 + s.rand() * 9);
-      plant(s, d * (10.6 + s.rand() * 4), v, 5 + 4 * s.rand(), 'pine');
-    }
     s.flush();
+    const city = key === 'streetcar';
+    mountainRange(s, 'hills', key === 'envoy' ? -76 : city ? -41 : far - 14);
+    s.flush();
+    for (let v = near + 7; !city && v > far - 13; v -= 8.9) {
+      if (water && v >= water[0] && v <= water[1]) continue;
+      for (const d of [-1, 1]) {
+        rock(s, d * (19 + s.rand() * 9), -0.48, v, 7.2, 4 + s.rand() * 9);
+        plant(s, d * (10.6 + s.rand() * 4), v, 5 + 4 * s.rand(), 'pine');
+      }
+      s.flush();
+    }
   }
   return {
     s,

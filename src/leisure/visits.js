@@ -1,5 +1,6 @@
 import { festival, holidays } from '../life/holidays.js';
-import { historyScene, moments } from '../life/events.js';
+import { fieldByKey, fields, fieldLink } from '../history/catalog.js';
+import { clock, recordPage } from '../history/clock.js';
 import { outing, rides } from '../life/rides.js';
 import { itinerary } from '../world/traveller.js';
 import { sights, moon } from './fair.js';
@@ -11,6 +12,7 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
     shelf = book.querySelector('.listings'),
     actions = $('#indoors');
   let street;
+  const time = clock({ player, state, leave, ui, refresh, ambience });
   function stand() {
     state.seated = false;
     $('#sit').textContent = '앉기';
@@ -33,7 +35,17 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
   function leave() {
     if (!street) return;
     if (state.tour) {
+      time.hide();
+      $('#tripBook article').replaceChildren();
       $('#tripBook .listings').replaceChildren();
+      if (fieldLink(location.hash)?.key === state.tour.info?.key && state.tour.info)
+        try {
+          history.replaceState(
+            null,
+            '',
+            town.history ? '#' + town.stop.id : location.pathname + location.search
+          );
+        } catch {}
       state.tour = null;
       sky.restore();
       $('#sit').onclick = sit;
@@ -93,6 +105,7 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
   $('#outside').onclick = leave;
   function labels() {
     const event = state.tour;
+    time.update(event);
     for (const [id, name] of [
       ['#participate', event.primary],
       ['#sit', event.secondary]
@@ -101,20 +114,38 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
       if (button.textContent !== name) button.textContent = name;
     }
   }
-  function excursion(key) {
-    if (state.sailing || state.aloft || state.indoor) return;
+  let preparing = false;
+  async function excursion(key) {
+    if (state.sailing || state.aloft || state.indoor || preparing) return;
     const draft = Object.assign(Object.create(scene), { scene: new scene.scene.constructor(), lamps: [] });
-    const event = holidays.some(([id]) => id === key)
-      ? festival(draft, key)
-      : moments.some(([id]) => id === key)
-        ? historyScene(draft, key)
-        : outing(draft, key);
+    let event;
+    if (fieldByKey.has(key)) {
+      preparing = true;
+      const origin = town.stop;
+      try {
+        const { fieldScene } = await import('../history/stage.js');
+        if (state.indoor || state.sailing || state.aloft || origin !== town.stop) return;
+        event = fieldScene(draft, key);
+      } catch (err) {
+        scene.release(draft.scene);
+        console.error(err);
+        ui.farewell('연결을 확인한 뒤 마실에서 다시 열어 주세요.', '현장을 불러오지 못했어요');
+        return;
+      } finally {
+        preparing = false;
+      }
+    } else event = holidays.some(([id]) => id === key) ? festival(draft, key) : outing(draft, key);
     street = { scene: scene.scene, lamps: scene.lamps, point: { ...player } };
     state.tour = event;
+    if (event.info)
+      try {
+        history.replaceState(null, '', '#scene/' + key);
+      } catch {}
     state.room = 'road';
     state.indoor = event.title;
     sky.borrow(event.hour, event.season);
     swap(event.world, draft, event.start);
+    if (event.info) time.start(event);
     const guide = $('#tripBook');
     function show() {
       $('#tripTitle').textContent = event.title;
@@ -125,6 +156,7 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
         para.textContent = line;
         article.append(para);
       }
+      if (event.info) recordPage(article, event.info);
       const pages = guide.querySelector('.listings');
       pages.replaceChildren();
       const tray = document.createElement('div');
@@ -145,6 +177,7 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
     for (const [i, key] of ['#participate', '#sit'].entries())
       $(key).onclick = () => {
         event.action(i, player, show, ambience, ui);
+        ambience.update(true);
         refresh();
       };
     event.place(player, state);
@@ -178,7 +211,17 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
     const quick = $('#visitLinks');
     quick.replaceChildren();
     book.querySelector('p').textContent = town.stop.name + '에서 잠시 쉬어 가세요.';
-    group('역사 현장', moments, excursion);
+    const moment = (title, filter) =>
+      group(
+        title,
+        fields.filter(filter).map((e) => [e.key, e.title, e.year + '년 · ' + e.when]),
+        excursion
+      );
+    const current = town.history && fields.some((e) => e.year === town.stop.year) ? town.stop.year : 0;
+    moment('이 해의 현장', (e) => e.year === current);
+    moment('임진왜란', (e) => e.year !== current && e.year >= 1592 && e.year <= 1598);
+    moment('삼국과 고려', (e) => e.year !== current && e.year < 1392);
+    moment('조선과 근대', (e) => e.year !== current && e.year >= 1392 && (e.year < 1592 || e.year > 1598));
     group('길 위에서', rides, excursion);
     group('세시풍속', holidays, excursion);
     const shared = shelf.childElementCount;

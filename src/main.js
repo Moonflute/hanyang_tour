@@ -33,6 +33,7 @@ import { fromAnchor,yearText } from './time/years.js';
 let periodScene;
 const loadEra=async()=>periodScene??=await import('./time/scene.js');
 import { clearAt } from './world/workshop.js';
+import { fieldLink,inYear } from './history/catalog.js';
 import { poetry } from './poetry.js';
 
 async function init() {
@@ -98,6 +99,12 @@ async function init() {
   const town = initial.epoch ? periodScene.buildTime(scene,initial) : firstVillage(scene,initial,await draft,destination);
   function arrived(stop) {
     traces.add(stop);
+    const list=stop.epoch?inYear(stop.year):[];
+    const local=list.find(e=>e.key===({busan:'dongnae',seoul:'flight'})[stop.key])??list[0];
+    const quick=document.querySelector('#currentField');
+    quick.hidden=!local;
+    quick.textContent=local?'현장 · '+local.title:'';
+    quick.onclick=local?()=>leisure.excursion(local.key):null;
     const time=stop.epoch;
     if(!time)record.visit(stop);
     document.body.classList.toggle('history',!!time);
@@ -303,7 +310,7 @@ async function init() {
     scene.camera.position.set(player.x, 1.605 + (state.tour?.lift||0) + bob + state.altitude + scene.town.elevation(player) - (state.sitHeight||0), player.z);
     scene.camera.rotation.set(player.pitch, -player.yaw, 0);
     if (scene.paper) scene.paper.pipeline = quality < 1;
-    if (!state.indoor) present(scene, town, player, state);
+    if (!state.indoor) {town.chronicle?.(player,state);present(scene, town, player, state);}
     const line=state.indoor?null:everyday(scene,town,player,state);
     overhear(line);
     scene.render(state);
@@ -337,6 +344,8 @@ async function init() {
       return;
     }
     if(conversation.release())dirty=true;
+    const held=!!state.tour?.info&&(ui.paused||ui.skyOpen);
+    if(held!==state.holdScene){state.holdScene=held;ambience.update(true);}
     if (ui.paused || crossing) {
       poems.hide();
       return;
@@ -422,7 +431,7 @@ async function init() {
     if (sailing) {
       if (!ui.skyOpen) ui.boat.sail(dt, turn);
     } else if(state.tour){
-      if(!ui.skyOpen)state.tour.step(dt,player,dx,dz,state);
+      if(!ui.skyOpen)state.tour.step(dt*(state.tour.speed??1),player,dx,dz,state);
     } else if (!state.aloft) {
       if(state.seated&&(dx||dz))leisure.stand();
       walk(player, dx, dz, scene.town.blocks);
@@ -445,16 +454,23 @@ async function init() {
       move = spin = stride = 0;
       restart = false;
     }
-    if (acting || dirty || shifting) {
+    const live=state.tour?.active&&!!state.tour.info&&!state.holdScene;
+    if(live){
+      const event=state.tour;
+      event.lag=Math.max(0,(event.lag??0)+(elapsed>.058?1:-1));
+      if(event.dense&&event.lag>=10)event.dense=false;
+    }
+    if (acting || dirty || shifting || live) {
       still = 0;
     } else {
       still += elapsed;
     }
     if (scene.paper) {
-      if (acting && quality === 1) resolution(0.7);
+      if (acting && quality > .7) resolution(.7);
+      else if(live&&quality===1&&state.tour.lag>=6)resolution(.84);
       if (quality < 1 && still > 0.4) resolution(1);
     } else if (soft) {
-      if ((acting || shifting || state.intro > 0.12) && quality === 1) {
+      if ((acting || shifting || live || state.intro > 0.12) && quality === 1) {
         resolution(Math.min(0.67, Math.sqrt(208000 / (innerHeight * innerWidth))));
       } else {
         if (still > 1.65 && quality < 1) {
@@ -462,7 +478,7 @@ async function init() {
         }
       }
     } else {
-      if (acting && quality === 1) {
+      if ((acting||live) && quality === 1) {
         slowFrames = elapsed > 0.035 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
         if (slowFrames >= 6) {
           resolution(0.7);
@@ -499,7 +515,7 @@ async function init() {
     if(!state.tour)ui.update(acting || move > 0.186);
     // Keep up with input while the worker finishes the last picture.
     // The first still frame always renders synchronously.
-    if (acting && !dirty && scene.paper?.fast?.queue?.pending) return;
+    if ((acting||live) && !dirty && scene.paper?.fast?.queue?.pending) return;
     draw();
     dirty = false;
   }
@@ -536,6 +552,12 @@ async function init() {
   if (unavailable) showTravelError();
   const mapLink = () => /^#(time|map|atlas|seoul|haejwa|walk)(?:\/([a-z]+))?$/.exec(location.hash);
   const openBook = () => {
+    const field=fieldLink(location.hash);
+    if(field&&!document.querySelector('dialog[open]')&&!crossing){
+      if(state.indoor)leisure.leave();
+      leisure.excursion(field.key);
+      return;
+    }
     if(hasRoyal()&&!document.querySelector('dialog[open]')&&!crossing){
       if(state.indoor)leisure.leave();
       leisure.excursion('hwaseong');
@@ -561,7 +583,7 @@ async function init() {
     }
   };
   window.addEventListener('hashchange', openBook);
-  if (mapLink()||hasRoyal()) requestAnimationFrame(() => requestAnimationFrame(openBook));
+  if (mapLink()||hasRoyal()||fieldLink(location.hash)) requestAnimationFrame(() => requestAnimationFrame(openBook));
   requestAnimationFrame(frame);
 }
 init().catch((error) => {

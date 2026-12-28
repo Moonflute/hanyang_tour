@@ -56,6 +56,7 @@ export function ensemble(painting, world) {
     nearby.printTemplate = mesh.geometry.attributes.position.array.slice();
   }
   function update(player, state) {
+    nearby.elevation = stage.elevation;
     nearby.figures.length = 0;
     if (nearby.footprints) nearby.footprints.geometry.attributes.position.array.fill(0);
     for (const f of stage.figures) {

@@ -218,6 +218,9 @@ export class PaperRenderer {
       for (const g of this.sections(geometry)) {
         if (frustum.intersectsBox(g.box)) this.drawRange(g.i, g.end, g.low, g.high);
       }
+    } else if(geometry.userData.quadStream) {
+      const end=geometry.drawRange.count;
+      if(end)this.drawRange(0,end,0,end/6*4-1);
     } else this.drawRange(0, this.indices.length, 0, position.count - 1);
   }
   drawRange(begin, end, low, high) {

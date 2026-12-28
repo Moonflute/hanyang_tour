@@ -10,7 +10,7 @@ export function directionAt(player,x,z){
  return .88*(dx*Math.cos(player.yaw)+dz*Math.sin(player.yaw))/Math.max(1.4,Math.hypot(dx,dz));
 }
 const files={
-  royal:'./sound/royal.mp3',
+  royal:'./sound/royal.mp3',cannon:'./sound/cannon.mp3',fort:'./sound/fort.mp3',
   inn:'./sound/inn.mp3',reed:'./sound/reed.mp3',woodbell:'./sound/woodbell.mp3',
   morning:'./sound/morning.mp3', moon:'./sound/moon.mp3',
   crickets:'./sound/crickets.mp3', market:'./sound/market.mp3', sea:'./sound/sea.mp3',
@@ -139,6 +139,7 @@ export class Ambience {
   async effect(name,strength=1,pan=0) {
     if(!this.enabled||this.muted||!(name in files))return;
     const ctx=this.context,start=ctx.currentTime,place=this.town.stop;
+    const event=this.state.tour;
     const clip=await this.buffer(name);
     if(!clip||ctx.currentTime-start>1||this.muted||!this.enabled)return;
     const src=ctx.createBufferSource(), gain=ctx.createGain();
@@ -150,6 +151,13 @@ export class Ambience {
       stereo.pan.value=pan;
       src.connect(gain).connect(stereo).connect(this.surroundings);
     }else src.connect(gain).connect(this.surroundings);
+    if(name==='cannon'){
+      if(this.state.tour!==event||!event?.active||this.state.holdScene)return;
+      src.playbackRate.value=(event.speed<1?.8:1)*(event.info.kind==='siege'?1.17:.98);
+      this.boom?.stop();
+      this.boom=src;
+      src.onended=()=>{if(this.boom===src)this.boom=null;};
+    }
     if(name==='tram'||name==='harbor'){
       if(this.fieldStop!==place||this.town.stop!==place)return;
       this.fieldClip?.stop();
@@ -228,6 +236,10 @@ export class Ambience {
     },850);
   }
   update(force = false) {
+    if(this.battle&&this.battle!==this.state.tour){
+      this.boom?.stop();this.boom=null;
+      this.battle=null;this.shotTime=0;
+    }
     if(this.fieldStop!==this.town.stop){
       this.fieldClip?.stop();
       this.fieldClip=null;
@@ -266,7 +278,36 @@ export class Ambience {
     const under=room?.84:this.state.aloft?0:shelter(this.player,(excursion||this.town).roofShade);
     const {rain,night,dusk}=this.state;
     const rail=(excursion||this.town).transport;
-    const quiet=[476,1251,1600,1919,1935,1944].includes(stop.year);
+    const event=this.state.tour;
+    const running=event?.active&&!this.state.holdScene;
+    const audible=running&&this.nature>0;
+    const distant=!room&&!event&&this.town.atWar;
+    const quiet=event?.war||distant||[476,1251,1592,1593,1597,1600,1919,1935,1944].includes(stop.year);
+    const war=event?.war&&audible,level=event?.intensity??1;
+    this.layer('fort',war?level*.93:distant&&this.nature>0?.24:0,false,pan(0,-17));
+    if(!war||this.battle!==event){this.boom?.stop();this.boom=null;}
+    if(war&&event.info.year>=1592&&event.info.kind!=='migration'){
+      const t=event.elapsed,last=this.battle===event?this.shotTime:0;
+      const sea=event.info.kind==='navy',period=sea?5.8:5.17;
+      // Use the scene clock instead of timers. Rewinding cannot queue a backlog.
+      if(last<t&&t-last<.53&&t<31){
+        for(const side of [-1,1]){
+          const offset=sea?(side<0?0:2.16):side*.64;
+          if(Math.floor((t+offset)/period)>Math.floor((last+offset)/period)){
+            const sx=side*(sea?9:5.61),sz=sea?-13:0;
+            this.effect('cannon',.48*level/(1+Math.hypot(sx-x,sz-z)*.061),pan(sx,sz));
+          }
+        }
+      }
+    }
+    if(audible&&event.info&&event.elapsed>this.shotTime&&event.elapsed-this.shotTime<.53){
+      const key=event.info.key;
+      const craft=key==='atlas'||key==='letters';
+      const clip=craft?'paper':key==='reclaim'?'mallet':event.war&&event.info.year<1592?'drum':null;
+      const n=craft?1/.109:3.4;
+      if(clip&&Math.floor(event.elapsed/n)>Math.floor(this.shotTime/n))this.effect(clip,.32,pan(0,-2));
+    }
+    this.battle=event;this.shotTime=event?.elapsed??0;
     if(!room&&this.nature>0&&rail?.tram&&time>(this.nextBell??0)&&Math.hypot(rail.car.position.x-x,rail.z-z)<10){
       this.effect('tram',quiet?.21:.39,pan(rail.car.position.x,rail.z));
       this.nextBell=time+22;
@@ -281,7 +322,7 @@ export class Ambience {
     if(this.brook.pan)this.brook.pan.setTargetAtTime(channel,time,.18);
     const perch=!excursion&&this.town.seat;
     const reed=room?+(room==='porch'||room==='shrine'):perch?Math.max(0,1-Math.hypot(x-perch.x,z-perch.z)/10):0;
-    const music=!quiet&&this.music>0;
+    const music=!quiet&&this.music>0&&(!event?.info||running);
     const band=this.state.tour?.band;
     const hear=band==null?0:Math.max(0,1-Math.hypot(x,band-z)/39);
     this.layer('royal',music?1.14*hear**1.26:0,true,hear?pan(0,band):0);

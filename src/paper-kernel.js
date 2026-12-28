@@ -209,8 +209,11 @@ class Kernel {
         end = g.end;
       }
       if (start >= 0) draw(points, uv, tint, joint, indices, projected, start, end, low, high, mode);
-    } else
-      draw(points, uv, tint, joint, indices, projected, 0, geometry.index.count, 0, position.count - 1, mode);
+    } else {
+      const end=geometry.userData.quadStream?geometry.drawRange.count:geometry.index.count;
+      const high=geometry.userData.quadStream?end/6*4:position.count;
+      if(end)draw(points, uv, tint, joint, indices, projected, 0, end, 0, high - 1, mode);
+    }
     return true;
   }
   finish(paper, painting, state) {
