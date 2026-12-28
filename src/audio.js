@@ -10,6 +10,7 @@ export function directionAt(player,x,z){
  return .88*(dx*Math.cos(player.yaw)+dz*Math.sin(player.yaw))/Math.max(1.4,Math.hypot(dx,dz));
 }
 const files={
+  royal:'./sound/royal.mp3',
   inn:'./sound/inn.mp3',reed:'./sound/reed.mp3',woodbell:'./sound/woodbell.mp3',
   morning:'./sound/morning.mp3', moon:'./sound/moon.mp3',
   crickets:'./sound/crickets.mp3', market:'./sound/market.mp3', sea:'./sound/sea.mp3',
@@ -256,7 +257,10 @@ export class Ambience {
     const perch=!excursion&&this.town.seat;
     const reed=room?+(room==='porch'||room==='shrine'):perch?Math.max(0,1-Math.hypot(x-perch.x,z-perch.z)/10):0;
     const music=!quiet&&this.music>0;
-    const oldLevel=(1-reed)*(room?.43:1);
+    const band=this.state.tour?.band;
+    const hear=band==null?0:Math.max(0,1-Math.hypot(x,band-z)/39);
+    this.layer('royal',music?1.14*hear**1.26:0,true,hear?pan(0,band):0);
+    const oldLevel=band==null?(1-reed)*(room?.43:1):0;
     this.layer('morning',music?.83*(1-night)*oldLevel:0,true);
     this.layer('moon',music?1.1*night*oldLevel:0,true);
     this.layer('reed',music?.56*reed:0,true,room?pan(-2,-5):perch?pan(perch.x,perch.z):0);

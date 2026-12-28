@@ -40,13 +40,35 @@ export function ensemble(painting, world) {
     f.gait = steps;
     f.walk = effort;
   }
+  const nearby = { ...stage, figures: [] };
+  function shadows(){
+    const b=new InkBatch();
+    for(const f of stage.figures){
+      if(f.actor.platform!=null||f.actor.job==='equestrian')continue;
+      f.shadowStart=b.count*3;
+      b.flat(0,0,0,1.13,.693,'493321','shade',.46);
+      b.flat(0,0,0,.726,.449,'241b15','shade',.64);
+    }
+    if(!b.count)return;
+    const mesh=object(b,0,0,0,true);
+    mesh.frustumCulled=false;
+    nearby.footprints=mesh;
+    nearby.printTemplate=mesh.geometry.attributes.position.array.slice();
+  }
   function update(player, state) {
-    residents(stage, player, state, 0, true);
+    nearby.figures.length = 0;
     for (const f of stage.figures) {
       const { x, z } = f.actor;
       const d = (x - player.x) ** 2 + (z - player.z) ** 2;
       f.mesh.visible = d > 0.122 && d < 35 * 35;
+      if (f.mesh.visible || stage.figures.length <= 8) nearby.figures.push(f);
+      else if (f.detail) {
+        f.detail.dispose();
+        f.detail = null;
+        f.mesh.geometry = f.far;
+      }
     }
+    residents(nearby, player, state, 0, true);
   }
   function dispose() {
     for (const m of pieces) {
@@ -61,5 +83,5 @@ export function ensemble(painting, world) {
     b.flat(0, 0, 0, w, d, '342a22', 'shade', 0.54);
     return object(b, x, z, world.elevation({ x, z }) + 0.029, true);
   }
-  return { person, object, walk, update, dispose, shade, pieces, stage };
+  return { person, object, walk, update, shadows, dispose, shade, pieces, stage };
 }

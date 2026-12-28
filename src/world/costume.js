@@ -1467,6 +1467,9 @@ const flowing = [
   [0.399, 1.207, 0.226]
 ];
 function reach(job, i) {
+  if(job==='horn')return [[-.038,1.409,.274],[.018,1.436,.402]];
+  if(job==='ensign')return [[-.246,1.132,.174],[.23,1.01,.142]];
+  if(job==='equestrian')return [[-.185,1.1,.359],[.185,1.1,.359]];
   if(job==='child'||job==='parent')return [[-.27,1,.14],[.27,1.02,.14]];
   if(job==='whip')return [[-.24,1.11,.401],[.27,1.03,.16]];
   if(job==='ssireum')return [[-.25,1.17,.396],[.286,.949,.411]];
@@ -1670,7 +1673,7 @@ function carriedLamp(b, l, far) {
   }
 }
 function tools(b, job, l, r, variant, far = false) {
-  if(job==='child'||job==='parent'||job==='sort')return;
+  if(['equestrian','horn','ensign','child','parent','sort'].includes(job))return;
   if(job==='whip'||job==='rinse'){
     b.joint=2;
     const end=[l[0]+.13,l[1]-.161,l[2]+.39];
@@ -1872,6 +1875,9 @@ function hairWrap(b, profile, hue, far, ribbon) {
   }
 }
 function dyes(i, variant, job, features, cut) {
+  if(job==='equestrian')return ['ae3026','233b45','dfaf49'];
+  if(job==='drummer'||job==='horn')return ['dc9a35','397478','922f27'];
+  if(job==='ensign')return [variant%2?'346979':'923a2b','e3daca','e1a745'];
   if(job==='whip'||job==='child')return variant===1?['deb34f','ad5037','48756a']:['a53333','4f6d7e','eac477'];
   if (job==='march')return [white,i===6?'3e414c':'e6dfcf',ink];
   if (cut) {

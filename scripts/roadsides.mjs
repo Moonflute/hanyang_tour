@@ -138,3 +138,63 @@ test('round trips stop exactly on shore, never unload into water or carry a seat
     w.clear();
   }
 });
+
+import { historyScene, moments } from '../src/life/events.js';
+test('five viewpoints, drum line, formation, usable bridge and arched gate through to the palace', () => {
+  const w = studio(),
+    t = historyScene(w, 'hwaseong'),
+    p = { ...t.start };
+  for (const i of [4, 3, 2, 1, 0]) {
+    t.jump(i, p);
+    assert.ok(clearAt(t.world, p.x, p.z));
+    assert.equal(t.index, i);
+    assert.ok(t.read().includes('정조'));
+  }
+  t.paint(p,{living:true,time:0});
+  const n = w.scene.children.length;
+  assert.ok(n < 185);
+  assert.ok(t.cast.stage.figures.length >= 62);
+  assert.ok(!clearAt(t.world, 3.57, -38));
+  assert.ok(clearAt(t.world, 0, -38));
+  t.action(0, p);
+  for (let j = 0; j < 670; j++) {
+    t.step(j % 2 ? 0.17 : 0.207, p, 0, 0);
+    if (j % 9 === 0) t.paint(p, { living: true, time: 2 });
+    assert.ok(clearAt(t.world, p.x, p.z, 0.294), String(p.z));
+    if (t.active) assert.ok(Math.abs(p.z - 2.06 - t.progress) < 0.0001 || j % 9 !== 0);
+  }
+  t.paint(p, { living: true, time: 2 });
+  assert.equal(t.primary, '처음부터');
+  assert.equal(t.index, 4);
+  assert.equal(t.band, null);
+  assert.equal(w.scene.children.length, n);
+  t.action(0, p);
+  assert.equal(t.index, 0);
+  t.action(0, p);
+  t.step(0.025, p, 0.027, 0);
+  t.place(p);
+  assert.equal(t.primary, '따라 걷기');
+  w.clear();
+});
+test('opening day and the diplomatic voyage both pause and replay without spawning extra carriages or vessels', () => {
+  for (const [id] of moments.slice(1)) {
+    const w = studio(),
+      t = historyScene(w, id),
+      p = { ...t.start };
+    assert.ok(clearAt(t.world, p.x, p.z));
+    t.paint(p,{time:0});
+    const n = w.scene.children.length;
+    t.action(0, p);
+    t.step(0.3, p, 0, 0);
+    assert.equal(t.elapsed, 0);
+    t.action(0, p);
+    for (let j = 0; j < 205; j++) t.step(0.169, p, 0, -0.25);
+    t.paint(p, { time: 3 });
+    assert.ok(clearAt(t.world, p.x, p.z, 0.289));
+    assert.equal(t.primary, '다시 보기');
+    t.action(0, p, null, { effect() {} });
+    assert.equal(t.elapsed, 0);
+    assert.equal(n, w.scene.children.length);
+    w.clear();
+  }
+});

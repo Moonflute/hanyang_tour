@@ -396,3 +396,14 @@ body:has(dialog[open], #farewell:not([hidden])) #overhear,body.placing #overhear
 @media(max-width:950px){#overhear{top:calc(var(--top) + 106px);font-size:15px}}
 @media(max-height:470px){#overhear{top:calc(var(--top) + 8px); max-width:42vw;font-size:14px;padding:6px 14px}}
 
+
+#visitsDialog button[data-visit='hwaseong'] {
+  grid-column: 1/-1;
+  background:linear-gradient(95deg,#fff8ecdb,#edd8b97d);
+  color:#762e20;
+  border-left:4px solid var(--red);
+}
+#tripBook article p {text-align:left;line-height:1.85;margin:14px 0}
+#tripBook .listings button {text-align:center}
+#tripBook h2 {font-size:clamp(22px,6vw,29px)}
+

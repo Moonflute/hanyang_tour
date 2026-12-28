@@ -530,7 +530,13 @@ async function init() {
   loader.classList.add('ready');
   if (unavailable) showTravelError();
   const mapLink = () => /^#(map|atlas|seoul|haejwa|walk)(?:\/([a-z]+))?$/.exec(location.hash);
+  const hasRoyal=()=>/^#(hwaseong|royal)$/.test(location.hash);
   const openBook = () => {
+    if(hasRoyal()&&!document.querySelector('dialog[open]')&&!crossing){
+      if(state.indoor)leisure.leave();
+      leisure.excursion('hwaseong');
+      clearAnchor();return;
+    }
     if (districtLink() && !document.querySelector('dialog[open]') && !crossing) {
       travel(districtLink().stop, districtLink().place);
       return;
@@ -551,7 +557,7 @@ async function init() {
     }
   };
   window.addEventListener('hashchange', openBook);
-  if (mapLink()) requestAnimationFrame(() => requestAnimationFrame(openBook));
+  if (mapLink()||hasRoyal()) requestAnimationFrame(() => requestAnimationFrame(openBook));
   requestAnimationFrame(frame);
 }
 init().catch((error) => {

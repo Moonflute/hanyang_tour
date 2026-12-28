@@ -295,6 +295,11 @@ function pose(f, gait, time, speed, look, pitch, near, conversation = false) {
   for (const d of [-1, 1]) {
     const k = d === -1 ? 4 : 5;
     const knee = Math.max(0, d * sin(gait)) * speed;
+    if(actor.job==='equestrian'){
+      turn(k,-.76,0,.381*d,k);
+      turn(k+2,.95,0,0,k);
+      continue;
+    }
     turn(k, d * swing - 0.189 * knee, 0, -d * 0.019, k);
     turn(k + 2, 0.464 * knee, 0, 0, k);
   }

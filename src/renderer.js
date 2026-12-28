@@ -440,7 +440,7 @@ export class Painting {
     if (!onlyRipples) {
       const r = this.camera;
       const s = r.position;
-      uniforms.mood.value.set(state.dusk, state.night, state.indoor?0:state.rain, state.fog);
+      uniforms.mood.value.set(state.dusk, state.night, this.town.indoor?0:state.rain, state.fog);
       this.ink.uniforms.handLight.value.set(s.x,s.y-.4,s.z,state.lamp?1:0);
       const lamp=this.town.tableLamp??this.town.movingLamp;
       const glow=this.ink.uniforms.movingLamp.value;
@@ -461,7 +461,7 @@ export class Painting {
       this.machineVisible=false;
       this.performing=false;
       const rail=town.transport;
-      if(rail?.tram){
+      if(rail?.tram&&!rail.controlled){
         const t=state.peopleTime??0;
         const delta=Math.min(.16,Math.max(0,t-(rail.last??t)));rail.last=t;
         if(Math.abs(s.z-rail.z)>1.96){
