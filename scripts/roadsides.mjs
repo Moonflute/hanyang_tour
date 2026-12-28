@@ -75,3 +75,33 @@ test('every village has space for the four daily visits with alternating speech,
     w.clear();
   }
 });
+
+import { countryside } from '../src/life/country.js';
+test('four wind landscapes share the clock, change season and fit a bounded mesh budget', () => {
+  for (const [id, kind] of [
+    ['damyang', 'bamboo'],
+    ['hwangju', 'rice'],
+    ['geumgang', 'falls'],
+    ['hanyang', 'reeds']
+  ]) {
+    const w = studio(),
+      town = createStop(w, byId.get(id));
+    const before = w.scene.children.length;
+    countryside(w, town);
+    const ms = w.scene.children.slice(before);
+    assert.ok(ms.some((m) => m.userData.flora === kind));
+    assert.ok(ms.reduce((s, m) => s + m.geometry.index.count / 3, 0) < 12500);
+    countryside(w, town);
+    assert.equal(w.scene.children.length, before + ms.length);
+    for (const [, name, p] of town.scenic) {
+      assert.ok(clearAt(town, p.x, p.z, 0.31), id + ' ' + name);
+      for (const season of ['spring', 'winter', 'summer', 'autumn', 'local'])
+        for (const m of ms) {
+          m.userData.living(m, p, { time: 3, season, rain: 1 });
+          assert.ok(Number.isFinite(m.rotation.z + m.position.z));
+          assert.ok(m.geometry.attributes.position.array.every(Number.isFinite));
+        }
+    }
+    w.clear();
+  }
+});

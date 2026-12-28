@@ -6,6 +6,7 @@ import { saluteDuration } from './world/lion.js';
 import { hasTrail, hammerFalls } from './world/trails.js';
 import { greet } from './encounters.js';
 import { conversations } from './conversation.js';
+import { countryside } from './life/country.js';
 import { everyday,streetLife,calls } from './life/neighbours.js';
 import { arrange,present } from './leisure/fair.js';
 import { sketchbook, itineraryLog } from './leisure/album.js';
@@ -111,6 +112,7 @@ async function init() {
     boughs(scene,town);
     arrange(town);
     streetLife(town);
+    countryside(scene,town);
   }
   scene.prepare(town);
   dress();

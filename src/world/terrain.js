@@ -153,8 +153,11 @@ export function field(s,x,z,w,d,tea=false) {
         const a=k*.28-w/2;
         for(let m=0;m<7;m++){
           const g=a+(rand()-.5)*.57,y=.55+rand()*.38,r=v+rand()*.71;
-          b.tri([a,.013,r],[g,y,r],[a+.055,.015,r+.055],pick(['bca453','b3a05c','987d40','d0b04d']));
-          b.tri([g,y,r],[g+.104,y-.08,r+.07],[g+.119,y-.18,r],pick(['edd387','c49636','b69544']));
+          const stem=pick(['bca453','b3a05c','987d40','d0b04d']);
+          const grain=pick(['edd387','c49636','b69544']);
+          if (s.town.stop.id==='hwangju') continue;
+          b.tri([a,.013,r],[g,y,r],[a+.055,.015,r+.055],stem);
+          b.tri([g,y,r],[g+.104,y-.08,r+.07],[g+.119,y-.18,r],grain);
         }
       }
     }

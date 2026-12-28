@@ -112,6 +112,7 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
       rooms.map((k) => [k, ...houses[k].slice(0, 2)]),
       enter
     );
+    if(town.scenic?.length)group('바람 따라 걷기',town.scenic.map(([name,detail],i)=>['field-'+i,name,detail]),key=>ui.teleport(town.scenic[Number(key.slice(6))][2]));
     if(town.yards?.length)group('이웃의 하루',town.yards.map(s=>[s.key,...s.words.slice(0,2)]),key=>{
       const yard=town.yards.find(s=>s.key===key);
       for(const s of town.yards)s.selected=0;
