@@ -1,12 +1,12 @@
 import { localVerses, occasions } from '../verses.js';
 import { seasons } from './almanac.js';
 import { byId } from '../world/gazetteer.js';
-import { lookup, yearText } from '../time/years.js';
+import { fromAnchor, yearText } from '../time/years.js';
 
 const $ = (selector) => document.querySelector(selector);
 const home = 'paldo-steps-v1';
 const limit = 24;
-const find = (id) => byId.get(id) ?? lookup.get(id);
+const find = (id) => byId.get(id) ?? (typeof id === 'string' ? fromAnchor('#' + id) : undefined);
 const title = (stop) => (stop.epoch ? yearText(stop.year) : '조선 팔도') + ' · ' + stop.name;
 const couplets = {
   spring: '바람 지나간 자리/꽃 한 송이 남았네',

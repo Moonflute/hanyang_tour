@@ -36,7 +36,7 @@ import { capital, railway, warehouse } from './city.js';
 
 function plain(s) {
   const { town } = s,
-    { key, year: y } = town.stop;
+    { key, year: actual, modelYear: y = actual } = town.stop;
   const water = town.water,
     edge = water ? water[1] : key === 'seoul' ? -61 : -46;
   const b = s.frame();
@@ -118,7 +118,7 @@ function plain(s) {
 
 function quay(s) {
   const { town } = s,
-    { key: k, year: y } = town.stop;
+    { key: k, year: actual, modelYear: y = actual } = town.stop;
   const b = s.frame();
   const pier = k === 'chungju' || k === 'wando' || k === 'byeokrando' || y > 1800;
   for (let i = 0; i < 10; i++) {
@@ -340,7 +340,7 @@ export function nextPass(town, p) {
   return town.paths.find((r) => r.side * p.x > 42);
 }
 export function buildTime(painting, stop) {
-  const { key: k, year: y } = stop;
+  const { key: k, year: actual, modelYear: y = actual } = stop;
   const wet = [
     'han',
     'chungju',
@@ -407,7 +407,7 @@ export function buildTime(painting, stop) {
 
 function inland(s) {
   const { town } = s,
-    { year: y, key: k } = town.stop;
+    { year: actual, modelYear: y = actual, key: k } = town.stop;
   if (k === 'suwon' && y >= 1796) {
     sluice(s, 0);
     town.elevation = ({ x, z }) => {
@@ -616,7 +616,7 @@ function inland(s) {
 }
 function street(s) {
   const { town } = s,
-    { key: k, year: y } = town.stop;
+    { key: k, year: actual, modelYear: y = actual } = town.stop;
   const bridge = k === 'suwon' && y >= 1796;
   if (k !== 'seoul')
     for (const d of sides) {
@@ -665,7 +665,7 @@ function street(s) {
 function life(s) {
   const { town } = s,
     { stop, site } = town,
-    { year: y, key: k } = stop;
+    { year: actual, modelYear: y = actual, key: k } = stop;
   const bridge = k === 'suwon' && y >= 1796,
     z = town.stall.z;
   const cut = y < 0 ? 'hide' : y <= 554 ? 'ancient' : y < 1392 ? 'silk' : y >= 1900 ? 'coat' : null;
@@ -789,7 +789,7 @@ function life(s) {
         platform: 0.002,
         line: '엇박에 한 발, 웃음에 한 발. 장 구경 오셨으면 어깨 한번 들썩여 보시지요.'
       });
-  if (y === 1919 || y === 1944 || y === 476 || y === 1600 || y === 1251 || (y === 554 && k === 'sabi')) {
+  if (actual === 1919 || y === 1944 || (actual >= 475 && actual <= 477) || y === 1600 || y === 1251 || (actual === 554 && k === 'sabi')) {
     const protest = y === 1919,
       queue = y === 1944;
     const line = protest
@@ -815,7 +815,7 @@ function life(s) {
         }
       );
     }
-  } else if (y === 1796 && k === 'suwon') {
+  } else if (actual === 1796 && k === 'suwon') {
     point(
       '지난해의 행차',
       -2.21,

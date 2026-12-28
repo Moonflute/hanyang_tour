@@ -246,7 +246,7 @@ function audienceCourt(s,early) {
 }
 export function capital(s) {
   const { town } = s,
-    y = town.stop.year;
+    y = town.stop.modelYear ?? town.stop.year;
   const ruined = y === 1600 || y === 1796,
     blocked = y >= 1935;
   const rich = y >= 1867;

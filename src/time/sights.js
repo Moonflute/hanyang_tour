@@ -1,6 +1,6 @@
 // Name and perspective of an object, plus the historical detail that makes it worth stopping for.
 // The viewpoint is always on the public side of the wall, landing or workbench.
-export function sights({ key: k, year: y }, add) {
+export function sights({ key: k, year: actual, modelYear: y = actual }, add) {
   if (k === 'han') {
     add(
       '토루 곁 비탈',

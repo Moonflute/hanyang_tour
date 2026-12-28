@@ -361,9 +361,11 @@ const changes = {
   ]
 };
 export function site(stop) {
-  const { key, year: y } = stop;
+  const { key, year: actual, modelYear: y = actual } = stop;
   let [role, line, title, body, goods, job, ref] = entries[key];
-  const alt = changes[key + '/' + y];
+  // Don't have residents describe a particular anniversary in every year.
+  const alt = actual === y || (key === 'han' && y === 554) ||
+    (key === 'seoul' && (y === 1935 || y === 1944)) ? changes[key + '/' + y] : null;
   if (alt) {
     [role, line] = alt;
     if (alt[2]) [title, body] = alt.slice(2, 4);
@@ -389,5 +391,15 @@ export function site(stop) {
     line = '사람과 물건이 바다를 건넙니다. 제 뜻과 다르게 떠나야 하는 이들이 있어요.';
   if (y === 1944) job = null;
   if (key === 'pyongyang' && y < 0) role = '강가의 이웃';
+  if (key === 'han' && actual === 551)
+    line = '백제 쪽에서 다시 짐을 살피오. 상류 길은 저 너머 신라 땅으로 이어진답니다.';
+  if (key === 'han' && actual >= 475 && actual < 551)
+    line = '고구려 쪽 나루지기가 저기 보이지요. 물살이 빠르니 줄을 잡고 오시오.';
+  if (key === 'seoul' && y === 1919 && actual !== 1919) {
+    role = '종로의 인쇄공';
+    line = '전차 종이 울리는군요. 저 건너 인쇄소에 종이를 실어 나르는 중입니다.';
+    title = '경성의 거리';
+    body = '강제병합 뒤 한성은 경성부가 되었다. 궁궐 안의 전각이 헐리고 도심의 모습이 달라져 갔다.';
+  }
   return { role, line, title, body, goods, job, ref };
 }

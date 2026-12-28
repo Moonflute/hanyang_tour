@@ -67,7 +67,7 @@ export function timber(b, x, z, count = 3) {
         'timber'
       );
 }
-export function flagColor({ year: y, key: k }) {
+export function flagColor({ year: actual, modelYear: y = actual, key: k }) {
   if (k === 'han') return y === 476 ? '873932' : y >= 553 ? 'b08739' : '346775';
   if (k === 'chungju' || k === 'gyeongju') return 'ae813a';
   if (k === 'gaeseong' || k === 'sanggyeong') return jade;

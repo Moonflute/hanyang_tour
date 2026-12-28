@@ -119,8 +119,10 @@ export function scrolls({
     } else {
       if (person?.line) content += quotation(person.line);
       content += paragraph(person?.body ? person.name : local.title, person?.body ?? local.body);
-      if (!person || person.kind === 'guide' || person.kind === 'note')
+      if (!person || person.kind === 'guide' || person.kind === 'note') {
+        if (stop.modelYear) content += meta(stop.landmark + '입니다.');
         content += paragraph(epoch.title, epoch.history);
+      }
       if (what === 'try' && task) {
         content += paragraph(task, done);
         audio.effect(['stone', 'wood', 'mask'].includes(job) ? 'mallet' : 'paper', 0.62);

@@ -1,3 +1,4 @@
+import { validYear, dateLabel, periodAt, hanOwner, nearestRecord, recordYears } from './calendar.js';
 import { journeys, locations, chronicle } from './register.js';
 
 const eraNames = [
@@ -226,11 +227,100 @@ export const chapters = epochs.flatMap((epoch) =>
   })
 );
 export const lookup = new Map(chapters.map((c) => [c.id, c]));
-export const at = (y, k) => lookup.get('time/' + y + '/' + (k || dates.get(+y)?.entries[0][0]));
 export const related = (k) => chapters.filter((c) => c.key === k);
-export const yearText = (y) => (y < 0 ? '기원전 ' : '') + Math.abs(y) + '년' + (y <= 250 ? '경' : '');
+export const yearText = (y) => dateLabel(y) + (y <= 250 ? '경' : '');
+
+// Cache only the recently used folios. Dial motion never loads a 3D scene.
+// The chosen civil year travels with the visitor. modelYear indexes props,
+// architecture and walking routes shared with one of the researched scenes.
+const recent = new Map();
+function available(y, key) {
+  switch (key) {
+    case 'gungnae':
+      return y >= 3;
+    case 'goryeong':
+      return y < 562;
+    case 'sanggyeong':
+      return y >= 756 && y < 926;
+    case 'wando':
+      return y >= 828 && y < 851;
+    case 'cheorwon':
+      return y >= 905;
+    case 'andong':
+      return y >= 930;
+    case 'hoeryeong':
+      return y >= 1434;
+    case 'suwon':
+      return y < 1789 || y >= 1794;
+    default:
+      return true;
+  }
+}
+export function stopsIn(y) {
+  if (!validYear(y)) return [];
+  if (recent.has(y)) return recent.get(y);
+  const [, modelYear, era] = periodAt(y);
+  const base = dates.get(modelYear);
+  let list = base.entries
+    .filter(([k]) => available(y, k))
+    .map(([k]) => lookup.get('time/' + modelYear + '/' + k));
+  if (y !== modelYear) {
+    const note = events[recordYears.get(y) - 1];
+    const owner = hanOwner(y);
+    const ref = note ?? events[nearestRecord(y) - 1];
+    const epoch = {
+      ...base,
+      year: y,
+      era,
+      nation: era,
+      date: dateLabel(y),
+      title: note?.name ?? era,
+      history:
+        (owner ? '한강 하류 일대의 주된 세력은 ' + owner + '였다. ' : '') +
+        ref.when +
+        ' 기록 · ' +
+        ref.detail,
+      entries: list.map((p) => [p.key, p.path])
+    };
+    list = list.map((p, i) => {
+      const key = p.key;
+      const name =
+        key === 'han' && y < 250
+          ? '한강가'
+          : key === 'suwon' && y < 1796 && y >= 1794
+            ? '수원'
+            : key === 'busan' && y < 1678 && modelYear === 1796
+              ? '부산포'
+              : key === 'seoul' && y >= 1897 && y < 1910
+                ? '한성'
+                : key === 'goryeong' && y >= 562
+                  ? '고령'
+                  : key === 'sabi' && y >= 660
+                    ? '옛 사비'
+                    : p.name;
+      return {
+        ...p,
+        name,
+        year: y,
+        modelYear,
+        epoch,
+        first: !i,
+        scene: p.path,
+        id: 'time/' + y + '/' + key,
+        landmark: yearText(modelYear) + ' 풍경을 바탕으로 그린 거리'
+      };
+    });
+  }
+  if (recent.size >= 32) recent.delete(recent.keys().next().value);
+  recent.set(y, list);
+  return list;
+}
+export function at(y, k) {
+  const list = stopsIn(Number(y));
+  return k == null ? list[0] : list.find((p) => p.key === k);
+}
 export function fromAnchor(hash) {
-  const [, year, key] = /^#time\/(-?\d+)(?:\/([a-z]+))?$/.exec(hash) ?? [];
+  const [, year, key] = /^#time\/(-?\d{1,4})(?:\/([a-z]+))?$/.exec(hash) ?? [];
   return at(year, key);
 }
 // Only neighbours with a plausible shared overland route have a walkable pass.
@@ -250,9 +340,10 @@ const links = [
 export function roadsFrom(stop) {
   const { year, key } = stop;
   return links
-    .filter(([a, b, years]) => years.includes(year) && (key === a || key === b))
+    .filter(([a, b, years]) => years.includes(stop.modelYear ?? year) && (key === a || key === b))
     .map(([a, b]) => {
       const to = at(year, key === a ? b : a);
       return { to, side: key === a ? 1 : -1 };
-    });
+    })
+    .filter((path) => path.to);
 }

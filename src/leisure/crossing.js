@@ -16,7 +16,7 @@ export function inscription(stop) {
   };
   return {
     poem: epoch.poem?.split('/').join('  ·  ') ?? epoch.title,
-    detail: (key === 'seoul' && court[year]) || epoch.history.split('. ')[0].replace(/\.$/, '') + '.'
+    detail: stop.modelYear ? stop.landmark : (key === 'seoul' && court[year]) || epoch.history.split('. ')[0].replace(/\.$/, '') + '.'
   };
 }
 

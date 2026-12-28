@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test scripts/check.mjs scripts/journeys.mjs scripts/poetry.mjs scripts/company.mjs scripts/roads.mjs scripts/readings.mjs scripts/lanterns.mjs scripts/trails.mjs scripts/daily.mjs scripts/touch.mjs scripts/shops.mjs scripts/display.mjs scripts/epochs.mjs scripts/leisure.mjs scripts/roadsides.mjs",
+    "test": "node --test scripts/check.mjs scripts/journeys.mjs scripts/poetry.mjs scripts/company.mjs scripts/roads.mjs scripts/readings.mjs scripts/lanterns.mjs scripts/trails.mjs scripts/daily.mjs scripts/touch.mjs scripts/shops.mjs scripts/display.mjs scripts/epochs.mjs scripts/leisure.mjs scripts/roadsides.mjs scripts/calendar.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
