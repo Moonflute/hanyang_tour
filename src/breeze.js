@@ -272,9 +272,10 @@ export function breeze(camera, town, reduce, state, lamps) {
         const {x,z}=f.mesh.position;
         if(!f.actor.night && (eye.x-x)**2+(eye.z-z)**2<81)screeners.push(f);
       }
-      const total=lamps.length+(town.movingLamp?1:0);
+      const added=town.tableLamp??town.movingLamp;
+      const total=lamps.length+(added?1:0);
       for(let i=0;i<total;i++){
-        const [z,W,C,q]=lamps[i]??town.movingLamp;
+        const [z,W,C,q]=lamps[i]??added;
         const j = Math.hypot(eye.x - z, eye.z - C);
         if (j > 22) continue;
         const re = project(z, W, C);

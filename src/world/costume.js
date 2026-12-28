@@ -1467,6 +1467,8 @@ const flowing = [
   [0.399, 1.207, 0.226]
 ];
 function reach(job, i) {
+  if(job==='child'||job==='parent')return [[-.27,1,.14],[.27,1.02,.14]];
+  if(job==='whip')return [[-.24,1.11,.401],[.27,1.03,.16]];
   if(job==='ssireum')return [[-.25,1.17,.396],[.286,.949,.411]];
   if(job==='drummer')return [[-.24,1.21,.356],[.243,1.196,.348]];
   if (!job) return hands[i];
@@ -1668,6 +1670,19 @@ function carriedLamp(b, l, far) {
   }
 }
 function tools(b, job, l, r, variant, far = false) {
+  if(job==='child'||job==='parent'||job==='sort')return;
+  if(job==='whip'||job==='rinse'){
+    b.joint=2;
+    const end=[l[0]+.13,l[1]-.161,l[2]+.39];
+    b.stick(l,end,.019,log,job==='whip'?.012:.05,6);
+    if(job==='whip')b.stick(end,[.27,.234,1.18],.008,'ad8664');
+    return;
+  }
+  if(job==='sew'){
+    b.joint=3;b.box(r[0],r[1],r[2],.27,.047,.28,'b15140','weave');
+    b.joint=2;b.stick(l,[l[0]+.08,l[1]+.12,l[2]],.006,ink);
+    return;
+  }
   if(job==='ssireum'){
     b.joint=0;
     b.bead(0,.841,0,.283,.054,.226,variant?'c14931':'2b7a90',9);
@@ -1857,6 +1872,7 @@ function hairWrap(b, profile, hue, far, ribbon) {
   }
 }
 function dyes(i, variant, job, features, cut) {
+  if(job==='whip'||job==='child')return variant===1?['deb34f','ad5037','48756a']:['a53333','4f6d7e','eac477'];
   if (job==='march')return [white,i===6?'3e414c':'e6dfcf',ink];
   if (cut) {
     const [a,b,c,d]={

@@ -6,6 +6,7 @@ import { saluteDuration } from './world/lion.js';
 import { hasTrail, hammerFalls } from './world/trails.js';
 import { greet } from './encounters.js';
 import { conversations } from './conversation.js';
+import { everyday,streetLife,calls } from './life/neighbours.js';
 import { arrange,present } from './leisure/fair.js';
 import { sketchbook, itineraryLog } from './leisure/album.js';
 import { visits } from './leisure/visits.js';
@@ -109,6 +110,7 @@ async function init() {
     homesteads(town,scene);
     boughs(scene,town);
     arrange(town);
+    streetLife(town);
   }
   scene.prepare(town);
   dress();
@@ -287,12 +289,15 @@ async function init() {
     resolution(quality);
     refresh();
   });
+  const overhear=calls(document.querySelector('#overhear'));
   function draw() {
     const bob = ui.settings.bob ? Math.sin(steps * 2) * stride * 0.021 : 0;
     scene.camera.position.set(player.x, 1.605 + bob + state.altitude + scene.town.elevation(player) - (state.sitHeight||0), player.z);
     scene.camera.rotation.set(player.pitch, -player.yaw, 0);
     if (scene.paper) scene.paper.pipeline = quality < 1;
     if (!state.indoor) present(scene, town, player, state);
+    const line=state.indoor?null:everyday(scene,town,player,state);
+    overhear(line);
     scene.render(state);
     wind(performance.now(), true);
   }

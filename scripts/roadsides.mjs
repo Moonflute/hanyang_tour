@@ -10,28 +10,68 @@ import { InkBatch } from '../src/geometry.js';
 import { ornament } from '../src/life/ornaments.js';
 import { survey } from '../src/world/parcel.js';
 
-function studio(){
-  return Object.assign(Object.create(Painting.prototype),{
-    scene:new THREE.Scene(),ink:new THREE.ShaderMaterial({uniforms:{lights:{value:null}}}),
-    shade:new THREE.MeshBasicMaterial(),lamps:[]});
+function studio() {
+  return Object.assign(Object.create(Painting.prototype), {
+    scene: new THREE.Scene(),
+    ink: new THREE.ShaderMaterial({ uniforms: { lights: { value: null } } }),
+    shade: new THREE.MeshBasicMaterial(),
+    lamps: []
+  });
 }
-test('decorative band has separate bounded UVs, and worker transport preserves the ink',()=>{
-  const b=new InkBatch();
-  for(const n of ['lotus','stone','door','bars','end','batten','blossom'])ornament(b,n,0,2,0,1,1);
-  const g=b.geometry();
-  assert.equal(g.index.count,42);
-  const cells=new Set();
-  for(let i=0;i<28;i++){
-    const u=g.attributes.uv.getX(i), v=g.attributes.uv.getY(i);
-    assert.ok(u>2&&u<3&&v>0&&v<1);
-    if(!(i%4))cells.add([u,v].join());
+test('decorative band has separate bounded UVs, and worker transport preserves the ink', () => {
+  const b = new InkBatch();
+  for (const n of ['lotus', 'stone', 'door', 'bars', 'end', 'batten', 'blossom'])
+    ornament(b, n, 0, 2, 0, 1, 1);
+  const g = b.geometry();
+  assert.equal(g.index.count, 42);
+  const cells = new Set();
+  for (let i = 0; i < 28; i++) {
+    const u = g.attributes.uv.getX(i),
+      v = g.attributes.uv.getY(i);
+    assert.ok(u > 2 && u < 3 && v > 0 && v < 1);
+    if (!(i % 4)) cells.add([u, v].join());
   }
-  assert.equal(cells.size,7);
-  const {body}=survey('hanyang');
-  let hits=0;
-  for(const part of body.meshes){
-    const uv=part.attributes.uv.array;
-    for(let i=0;i<uv.length;i+=2)if(uv[i]>2&&uv[i+1]>g.attributes.uv.getY(0)&&uv[i+1]<=g.attributes.uv.getY(6))hits++;
+  assert.equal(cells.size, 7);
+  const { body } = survey('hanyang');
+  let hits = 0;
+  for (const part of body.meshes) {
+    const uv = part.attributes.uv.array;
+    for (let i = 0; i < uv.length; i += 2)
+      if (uv[i] > 2 && uv[i + 1] > g.attributes.uv.getY(0) && uv[i + 1] <= g.attributes.uv.getY(6)) hits++;
   }
-  assert.ok(hits>300);
+  assert.ok(hits > 300);
+});
+
+import { streetLife, everyday } from '../src/life/neighbours.js';
+import { arrange } from '../src/leisure/fair.js';
+import { clearAt } from '../src/world/workshop.js';
+import { stops } from '../src/world/gazetteer.js';
+test('every village has space for the four daily visits with alternating speech, a limited cast and no retained geometry', () => {
+  for (const stop of stops) {
+    const w = studio(),
+      town = createStop(w, stop);
+    arrange(town);
+    streetLife(town);
+    streetLife(town);
+    assert.equal(town.yards.length, 4, stop.id);
+    const n = w.scene.children.length;
+    for (const site of town.yards) {
+      assert.ok(clearAt(town, site.point.x, site.point.z));
+      if (stop.number % 5) continue;
+      const s = { peopleTime: 1, night: 0, rain: 0, living: true };
+      site.selected = 18;
+      const a = everyday(w, town, site.point, s);
+      s.peopleTime = 5;
+      const b = everyday(w, town, site.point, s);
+      assert.notEqual(a[0], b[0]);
+      assert.ok(w.scene.children.length <= n + 7);
+      for (const f of site.cast.stage.figures)
+        assert.ok(f.bones.every((m) => m.elements.every(Number.isFinite)));
+      s.rain = 1;
+      everyday(w, town, site.point, s);
+      site.selected = 0;
+      assert.equal(w.scene.children.length, n);
+    }
+    w.clear();
+  }
 });

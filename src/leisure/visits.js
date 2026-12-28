@@ -112,6 +112,15 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
       rooms.map((k) => [k, ...houses[k].slice(0, 2)]),
       enter
     );
+    if(town.yards?.length)group('이웃의 하루',town.yards.map(s=>[s.key,...s.words.slice(0,2)]),key=>{
+      const yard=town.yards.find(s=>s.key===key);
+      for(const s of town.yards)s.selected=0;
+      yard.start=state.peopleTime;
+      yard.selected=state.peopleTime+29;
+      $('button[data-hour="'+yard.hour+'"]').click();
+      $('button[data-sky="clear"]').click();
+      ui.teleport(yard.point);
+    });
     if (town.fair)
       group(
         document.body.dataset.hour === 'night' || document.body.dataset.sky === 'rain'

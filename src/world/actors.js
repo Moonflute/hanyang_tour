@@ -193,7 +193,20 @@ function pose(f, gait, time, speed, look, pitch, near, conversation = false) {
   const walk = cos(gait) * speed;
   if (dancing) return dance(turn, time, actor.job, actor.variant, look, pitch, conversation);
   const lift = sin(time * 1.12);
-  if(actor.job==='ssireum'){
+  if(actor.job==='whip'||actor.job==='rinse'){
+    const beat=Math.sin(time*(actor.job==='whip'?3.4:4.32));
+    turn(0,.162+.1*beat,.17*lift);
+    turn(1,.17-.09*beat,look*.45);
+    turn(2,-.28+beat*.63,.21);
+    turn(3,.14*walk,-.19,.08);
+  }else if(actor.job==='parent'||actor.job==='child'||actor.job==='sort'||actor.job==='sew'){
+    const fold=actor.job==='sew'||actor.job==='sort';
+    const chat=f.voice?sin(time*6):0;
+    turn(0,fold?.133+.064*gesture:.025+.035*chat,gesture*.094);
+    turn(1,fold?.213+.04*chat:actor.job==='parent'?.28:-.145+chat*.058,look*.32+lift*.19);
+    turn(2,fold?-.18+.216*sin(time*3.397):-.03-.32*Math.max(0,chat),fold?.25:.1);
+    turn(3,fold?-.05+.118*lift:-.11+.118*lift,fold?-.17:-.06);
+  }else if(actor.job==='ssireum'){
     turn(0,.083+.037*sin(time*2.3),0,.044*cos(time*2.3));
     turn(1,-.21,.17*sin(time*3.1),0);
     turn(2,-.089,.032,.09);
@@ -592,7 +605,7 @@ export function residents(town, player, state, dt, force = false) {
     );
     f.shoeLift = shoeLift(f);
     mesh.position.y += f.shoeLift;
-    expression(f, t, 0, dt === 0 && force);
+    expression(f, t, f.voice || 0, dt === 0 && force && !f.voice);
     if (a.patrol) {
       const loc = lampCenter
         .set(-0.345, 0.947, 0.346)

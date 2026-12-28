@@ -383,3 +383,16 @@ dialog#albumDialog {
     margin: 6px auto 0;
   }
 }
+
+#overhear {
+  position:absolute; left:50%; transform:translateX(-50%);
+  top:calc(var(--top) + 61px); width:max-content; max-width:min(450px,89vw);
+  padding:9px 23px; text-align:center; word-break:keep-all; pointer-events:none;
+  color:var(--ink); font:16px/1.48 Batang,serif;
+  background:linear-gradient(90deg,transparent,#fff7e5e8 7% 93%,transparent);
+}
+#overhear b {margin-right:.85em;color:var(--red)}
+body:has(dialog[open], #farewell:not([hidden])) #overhear,body.placing #overhear,body.indoors #overhear {display:none}
+@media(max-width:950px){#overhear{top:calc(var(--top) + 106px);font-size:15px}}
+@media(max-height:470px){#overhear{top:calc(var(--top) + 8px); max-width:42vw;font-size:14px;padding:6px 14px}}
+

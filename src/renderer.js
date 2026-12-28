@@ -442,7 +442,7 @@ export class Painting {
       const s = r.position;
       uniforms.mood.value.set(state.dusk, state.night, state.indoor?0:state.rain, state.fog);
       this.ink.uniforms.handLight.value.set(s.x,s.y-.4,s.z,state.lamp?1:0);
-      const lamp=this.town.movingLamp;
+      const lamp=this.town.tableLamp??this.town.movingLamp;
       const glow=this.ink.uniforms.movingLamp.value;
       if(lamp && Math.abs(s.x-lamp[0])+Math.abs(s.z-lamp[2])<31)glow.set(lamp[0],lamp[1],lamp[2],1);
       else glow.w=0;

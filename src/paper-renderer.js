@@ -471,7 +471,7 @@ export class PaperRenderer {
       sy = unit * sunY,
       sz = -unit * Math.cos(sunAngle);
     const energy = 0.59 * dusk + night + 0.22 * rain;
-    const moving = painting.ink.uniforms.movingLamp.value.w ? town.movingLamp : null;
+    const moving = painting.ink.uniforms.movingLamp.value.w ? (town.tableLamp??town.movingLamp) : null;
     const light = state.lamp;
     const n = inkTime.data.length;
     const vignetting = 1 / (w * w),
