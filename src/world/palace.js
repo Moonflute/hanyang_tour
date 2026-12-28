@@ -1,3 +1,4 @@
+import { ornament } from '../life/ornaments.js';
 import { sin, cos, TAU, PI, tint } from '../geometry.js';
 import { roof, lantern } from '../architecture.js';
 import { river } from '../places.js';
@@ -88,11 +89,10 @@ function beam(b,w,y,z,dir,rich){
   b.box(0,y-.053,z,w+.88,.147,.384,blue,'timber',false);
   b.box(0,y-.155,z+.182*dir,w+.76,.024,.026,gold);
   b.box(0,y-.381,z+.133*dir,w+.44,.066,.076,vermilion);
-  const n=Math.ceil(w/.433);
+  const n=Math.ceil(w/1.44);
   for(let j=0;j<n;j++){
     const x=w*((j+.5)/n-.5);
-    b.panel(x,y-.263,z+.168*dir,.105,.109,j%2?gold:'e8d7aa','disc');
-    b.panel(x,y-.267,z+.17*dir,.058,.06,vermilion,'disc');
+    ornament(b,'lotus',x,y-.267,z+.168*dir,w/n,.187);
   }
 }
 function pillar(b,x,z,start,h,r=.149,c=vermilion){
@@ -132,7 +132,10 @@ export function paintedHall(s,x,z,w,d,y,h,bays,options={}){
       }
       for(const v of [.166,.619,.764])b.box(centre,y+v*h,t+.055*q,a-.187,.071,.067,shade,'timber',false);
       b.box(centre,y+h-.594,t,a-.175,.409,.16,verdigris,'timber',false);
-      if(rich)b.box(centre,y+h-.613,t+.09*q,a*.59,.14,.027,'d79a57','paper');
+      if(rich) {
+        ornament(b,'batten',centre,y+h-.594,t+.091*q,a-.211,.378);
+        for (let v=0;v<4;v++) ornament(b,'blossom',u+a*(v+.5)/4,y+.135*h,depth+q*.088,a*.199,.397,'d7c69c');
+      }
     }
     beam(b,w,y+h,t,q,rich);
     if(rail){

@@ -1,4 +1,5 @@
 // Timber framing, curved roofs, shop signs and market displays.
+import { ornament, motif, lintel, doorstep } from './life/ornaments.js';
 import { mix, sin, PI, cos, tint, TAU } from './geometry.js';
 
 const black = '262523';
@@ -75,9 +76,10 @@ export function roof(batch, width, depth, base, rise, monument = false, simple =
             [X + I, M[1] + 0.071, G - O],
             [X + I, M[1] - 0.071, G - O],
             [X - I, M[1] - 0.071, G + O],
-            '393735',
+            monument || _===0 ? 'efefef' : '393735',
             'disc'
           );
+          if (monument || _===0) motif(batch,'end');
           const z = E(S, 0, -0.176);
           if (D % 2 === 0) {
             batch.stick(z, [z[0] * 0.65, base + 0.04, z[2] * 0.65], 0.069, '82715d', 0.087, 4);
@@ -422,6 +424,15 @@ export function house(scene, width, mark, height = 3.18, depth = 5.6, options = 
   const bayWidth = span / bays;
   const plaster = pick(['eee3ce', 'e0d1b6', 'e6ded1', 'd9cdb9']);
   const shop = !!mark;
+  const late = !scene.town?.stop?.year || scene.town.stop.year>=1650;
+  const variant = Math.round(Math.abs(batch.x*17+batch.z*7));
+  const near = options.simple!==true;
+  if(near && late){
+    const left=variant%3!==1;
+    const edge=(left?-1:1)*(span/2-.34);
+    if(!shop || !options.pots)doorstep(batch, edge,!left);
+    if(shop)lintel(batch,-Math.sign(edge)*(span/2-.22),height-.67,variant);
+  }
   block(0, -depth / 2, span + 0.08, depth + 0.47);
   batch.box(0, 0.206, -depth / 2, span + 0.47, 0.412, depth + 0.52, 'b0a697', 'stone', false);
   batch.box(
@@ -501,6 +512,13 @@ export function house(scene, width, mark, height = 3.18, depth = 5.6, options = 
         shop ? 'd3c299' : 'ece1cb',
         'screen'
       );
+      if (near && v!==0){
+        motif(batch, (variant+v)%3===0?'door':'bars');
+        const u=M+(S?-1:1)*(bayWidth-.66)*.256;
+        batch.panel(u,1.14,.082,.099,.159,'412c20','disc');
+        batch.panel(u,1.134,.09,.044,.069,'c69c56','disc');
+        batch.box(u,1.087,.105,.042,.071,.056,'6f492e','timber',false);
+      }
       batch.box(M, 0.439 + R * 0.237, 0.065, bayWidth * 0.5 - 0.12, 0.065, 0.068, timber, 'timber');
     }
   }
@@ -570,6 +588,11 @@ export function wall(scene, width, height = 2.43, fortified = false) {
       }
     else {
       batch.box(d, 0.381, 0, span, 0.77, base + 0.04, 'afa899', 'stone', false);
+      for (const q of [-1,1]){
+        ornament(batch,'stone',d,.394,q*(base*.5+.025),span,.751,'e8e1ce');
+        batch.panel(d,height-.116,q*(base*.5+.009),span,.075,'9c8269','timber');
+        for(let j=0;j<3;j++)batch.panel(d+span*(j-1)*.29,height*.55,q*(base*.5+.009),.137,.14,'6b5741','disc');
+      }
       batch.box(d, height + 0.017, 0, span + 0.03, 0.13, base + 0.265, timber, 'timber');
       for (let u = 0; u < 4; u++) {
         const p = d + span * (u / 4 - 0.5);

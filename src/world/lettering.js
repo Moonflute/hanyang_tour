@@ -1,3 +1,4 @@
+import { register, margin, decorate } from '../life/ornaments.js';
 import { cliffHeight, washCliffs, washFace } from './crags.js';
 import * as THREE from 'three';
 import { lowerMargin, dipBrush, dab } from './brushwood.js';
@@ -16,7 +17,8 @@ const signs=stops.map(s=>shopSign(s.id));
 const names=[...traditional,...legend,...stops.map(s=>s.name),...signs];
 // Five narrower columns keep all signs on the existing 1280px sheet.
 const wide=5,high=Math.ceil(names.length/wide);
-const slot=256,depth=86,cliffs=high*depth,extent=cliffs+cliffHeight+lowerMargin;
+const slot=256,depth=86,cliffs=high*depth,ornaments=cliffs+cliffHeight,extent=ornaments+margin+lowerMargin;
+register(ornaments,extent);
 export const cragInk=(b,choice,below,above,flip)=>washFace(b,cliffs,extent,choice,below,above,flip);
 export const leaves=dab.bind(null,extent);
 
@@ -67,6 +69,7 @@ export async function paintedLetters(scale=1, limit=4096){
     }
   }
   washCliffs(brush,wide*slot,cliffs);
+  decorate(brush,ornaments);
   const atlas=new THREE.CanvasTexture(c);
   atlas.flipY=false;
   atlas.anisotropy=2;
