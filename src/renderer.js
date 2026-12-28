@@ -107,7 +107,8 @@ const finish = `
     vec4 pulp=texture2D(paper,page);
     vec4 fibers=texture2D(paper,page*2.37+vec2(.3,.6));
     vec2 ragged = vec2(pulp.g+fibers.r,pulp.a+fibers.g)-1.;
-    vec2 p=st+ragged*px*2.3;
+    // Preserve the legibility of the nearby latticework and fine faces.
+    vec2 p=st+ragged*px*1.67;
     vec4 sample0=texture2D(scene,p);
     float d=(1.-sample0.a)*100.;
     vec3 color;
@@ -168,10 +169,10 @@ const finish = `
     sweep=max(sweep, strength*1.29*fresh);
     float wet=.982-abs(sweep)+unevenness-intro*(1.37+.23*ray.x);
     float fill=smoothstep(.02,.58,wet);
-    float outline=smoothstep(-.33,.05,wet);
+    float outline=smoothstep(-.41,.008,wet);
     float bleed=smoothstep(-.06,.09,wet)*(1.-smoothstep(.09,.21,wet));
-    vec3 drawn=mix(mistColor(),color,.11+.13*outline+fill*.76);
-    drawn-=outline*(1.-fill)*edge*.12+bleed*(mistColor()-color)*.27;
+    vec3 drawn=mix(mistColor(),color,.095+.165*outline+fill*.74);
+    drawn-=outline*(1.-fill)*edge*.191+bleed*(mistColor()-color)*.26;
     color=mix(color,drawn,farField);
     // Cold black ink and warm, slightly mottled hanji.
     float v=grey(color);
@@ -473,7 +474,8 @@ export class Painting {
       for (const o of this.scene.children) {
         if(o.userData.living){
           o.userData.living(o,s,state);
-          if(o.visible && state.living) this.performing=true;
+          if(o.visible && o.userData.flora)this.machineVisible=true;
+          else if(o.visible && state.living) this.performing=true;
           continue;
         }
         if(o.userData.machine){

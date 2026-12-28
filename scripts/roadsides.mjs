@@ -134,6 +134,13 @@ test('round trips stop exactly on shore, never unload into water or carry a seat
       t.action(0, p);
       assert.ok(t.active);
     }
+    if (id === 'ferry') {
+      t.step(0.2, p, 0, 0);
+      t.action(1, p);
+      assert.ok(p.z < -30 && t.mounted);
+      t.action(1, p);
+      assert.ok(!t.mounted && clearAt(t.world, p.x, p.z));
+    }
     assert.ok(w.scene.children.reduce((n, o) => n + o.geometry.index.count / 3, 0) < 100000);
     w.clear();
   }

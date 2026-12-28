@@ -234,13 +234,20 @@ void draw(const Vec *points, const UV *uv, const u8 *tint, const u8 *joints, con
       if (ceil(i - .5) == ceil(j - .5))
         continue;
     }
-    if (right - left <= 1 && bottom - top <= 1) {
-      // Many distant roof tiles span just one sample. A single depth
-      // check can reject the entire face before setting up interpolation.
+    if (right - left <= 2 && bottom - top <= 2) {
+      // Cheap rejection for small covered roof, lattice and fabric strokes.
+      // Never discard if any covered centre may be in front of the ink.
       int sx = ceil(left - .5), sy = ceil(top - .5);
-      if (sx >= 0 && sy >= 0 && sx < frame.w && sy < frame.h &&
-          frame.depth[sy * frame.w + sx] * min(da, min(db, dc)) > 1.00001)
-        continue;
+      int ex = ceil(right - .5), ey = ceil(bottom - .5);
+      if (sx >= 0 && sy >= 0 && ex <= frame.w && ey <= frame.h) {
+        float *nearby = frame.depth + sy * frame.w + sx;
+        double nearest = min(da, min(db, dc));
+        if (nearby[0] * nearest > 1.00001 &&
+            (ex == sx + 1 || nearby[1] * nearest > 1.00001) &&
+            (ey == sy + 1 || (nearby[frame.w] * nearest > 1.00001 &&
+             (ex == sx + 1 || nearby[frame.w+1] * nearest > 1.00001))))
+          continue;
+      }
     }
     face(tint + a * 4, x, y, da, uv[a].u, uv[a].v, u, s, db, uv[b].u, uv[b].v, l, t, dc, uv[c].u, uv[c].v);
   }
@@ -438,7 +445,9 @@ void wash(const u8 *grain, const float *sky, int sw, int sh, const u8 *field, co
         }
         double brush = .98 - max(motion * (.56 + pulp * .59) + turn * .28, strength * 1.29 * fresh) + pulp +
                        rough * .31 - intro * (1.37 + .23 * rx / norm);
-        double amount = smooth((dist - 8) / (q ? 19 : 34)) * (1 - smooth((brush - .02) / .56)) * .85;
+        double edge = smooth((brush + .41) / .418);
+        double fill = smooth((brush - .02) / .56);
+        double amount = smooth((dist - 8) / (q ? 19 : 34)) * (.905 - .165 * edge - .74 * fill);
         r = mix(r, hazeR, amount);
         g = mix(g, hazeG, amount);
         b = mix(b, hazeB, amount);

@@ -281,7 +281,7 @@ export function procession(painting) {
     secondary: '행차 해설',
     read() {
       return (
-        '정조 19년 음력 윤2월 9일에서 16일까지, 혜경궁 홍씨의 회갑을 맞아 정조가 어머니를 모시고 화성에 다녀온 여정입니다.\n' +
+        '정조 19년 윤2월 9일부터 16일까지, 혜경궁 홍씨의 회갑을 맞아 정조가 어머니를 모시고 화성에 다녀온 여정입니다. 붉은 가마에는 혜경궁이 타셨습니다.\n' +
         pauses[this.index || 0] +
         '\n《원행을묘정리의궤》 반차도와 화성행행도 병풍을 참고해 가는 길과 인원을 줄여 그렸습니다. 병풍 속 한강주교환어도는 돌아오는 길입니다.'
       );
@@ -298,7 +298,7 @@ export function procession(painting) {
       if (which) return show();
       if (z <= end) return this.jump(0, p);
       follow = !follow;
-      if (follow) Object.assign(p, lookout(2.54, z + 2.06, 0, z - 0.535, 0.046));
+      if (follow) Object.assign(p, lookout(2.54, z + 2.06, 0, z - 0.36, 0.046));
       this.place(p);
     },
     step(dt, p, dx, dz) {

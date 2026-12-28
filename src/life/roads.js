@@ -18,6 +18,7 @@ export function route(painting, key, year, far, near, width = 6.7, water = null,
   const s = workshop(painting, world);
   const cast = ensemble(painting, world);
   const bounds = world.blocks;
+  world.extras = cast.stage.figures;
   bounds.push(
     [-90, far - 6, 90, far],
     [-90, near, 90, near + 6],

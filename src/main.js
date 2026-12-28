@@ -69,7 +69,8 @@ async function init() {
     if (hasDistrict(id) && here === 'hall') return { stop: byId.get(id), place: 'special' };
   };
   const startingCourse = outingById.get(/^#walk\/([a-z]+)$/.exec(location.hash)?.[1]);
-  let initial = fromAnchor(location.hash) ?? (palaceLink()
+  const hasRoyal=()=>/^#(hwaseong|royal)$/.test(location.hash);
+  let initial = fromAnchor(location.hash) ?? (palaceLink()||hasRoyal()
     ? byId.get('hanyang')
     : (districtLink()?.stop ??
       byId.get(location.hash.slice(1)) ??
@@ -293,7 +294,11 @@ async function init() {
   });
   const overhear=calls(document.querySelector('#overhear'));
   function draw() {
-    if(state.tour){state.tour.paint(player,state);leisure.labels();ui.update(stride>0);}
+    if(state.tour){
+      state.tour.paint(player,state);
+      leisure.labels();
+      ui.update(move>.186);
+    }
     const bob = ui.settings.bob ? Math.sin(steps * 2) * stride * 0.021 : 0;
     scene.camera.position.set(player.x, 1.605 + (state.tour?.lift||0) + bob + state.altitude + scene.town.elevation(player) - (state.sitHeight||0), player.z);
     scene.camera.rotation.set(player.pitch, -player.yaw, 0);
@@ -491,7 +496,7 @@ async function init() {
     state.intro = Math.max(0, state.intro - Math.min(elapsed, 0.22) * 0.48);
     residents(scene.town, player, state, activity.checked ? dt : 0, !activity.checked || dirty);
     lastCompany = now;
-    ui.update(acting || move > 0.186);
+    if(!state.tour)ui.update(acting || move > 0.186);
     // Keep up with input while the worker finishes the last picture.
     // The first still frame always renders synchronously.
     if (acting && !dirty && scene.paper?.fast?.queue?.pending) return;
@@ -530,7 +535,6 @@ async function init() {
   loader.classList.add('ready');
   if (unavailable) showTravelError();
   const mapLink = () => /^#(map|atlas|seoul|haejwa|walk)(?:\/([a-z]+))?$/.exec(location.hash);
-  const hasRoyal=()=>/^#(hwaseong|royal)$/.test(location.hash);
   const openBook = () => {
     if(hasRoyal()&&!document.querySelector('dialog[open]')&&!crossing){
       if(state.indoor)leisure.leave();

@@ -10,23 +10,36 @@ export class InkTime {
     this.texture.wrapS = THREE.RepeatWrapping;
     this.texture.needsUpdate = true;
     this.drying = false;
+    this.horizontal = new Float32Array(size * 2);
+    for (let i = 0; i < size; i++) {
+      const angle = (i / size - 0.5) * Math.PI * 2;
+      this.horizontal[i * 2] = Math.sin(angle);
+      this.horizontal[i * 2 + 1] = Math.cos(angle);
+    }
     this.initial = true;
   }
-  rotate(radians){
-    const count=this.age.length;
-    const offset=Math.round(radians*count/(Math.PI*2));
-    if(offset%count===0)return;
-    const before=this.age.slice();
-    for(let i=0;i<count;i++)this.age[(i+offset+2*count)%count]=before[i];
+  rotate(radians) {
+    const count = this.age.length;
+    const offset = Math.round((radians * count) / (Math.PI * 2));
+    if (offset % count === 0) return;
+    this.settled = false;
+    const before = this.age.slice();
+    for (let i = 0; i < count; i++) this.age[(i + offset + 2 * count) % count] = before[i];
   }
   update(camera, player, dt) {
     const { age, data } = this;
     const width = (camera.getFilmWidth() / camera.getFocalLength()) * 0.5;
     const bound = Math.cos(Math.atan(width) + 0.052 + Math.abs(player.pitch) * 0.41);
-    let drying = false;
+    if (this.settled && !this.initial && this.bound === bound && this.yaw === player.yaw) return;
+    this.bound = bound;
+    this.yaw = player.yaw;
+    const x = Math.sin(player.yaw),
+      z = Math.cos(player.yaw);
+    let drying = false,
+      settled = true,
+      changed = false;
     for (let c = 0; c < age.length; c++) {
-      const h = (c / age.length - 0.5) * Math.PI * 2;
-      const d = Math.cos(h - player.yaw) > bound;
+      const d = this.horizontal[c * 2] * x + this.horizontal[c * 2 + 1] * z > bound;
       if (this.initial) {
         age[c] = d ? 1 : 0;
       }
@@ -38,9 +51,17 @@ export class InkTime {
       } else {
         age[c] = Math.max(0, age[c] - dt * 1.3);
       }
-      data[c] = age[c] * 255;
+      const t = age[c];
+      if (d ? t < 1 : t > 0) settled = false;
+      // Pale outlines settle first and the denser wash follows.
+      const value = (255 * t * t * (3 - 2 * t) + 0.5) | 0;
+      if (data[c] !== value) {
+        data[c] = value;
+        changed = true;
+      }
     }
-    this.texture.needsUpdate = true;
+    if (changed) this.texture.needsUpdate = true;
+    this.settled = settled;
     this.initial = false;
     this.drying = drying;
   }

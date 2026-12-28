@@ -268,7 +268,8 @@ export function breeze(camera, town, reduce, state, lamps) {
     if (power > 0.01) {
       ctx.globalCompositeOperation = 'lighter';
       screeners.length=0;
-      for(const f of town.figures){
+      for(const f of town.extras??town.figures){
+        if(!f.mesh.visible)continue;
         const {x,z}=f.mesh.position;
         if(!f.actor.night && (eye.x-x)**2+(eye.z-z)**2<81)screeners.push(f);
       }

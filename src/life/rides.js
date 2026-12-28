@@ -7,9 +7,9 @@ import { lookout } from '../world/workshop.js';
 import { route, hamlet, hull, piece, post } from './roads.js';
 
 export const rides = [
-  ['horse', '말등에 올라', '솔고개를 넘어 역참까지'],
+  ['horse', '말등에 올라', '솔고개와 역참'],
   ['chair', '가마에 앉아', '꽃길과 주막 사이'],
-  ['ferry', '나룻배 건너기', '사공과 함께 양쪽 나루로']
+  ['ferry', '나룻배 건너기', '사공과 강 건너기']
 ];
 
 export function horse(cast) {
@@ -233,6 +233,7 @@ export function outing(painting, key) {
       if (which === 1 && !mounted) return show();
       if (which === 1 && afloat && z !== 0 && z !== -length) {
         z = d === 1 ? -length : 0;
+        p.z = board().z;
         atEnd = true;
         running = false;
       } else if (which === 1) {
@@ -263,7 +264,7 @@ export function outing(painting, key) {
           running = false;
           atEnd = true;
         }
-        p.z = board().z;
+        p.z = z + (afloat ? 0.41 * d : 0.035);
       }
       this.active = running;
     }

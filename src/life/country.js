@@ -175,6 +175,7 @@ function cascade(scene, x, y, z, rng) {
     }
     a.needsUpdate = true;
   });
+  drops.userData.flora = 'spray';
   drops.position.set(x, -0.565, z + 3.01);
   drops.frustumCulled = false;
   for (let i = 0; i < 4; i++) {

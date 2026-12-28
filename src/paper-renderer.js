@@ -641,7 +641,9 @@ export class PaperRenderer {
               pulp +
               rough * 0.31 -
               intro * (1.37 + (0.23 * rx) / norm);
-            const wash = smooth((dist - 8) / (q ? 19 : 34)) * (1 - smooth((brush - 0.02) / 0.56)) * 0.85;
+            const edge = smooth((brush + .41) / .418);
+            const fill = smooth((brush - .02) / .56);
+            const wash = smooth((dist - 8) / (q ? 19 : 34)) * (.905 - .165*edge - .74*fill);
             r = mix(r, hazeR, wash);
             g = mix(g, hazeG, wash);
             b = mix(b, hazeB, wash);

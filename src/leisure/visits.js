@@ -33,6 +33,7 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
   function leave() {
     if (!street) return;
     if (state.tour) {
+      $('#tripBook .listings').replaceChildren();
       state.tour = null;
       sky.restore();
       $('#sit').onclick = sit;
@@ -174,10 +175,13 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
     if (state.indoor || state.aloft || state.sailing) return;
     const rooms = roomsFor(town.stop);
     shelf.replaceChildren();
+    const quick = $('#visitLinks');
+    quick.replaceChildren();
     book.querySelector('p').textContent = town.stop.name + '에서 잠시 쉬어 가세요.';
     group('역사 현장', moments, excursion);
     group('길 위에서', rides, excursion);
     group('세시풍속', holidays, excursion);
+    const shared = shelf.childElementCount;
     group(
       '문 안으로',
       rooms.map((k) => [k, ...houses[k].slice(0, 2)]),
@@ -245,7 +249,7 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
           }
         }
       );
-    if (!shelf.childElementCount) {
+    if (shelf.childElementCount === shared) {
       book.querySelector('p').textContent = town.stop.epoch?.title || town.stop.name;
       group(
         '이 시대의 산책길',
@@ -253,8 +257,24 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
         (id) => ui.teleport(town.places.filter((p) => p.arrival)[id].arrival)
       );
     }
+    for (const h of shelf.querySelectorAll('h3')) {
+      const link = document.createElement('button');
+      link.textContent =
+        {
+          '이웃의 하루': '이웃',
+          '길 위에서': '탈것',
+          '바람 따라 걷기': '풍경',
+          '문 안으로': '실내',
+          '이 시대의 산책길': '산책길',
+          '달밤의 옛이야기': '달밤'
+        }[h.textContent.split(' · ')[0]] ?? h.textContent.split(' · ')[0];
+      link.onclick = () => {
+        book.scrollTop += h.getBoundingClientRect().top - quick.getBoundingClientRect().bottom - 10;
+      };
+      quick.append(link);
+    }
     ui.open(book);
-    book.scrollTop = 0;
+    book.scrollTop = quick.scrollLeft = 0;
   };
   ui.enterHouse = enter;
   return { leave, stand, labels, excursion };

@@ -57,6 +57,7 @@ export function ensemble(painting, world) {
   }
   function update(player, state) {
     nearby.figures.length = 0;
+    if (nearby.footprints) nearby.footprints.geometry.attributes.position.array.fill(0);
     for (const f of stage.figures) {
       const { x, z } = f.actor;
       const d = (x - player.x) ** 2 + (z - player.z) ** 2;
@@ -68,6 +69,8 @@ export function ensemble(painting, world) {
         f.mesh.geometry = f.far;
       }
     }
+    if (!nearby.figures.length && nearby.footprints)
+      nearby.footprints.geometry.attributes.position.needsUpdate = true;
     residents(nearby, player, state, 0, true);
   }
   function dispose() {
