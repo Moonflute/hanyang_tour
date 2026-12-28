@@ -150,7 +150,7 @@ test('five viewpoints, drum line, formation, usable bridge and arched gate throu
     assert.equal(t.index, i);
     assert.ok(t.read().includes('정조'));
   }
-  t.paint(p,{living:true,time:0});
+  t.paint(p, { living: true, time: 0 });
   const n = w.scene.children.length;
   assert.ok(n < 185);
   assert.ok(t.cast.stage.figures.length >= 62);
@@ -182,7 +182,7 @@ test('opening day and the diplomatic voyage both pause and replay without spawni
       t = historyScene(w, id),
       p = { ...t.start };
     assert.ok(clearAt(t.world, p.x, p.z));
-    t.paint(p,{time:0});
+    t.paint(p, { time: 0 });
     const n = w.scene.children.length;
     t.action(0, p);
     t.step(0.3, p, 0, 0);
@@ -195,6 +195,38 @@ test('opening day and the diplomatic voyage both pause and replay without spawni
     t.action(0, p, null, { effect() {} });
     assert.equal(t.elapsed, 0);
     assert.equal(n, w.scene.children.length);
+    w.clear();
+  }
+});
+
+import { holidays, festival } from '../src/life/holidays.js';
+test('each calendar scene runs its own custom and can be revisited without extra lights or actors', () => {
+  for (const [id] of holidays) {
+    const w = studio(),
+      t = festival(w, id),
+      p = { ...t.start };
+    assert.ok(clearAt(t.world, p.x, p.z));
+    assert.ok(t.notes.length > 40);
+    t.paint(p, { time: 0 });
+    const count = w.scene.children.length,
+      lights = w.lamps.length;
+    const sounds = { effect() {} };
+    t.action(0, p, null, sounds);
+    for (let i = 0; i < 155; i++) {
+      t.step(0.13, p, 0, 0);
+      if (i % 4 === 0) t.paint(p, { time: i * 0.13 });
+      if (i === 8 && ['swing', 'harvest'].includes(id)) assert.ok(t.mounted);
+      if (i === 15 && id === 'lotus') assert.ok(t.world.tableLamp);
+      assert.ok(Number.isFinite(p.z + p.yaw + p.x + (t.lift || 0)));
+      assert.ok(clearAt(t.world, p.x, p.z, 0.29), id);
+    }
+    if (id === 'yut') assert.match(t.label, /나왔어요/);
+    if (id === 'swing') t.action(0, p, null, sounds);
+    assert.ok(!t.mounted);
+    if (id === 'moonfire') assert.match(t.label, /무사태평/);
+    assert.equal(count, w.scene.children.length);
+    assert.equal(lights, w.lamps.length);
+    assert.ok(w.scene.children.reduce((n, m) => n + m.geometry.index.count / 3, 0) < 100000);
     w.clear();
   }
 });

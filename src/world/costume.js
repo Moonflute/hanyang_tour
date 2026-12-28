@@ -1467,6 +1467,7 @@ const flowing = [
   [0.399, 1.207, 0.226]
 ];
 function reach(job, i) {
+  if(job==='circle')return [[-.488,1.017,.041],[.488,1.017,.041]];
   if(job==='horn')return [[-.038,1.409,.274],[.018,1.436,.402]];
   if(job==='ensign')return [[-.246,1.132,.174],[.23,1.01,.142]];
   if(job==='equestrian')return [[-.185,1.1,.359],[.185,1.1,.359]];
@@ -1673,7 +1674,7 @@ function carriedLamp(b, l, far) {
   }
 }
 function tools(b, job, l, r, variant, far = false) {
-  if(['equestrian','horn','ensign','child','parent','sort'].includes(job))return;
+  if(['circle','equestrian','horn','ensign','child','parent','sort'].includes(job))return;
   if(job==='whip'||job==='rinse'){
     b.joint=2;
     const end=[l[0]+.13,l[1]-.161,l[2]+.39];

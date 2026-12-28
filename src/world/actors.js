@@ -193,7 +193,11 @@ function pose(f, gait, time, speed, look, pitch, near, conversation = false) {
   const walk = cos(gait) * speed;
   if (dancing) return dance(turn, time, actor.job, actor.variant, look, pitch, conversation);
   const lift = sin(time * 1.12);
-  if(actor.job==='whip'||actor.job==='rinse'){
+  if(actor.job==='circle'){
+    turn(0,.019*sin(time*1.9));
+    turn(1,.041,-.381+.073*gesture);
+    turn(2,.013);turn(3,.013);
+  }else if(actor.job==='whip'||actor.job==='rinse'){
     const beat=Math.sin(time*(actor.job==='whip'?3.4:4.32));
     turn(0,.162+.1*beat,.17*lift);
     turn(1,.17-.09*beat,look*.45);

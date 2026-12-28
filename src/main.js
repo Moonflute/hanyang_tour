@@ -293,7 +293,7 @@ async function init() {
   });
   const overhear=calls(document.querySelector('#overhear'));
   function draw() {
-    if(state.tour){state.tour.paint(player,state);leisure.labels();}
+    if(state.tour){state.tour.paint(player,state);leisure.labels();ui.update(stride>0);}
     const bob = ui.settings.bob ? Math.sin(steps * 2) * stride * 0.021 : 0;
     scene.camera.position.set(player.x, 1.605 + (state.tour?.lift||0) + bob + state.altitude + scene.town.elevation(player) - (state.sitHeight||0), player.z);
     scene.camera.rotation.set(player.pitch, -player.yaw, 0);

@@ -1,4 +1,5 @@
-import { historyScene,moments } from '../life/events.js';
+import { festival, holidays } from '../life/holidays.js';
+import { historyScene, moments } from '../life/events.js';
 import { outing, rides } from '../life/rides.js';
 import { itinerary } from '../world/traveller.js';
 import { sights, moon } from './fair.js';
@@ -102,7 +103,11 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
   function excursion(key) {
     if (state.sailing || state.aloft || state.indoor) return;
     const draft = Object.assign(Object.create(scene), { scene: new scene.scene.constructor(), lamps: [] });
-    const event = moments.some(([id])=>id===key)?historyScene(draft,key):outing(draft, key);
+    const event = holidays.some(([id]) => id === key)
+      ? festival(draft, key)
+      : moments.some(([id]) => id === key)
+        ? historyScene(draft, key)
+        : outing(draft, key);
     street = { scene: scene.scene, lamps: scene.lamps, point: { ...player } };
     state.tour = event;
     state.room = 'road';
@@ -114,7 +119,7 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
       $('#tripTitle').textContent = event.title;
       const article = guide.querySelector('article');
       article.replaceChildren();
-      for (const line of (event.read?.()??event.notes).split('\n')) {
+      for (const line of (event.read?.() ?? event.notes).split('\n')) {
         const para = document.createElement('p');
         para.textContent = line;
         article.append(para);
@@ -170,8 +175,9 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
     const rooms = roomsFor(town.stop);
     shelf.replaceChildren();
     book.querySelector('p').textContent = town.stop.name + '에서 잠시 쉬어 가세요.';
-    group('역사 현장',moments,excursion);
+    group('역사 현장', moments, excursion);
     group('길 위에서', rides, excursion);
+    group('세시풍속', holidays, excursion);
     group(
       '문 안으로',
       rooms.map((k) => [k, ...houses[k].slice(0, 2)]),

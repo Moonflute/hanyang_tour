@@ -61,10 +61,10 @@ export function route(painting, key, year, far, near, width = 6.7, water = null,
       }
   }
   s.flush();
-  const city=key==='streetcar';
-  mountainRange(s, 'hills', key==='envoy'?-76:city?-41:far - 14);
+  const city = key === 'streetcar';
+  mountainRange(s, 'hills', key === 'envoy' ? -76 : city ? -41 : far - 14);
   s.flush();
-  for (let v = near + 7; !city&&v > far - 13; v -= 8.9) {
+  for (let v = near + 7; !city && v > far - 13; v -= 8.9) {
     if (water && v >= water[0] && v <= water[1]) continue;
     for (const d of [-1, 1]) {
       rock(s, d * (19 + s.rand() * 9), -0.48, v, 7.2, 4 + s.rand() * 9);
@@ -80,7 +80,10 @@ export function route(painting, key, year, far, near, width = 6.7, water = null,
     elapsed: 0,
     paint(p, state) {
       this.place?.(p, state);
-      if(!this.shaded){cast.shadows();this.shaded=true}
+      if (!this.shaded) {
+        cast.shadows();
+        this.shaded = true;
+      }
       cast.update(p, { ...state, peopleTime: this.elapsed });
     }
   };

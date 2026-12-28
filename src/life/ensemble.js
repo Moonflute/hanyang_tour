@@ -18,7 +18,7 @@ export function ensemble(painting, world) {
       art,
       variant,
       scale,
-      features: features ?? (stage.figures.length % 6) + 1
+      features: features ?? (scale < 0.82 ? 4 : (stage.figures.length % 6) + 1)
     };
     drawActor({ painting, town: stage, figures: stage.figures }, actor);
     const f = stage.figures.at(-1);
@@ -41,19 +41,19 @@ export function ensemble(painting, world) {
     f.walk = effort;
   }
   const nearby = { ...stage, figures: [] };
-  function shadows(){
-    const b=new InkBatch();
-    for(const f of stage.figures){
-      if(f.actor.platform!=null||f.actor.job==='equestrian')continue;
-      f.shadowStart=b.count*3;
-      b.flat(0,0,0,1.13,.693,'493321','shade',.46);
-      b.flat(0,0,0,.726,.449,'241b15','shade',.64);
+  function shadows() {
+    const b = new InkBatch();
+    for (const f of stage.figures) {
+      if (f.actor.platform != null || f.actor.job === 'equestrian') continue;
+      f.shadowStart = b.count * 3;
+      b.flat(0, 0, 0, 1.13, 0.693, '493321', 'shade', 0.46);
+      b.flat(0, 0, 0, 0.726, 0.449, '241b15', 'shade', 0.64);
     }
-    if(!b.count)return;
-    const mesh=object(b,0,0,0,true);
-    mesh.frustumCulled=false;
-    nearby.footprints=mesh;
-    nearby.printTemplate=mesh.geometry.attributes.position.array.slice();
+    if (!b.count) return;
+    const mesh = object(b, 0, 0, 0, true);
+    mesh.frustumCulled = false;
+    nearby.footprints = mesh;
+    nearby.printTemplate = mesh.geometry.attributes.position.array.slice();
   }
   function update(player, state) {
     nearby.figures.length = 0;

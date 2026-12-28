@@ -298,7 +298,7 @@ export function procession(painting) {
       if (which) return show();
       if (z <= end) return this.jump(0, p);
       follow = !follow;
-      if (follow) Object.assign(p, lookout(2.54, z + 2.06, 0, z - .535, 0.046));
+      if (follow) Object.assign(p, lookout(2.54, z + 2.06, 0, z - 0.535, 0.046));
       this.place(p);
     },
     step(dt, p, dx, dz) {
