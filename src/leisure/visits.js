@@ -1,9 +1,10 @@
+import { outing, rides } from '../life/rides.js';
 import { itinerary } from '../world/traveller.js';
 import { sights, moon } from './fair.js';
 import { houses, roomsFor, interior } from './houses.js';
 import { boughs } from './almanac.js';
 const $ = (q) => document.querySelector(q);
-export function visits({ scene, town, ui, player, state, ambience, refresh, wind, reduce }) {
+export function visits({ scene, town, ui, player, state, ambience, refresh, wind, reduce, sky }) {
   const book = $('#visitsDialog'),
     shelf = book.querySelector('.listings'),
     actions = $('#indoors');
@@ -29,6 +30,11 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
   }
   function leave() {
     if (!street) return;
+    if (state.tour) {
+      state.tour = null;
+      sky.restore();
+      $('#sit').onclick = sit;
+    }
     state.indoor = state.room = null;
     scene.release(scene.scene);
     swap(town, street, street.point);
@@ -74,13 +80,69 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
     swap(room, draft, room.start);
     ambience.effect('paper', 0.26);
   }
-  $('#sit').onclick = () => {
+  function sit() {
     if (state.seated) return stand();
     state.seated = true;
     $('#sit').textContent = '일어나기';
     refresh();
-  };
+  }
+  $('#sit').onclick = sit;
   $('#outside').onclick = leave;
+  function labels() {
+    const event = state.tour;
+    for (const [id, name] of [
+      ['#participate', event.primary],
+      ['#sit', event.secondary]
+    ]) {
+      const button = $(id);
+      if (button.textContent !== name) button.textContent = name;
+    }
+  }
+  function excursion(key) {
+    if (state.sailing || state.aloft || state.indoor) return;
+    const draft = Object.assign(Object.create(scene), { scene: new scene.scene.constructor(), lamps: [] });
+    const event = outing(draft, key);
+    street = { scene: scene.scene, lamps: scene.lamps, point: { ...player } };
+    state.tour = event;
+    state.room = 'road';
+    state.indoor = event.title;
+    sky.borrow(event.hour, event.season);
+    swap(event.world, draft, event.start);
+    const guide = $('#tripBook');
+    function show() {
+      $('#tripTitle').textContent = event.title;
+      const article = guide.querySelector('article');
+      article.replaceChildren();
+      for (const line of event.notes.split('\n')) {
+        const para = document.createElement('p');
+        para.textContent = line;
+        article.append(para);
+      }
+      const pages = guide.querySelector('.listings');
+      pages.replaceChildren();
+      const tray = document.createElement('div');
+      pages.append(tray);
+      for (const [i, chapter] of (event.chapters || []).entries()) {
+        const button = document.createElement('button');
+        button.textContent = chapter;
+        button.onclick = () => {
+          guide.close();
+          event.jump(i, player);
+          refresh(true);
+        };
+        tray.append(button);
+      }
+      ui.open(guide);
+      guide.scrollTop = 0;
+    }
+    for (const [i, key] of ['#participate', '#sit'].entries())
+      $(key).onclick = () => {
+        event.action(i, player, show, ambience, ui);
+        refresh();
+      };
+    event.place(player, state);
+    labels();
+  }
   function group(name, items, choose) {
     if (!items.length) return;
     const h = document.createElement('h3');
@@ -107,21 +169,32 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
     const rooms = roomsFor(town.stop);
     shelf.replaceChildren();
     book.querySelector('p').textContent = town.stop.name + '에서 잠시 쉬어 가세요.';
+    group('길 위에서', rides, excursion);
     group(
       '문 안으로',
       rooms.map((k) => [k, ...houses[k].slice(0, 2)]),
       enter
     );
-    if(town.scenic?.length)group('바람 따라 걷기',town.scenic.map(([name,detail],i)=>['field-'+i,name,detail]),key=>ui.teleport(town.scenic[Number(key.slice(6))][2]));
-    if(town.yards?.length)group('이웃의 하루',town.yards.map(s=>[s.key,...s.words.slice(0,2)]),key=>{
-      const yard=town.yards.find(s=>s.key===key);
-      for(const s of town.yards)s.selected=0;
-      yard.start=state.peopleTime;
-      yard.selected=state.peopleTime+29;
-      $('button[data-hour="'+yard.hour+'"]').click();
-      $('button[data-sky="clear"]').click();
-      ui.teleport(yard.point);
-    });
+    if (town.scenic?.length)
+      group(
+        '바람 따라 걷기',
+        town.scenic.map(([name, detail], i) => ['field-' + i, name, detail]),
+        (key) => ui.teleport(town.scenic[Number(key.slice(6))][2])
+      );
+    if (town.yards?.length)
+      group(
+        '이웃의 하루',
+        town.yards.map((s) => [s.key, ...s.words.slice(0, 2)]),
+        (key) => {
+          const yard = town.yards.find((s) => s.key === key);
+          for (const s of town.yards) s.selected = 0;
+          yard.start = state.peopleTime;
+          yard.selected = state.peopleTime + 29;
+          $('button[data-hour="' + yard.hour + '"]').click();
+          $('button[data-sky="clear"]').click();
+          ui.teleport(yard.point);
+        }
+      );
     if (town.fair)
       group(
         document.body.dataset.hour === 'night' || document.body.dataset.sky === 'rain'
@@ -176,5 +249,5 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
     book.scrollTop = 0;
   };
   ui.enterHouse = enter;
-  return { leave, stand };
+  return { leave, stand, labels, excursion };
 }

@@ -57,6 +57,7 @@ export function caption(town, player, state, sky) {
   ]
     .filter(Boolean)
     .join(' · ');
+  if(state.tour)return {id:stop.id,title:state.tour.title,region:state.tour.label.split(' · ').at(-1),subtitle,line:state.tour.verse||couplets.still};
   const line = stop.epoch
     ? stop.epoch.poem || couplets.still
     : couplets[state.room] ||

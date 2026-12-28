@@ -105,3 +105,36 @@ test('four wind landscapes share the clock, change season and fit a bounded mesh
     w.clear();
   }
 });
+
+import { rides, outing } from '../src/life/rides.js';
+test('round trips stop exactly on shore, never unload into water or carry a seated bob', () => {
+  for (const [id] of rides) {
+    const w = studio(),
+      t = outing(w, id),
+      p = { ...t.start },
+      state = { time: 1, living: true };
+    t.paint(p, state);
+    const lift = t.lift;
+    assert.ok(lift !== 0);
+    for (let i = 0; i < 8; i++) t.step(0.16, p, 0, 0);
+    t.action(0, p);
+    const stop = p.z;
+    t.step(0.217, p, 0, 0);
+    assert.equal(stop, p.z);
+    t.action(0, p);
+    for (let j = 0; j < 2; j++) {
+      for (let i = 0; i < 230; i++) t.step(0.219, p, 0, 0);
+      t.paint(p, state);
+      assert.equal(t.primary, '돌아가기');
+      assert.ok(j === 0 ? p.z < -30 : Math.abs(p.z) < 1);
+      t.action(1, p);
+      assert.equal(t.lift, 0);
+      assert.ok(clearAt(t.world, p.x, p.z));
+      t.action(0, p);
+      t.action(0, p);
+      assert.ok(t.active);
+    }
+    assert.ok(w.scene.children.reduce((n, o) => n + o.geometry.index.count / 3, 0) < 100000);
+    w.clear();
+  }
+});

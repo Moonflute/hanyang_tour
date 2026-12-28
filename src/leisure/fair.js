@@ -65,7 +65,7 @@ function plaza(town) {
         }
       }
 }
-function sedan(b) {
+export function sedan(b,open=false) {
   const red = 'be3826',
     blue = '306576',
     gold = 'ebbd65';
@@ -88,6 +88,7 @@ function sedan(b) {
         red
       );
     }
+    if(open)continue;
     b.box(i * 0.5, 1.73, 0, 0.045, 1.12, 1.2, red, 'weave');
     b.panel(0, 1.929, i * 0.57, 0.964, 0.78, blue, 'screen');
     b.box(i * 0.553, 1.926, 0, 0.02, 0.614, 0.61, gold);

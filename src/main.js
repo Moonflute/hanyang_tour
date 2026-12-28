@@ -223,7 +223,7 @@ async function init() {
   const sky = weather(state, refresh, reduce);
   const poems = poetry(town, player, state, record, storage);
   let wind = breeze(scene.camera, town, reduce, state, scene.lamps);
-  const leisure=visits({scene,town,ui,player,state,ambience,refresh,reduce,wind:()=>{
+  const leisure=visits({scene,town,ui,player,state,ambience,refresh,reduce,sky,wind:()=>{
     wind=breeze(scene.camera,scene.town,reduce,state,scene.lamps);
   }});
   const border = stream(scene, town, player, (edge, opposite) => {
@@ -293,8 +293,9 @@ async function init() {
   });
   const overhear=calls(document.querySelector('#overhear'));
   function draw() {
+    if(state.tour){state.tour.paint(player,state);leisure.labels();}
     const bob = ui.settings.bob ? Math.sin(steps * 2) * stride * 0.021 : 0;
-    scene.camera.position.set(player.x, 1.605 + bob + state.altitude + scene.town.elevation(player) - (state.sitHeight||0), player.z);
+    scene.camera.position.set(player.x, 1.605 + (state.tour?.lift||0) + bob + state.altitude + scene.town.elevation(player) - (state.sitHeight||0), player.z);
     scene.camera.rotation.set(player.pitch, -player.yaw, 0);
     if (scene.paper) scene.paper.pipeline = quality < 1;
     if (!state.indoor) present(scene, town, player, state);
@@ -374,6 +375,7 @@ async function init() {
     else poems.update(elapsed);
     if (
       !dirty &&
+      !state.tour?.active &&
       !shifting &&
       !ui.active &&
       !scene.inkTime.drying &&
@@ -414,6 +416,8 @@ async function init() {
     const sailing = !!state.sailing;
     if (sailing) {
       if (!ui.skyOpen) ui.boat.sail(dt, turn);
+    } else if(state.tour){
+      if(!ui.skyOpen)state.tour.step(dt,player,dx,dz,state);
     } else if (!state.aloft) {
       if(state.seated&&(dx||dz))leisure.stand();
       walk(player, dx, dz, scene.town.blocks);
@@ -473,8 +477,8 @@ async function init() {
     const intensity = ui.settings.wash;
     move = approach(move, Math.min(1, (distance / dt) * 0.475), walking ? 2.63 : 1.52);
     spin = approach(spin, Math.min(1, Math.abs(turn / dt) * 0.74), turn ? 4.61 : 1.66);
-    stride = approach(stride, walking && !sailing ? 1 : 0, 9);
-    if (!sailing) steps += distance * 3.41;
+    stride = approach(stride, walking && !sailing && !state.tour?.mounted ? 1 : 0, 9);
+    if (!sailing && !state.tour?.mounted) steps += distance * 3.41;
     if (steps > Math.PI) {
       steps -= Math.PI;
       ambience.step();

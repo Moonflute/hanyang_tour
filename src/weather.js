@@ -64,6 +64,7 @@ export function weather(state, refresh, reduce) {
     document.body.dataset.sky = sky;
     document.body.dataset.season=state.season;
   }
+  let borrowed;
   function adjust(auto = false) {
     from = names.map((y) => state[y]);
     to = target();
@@ -71,6 +72,7 @@ export function weather(state, refresh, reduce) {
     duration = reduce ? 0.01 : auto ? 11 : 1.25;
     display();
     refresh();
+    if(borrowed)return;
     try {
       localStorage.setItem(
         storageKey,
@@ -102,6 +104,19 @@ export function weather(state, refresh, reduce) {
   display();
   names.forEach((E, y) => (state[E] = to[y]));
   return {
+    borrow(at,season){
+      borrowed={hour,sky,flow,elapsed,season:state.season};
+      if(!at)return;
+      hour=at;sky='clear';flow=false;
+      state.season=season??state.season;
+      adjust();change=1;names.forEach((v,i)=>state[v]=to[i]);
+    },
+    restore(){
+      if(!borrowed)return;
+      ({hour,sky,flow,elapsed,season:state.season}=borrowed);
+      adjust();change=1;names.forEach((v,i)=>state[v]=to[i]);
+      borrowed=null;
+    },
     update(dt) {
       if (flow && (elapsed += dt) >= durations[hour]) {
         elapsed -= durations[hour];

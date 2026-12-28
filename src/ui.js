@@ -569,7 +569,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
       passage.hidden = !state.sailing || state.sailing.fast;
       const name = state.sailing
         ? byId.get(state.sailing.to).name + '행 나룻배'
-        : town.stop.name + ' · ' + (state.indoor||town.area(player));
+        : state.tour?.label || town.stop.name + ' · ' + (state.indoor||town.area(player));
       hud.classList.toggle('sailing', !!state.sailing);
       if (location.textContent !== name) {
         location.textContent = name;

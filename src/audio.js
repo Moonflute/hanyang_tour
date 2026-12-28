@@ -212,16 +212,17 @@ export class Ambience {
     const time = this.context.currentTime;
     if (!force && this.changed != null && time - this.changed < 0.07) return;
     this.changed = time;
-    const {water,coast,stall,stop}=this.town;
+    const excursion=this.state.tour?.world;
+    const {water,coast,stall,stop}=excursion||this.town;
     const {x,z}=this.player;
-    const room=this.state.room;
+    const room=!excursion&&this.state.room;
     const pan=(a,b)=>directionAt(this.player,a,b);
     const arrive=water?Math.max(0,1-Math.max(0,water[0]-z,z-water[1])/(coast?32:12)):0;
     let near=coast?arrive*.27:arrive;
-    for(const [l,t,r,b] of this.town.pools??[]){
+    for(const [l,t,r,b] of (excursion||this.town).pools??[]){
       near=Math.max(near,.61-.086*Math.hypot(Math.max(l-x,0,x-r),Math.max(t-z,0,z-b)));
     }
-    if(this.town.trail && x<-21){
+    if(!excursion&&this.town.trail && x<-21){
       const proximity=(u,v,range)=>Math.max(0,1-Math.hypot(x-u,z-v)/range);
       if(this.town.cascade) near+=.86*proximity(-41.71,-7.61,30);
       if(stop.id==='damyang')near+=.512*proximity(-37,3.79,13);
@@ -236,9 +237,9 @@ export class Ambience {
         this.chime(.19+.69*(1-d/18),.79*(dx*Math.cos(this.player.yaw)+dz*Math.sin(this.player.yaw))/Math.max(d,1));
       }
     }
-    const under=room?.84:this.state.aloft?0:shelter(this.player,this.town.roofShade);
+    const under=room?.84:this.state.aloft?0:shelter(this.player,(excursion||this.town).roofShade);
     const {rain,night,dusk}=this.state;
-    const rail=this.town.transport;
+    const rail=(excursion||this.town).transport;
     const quiet=[476,1251,1600,1919,1935,1944].includes(stop.year);
     if(!room&&this.nature>0&&rail?.tram&&time>(this.nextBell??0)&&Math.hypot(rail.car.position.x-x,rail.z-z)<10){
       this.effect('tram',quiet?.21:.39,pan(rail.car.position.x,rail.z));
@@ -252,7 +253,7 @@ export class Ambience {
     const bank=water?(water[0]+water[1])*.5:0;
     const channel=room?0:pan(x,bank);
     if(this.brook.pan)this.brook.pan.setTargetAtTime(channel,time,.18);
-    const perch=this.town.seat;
+    const perch=!excursion&&this.town.seat;
     const reed=room?+(room==='porch'||room==='shrine'):perch?Math.max(0,1-Math.hypot(x-perch.x,z-perch.z)/10):0;
     const music=!quiet&&this.music>0;
     const oldLevel=(1-reed)*(room?.43:1);
@@ -263,7 +264,7 @@ export class Ambience {
     this.layer('crickets',this.nature>0?(night+.31*dusk)*(1-rain*.78)*(room?.38:1.45):0);
     this.layer('sea',!room&&this.nature>0?Math.max(coast?arrive*.84:0,this.state.sailing?.81:0):0,false,channel);
     this.layer('market',!room&&this.nature>0?crowd*(1-night*.88)*(1-.44*rain)*.63:0,false,stall?pan(stall.x,stall.z):0);
-    const fair=this.town.fair;
+    const fair=!excursion&&this.town.fair;
     if(!room&&this.nature>0&&fair?.play&&time>(this.nextRound??0)){
       const {site,active}=fair;
       const d=Math.hypot(x-site.x,z-site.z);
