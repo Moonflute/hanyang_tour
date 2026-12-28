@@ -1,3 +1,8 @@
+import * as THREE from 'three';
+import { buildTime } from '../src/time/scene.js';
+import { clearAt } from '../src/world/workshop.js';
+import { capitals } from '../src/time/print.js';
+import { turnRate } from '../src/time/winder.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -93,4 +98,68 @@ test('reopening the diary keeps the chosen year even after the folio cache is ev
   old.add(at(553, 'han'));
   for (let i = 1501; i < 1620; i++) stopsIn(i);
   assert.equal(itineraryLog(storage).rows[0].stop.year, 553);
+});
+
+test('a deliberate short turn stays precise and a long fast turn accelerates', () => {
+  assert.equal(turnRate(0.08, 90) * 9, 1);
+  assert.equal(turnRate(1.6, 9) * 9, 1);
+  assert.ok(turnRate(0.4, 80) > turnRate(0.2, 80));
+  assert.ok(turnRate(1, 72) * 72 > 50);
+  assert.equal(advanceYear(-1, 1), 1);
+  assert.equal(advanceYear(1, -1), -1);
+  assert.equal(advanceYear(1900, 120), 1944);
+  assert.equal(advanceYear(-295, -100), -300);
+  for (const y of [0, -301, 1945, NaN, 195.1]) assert.equal(stopsIn(y).length, 0);
+});
+
+test('capitals move on their own dates, even within a shared landscape', () => {
+  for (const y of [427, 475, 538, 905, 919, 1232, 1270, 1394, 1399, 1405])
+    assert.notDeepEqual(capitals(y - 1), capitals(y));
+  assert.equal(at(1788, 'suwon').name, '옛 수원');
+  assert.equal(at(1788, 'suwon').lat, at(1590, 'suwon').lat);
+  assert.ok(!at(1789, 'suwon'));
+  assert.equal(at(1795, 'suwon').name, '수원');
+  assert.equal(at(1796, 'suwon').name, '수원 화성');
+  assert.equal(at(1879, 'wonsan').name, '덕원 해안');
+  assert.equal(at(1880, 'wonsan').name, '원산항');
+});
+
+test('a custom year carries through to the street, routes and residents', () => {
+  for (const [y, k] of [
+    [-19, 'han'],
+    [475, 'han'],
+    [551, 'han'],
+    [553, 'han'],
+    [1592, 'seoul'],
+    [1760, 'suwon'],
+    [1795, 'suwon'],
+    [1899, 'seoul'],
+    [1918, 'seoul'],
+    [1919, 'seoul'],
+    [1920, 'seoul']
+  ]) {
+    const paint = {
+      scene: new THREE.Scene(),
+      lamps: [],
+      ink: new THREE.MeshBasicMaterial(),
+      add(batch) {
+        if (!batch.count) return;
+        const mesh = new THREE.Mesh(batch.geometry(), this.ink);
+        this.scene.add(mesh);
+        return mesh;
+      }
+    };
+    const stop = at(y, k);
+    const town = buildTime(paint, stop);
+    assert.equal(town.stop.year, y);
+    assert.ok(clearAt(town, town.start.x, town.start.z));
+    assert.ok(town.paths.every((p) => p.to.year === y));
+    assert.equal(
+      town.figures.some((f) => f.actor.job === 'march'),
+      y === 1919
+    );
+    if (k === 'seoul') assert.equal(!!town.transport, y >= 1899);
+    paint.scene.traverse((o) => o.geometry?.dispose());
+    paint.ink.dispose();
+  }
 });

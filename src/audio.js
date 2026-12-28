@@ -101,6 +101,31 @@ export class Ambience {
     }
     return this.samples.get(name);
   }
+  // A filtered impulse and a short spring resonance. One buffer shared by
+  // every detent, with a limit on the number of clicks during a fast sweep.
+  tick(accent) {
+    const ctx=this.context;
+    if(!this.enabled||this.muted||!ctx||ctx.state!=='running'||this.nature<=0)return;
+    if(ctx.currentTime<this.nextTick)return;
+    this.nextTick=ctx.currentTime+.047;
+    if(!this.catchSound) {
+      const b=ctx.createBuffer(1,Math.round(ctx.sampleRate*.057),ctx.sampleRate);
+      const out=b.getChannelData(0);
+      for(let i=0;i<out.length;i++){
+        const t=i/ctx.sampleRate;
+        const snap=(Math.random()-.5)*Math.exp(-610*t);
+        const spring=(.19*Math.sin(t*15820)+.14*Math.sin(t*8260))*Math.exp(-127*t);
+        out[i]=snap+spring+(t>.007?.2*Math.sin(t*5110)*Math.exp(-280*(t-.007)):0);
+      }
+      this.catchSound=b;
+    }
+    const src=ctx.createBufferSource(),volume=ctx.createGain();
+    src.buffer=this.catchSound;
+    src.playbackRate.value=(accent?1.16:.92)+Math.random()*.06;
+    volume.gain.value=accent?.63:.42;
+    src.connect(volume).connect(this.surroundings);
+    src.start();
+  }
   requestDrum(){
     if(this.enabled)return this.effect('drum',.82);
     // An explicit request for this short drum phrase leaves music and

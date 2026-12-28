@@ -259,12 +259,16 @@ function available(y, key) {
 export function stopsIn(y) {
   if (!validYear(y)) return [];
   if (recent.has(y)) return recent.get(y);
-  const [, modelYear, era] = periodAt(y);
-  const base = dates.get(modelYear);
+  const [, eraYear, era] = periodAt(y);
+  const base = dates.get(eraYear);
   let list = base.entries
     .filter(([k]) => available(y, k))
-    .map(([k]) => lookup.get('time/' + modelYear + '/' + k));
-  if (y !== modelYear) {
+    .map(([k]) => {
+      // Before the seat moved, use the old market and the inland coordinates.
+      const model = k === 'suwon' && y < 1789 && eraYear === 1796 ? 1600 : eraYear;
+      return lookup.get('time/' + model + '/' + k);
+    });
+  if (y !== eraYear) {
     const note = events[recordYears.get(y) - 1];
     const owner = hanOwner(y);
     const ref = note ?? events[nearestRecord(y) - 1];
@@ -283,21 +287,14 @@ export function stopsIn(y) {
       entries: list.map((p) => [p.key, p.path])
     };
     list = list.map((p, i) => {
-      const key = p.key;
-      const name =
-        key === 'han' && y < 250
-          ? '한강가'
-          : key === 'suwon' && y < 1796 && y >= 1794
-            ? '수원'
-            : key === 'busan' && y < 1678 && modelYear === 1796
-              ? '부산포'
-              : key === 'seoul' && y >= 1897 && y < 1910
-                ? '한성'
-                : key === 'goryeong' && y >= 562
-                  ? '고령'
-                  : key === 'sabi' && y >= 660
-                    ? '옛 사비'
-                    : p.name;
+      const { key, year: modelYear } = p;
+      let name = p.name;
+      if (key === 'han' && y < 250) name = '한강가';
+      if (key === 'suwon' && y < 1796 && y >= 1794) name = '수원';
+      if (key === 'wonsan' && y >= 1880) name = '원산항';
+      if (key === 'busan' && y < 1678 && modelYear === 1796) name = '부산포';
+      if (key === 'seoul' && y >= 1897 && y < 1910) name = '한성';
+      if (key === 'sabi' && y >= 660) name = '옛 사비';
       return {
         ...p,
         name,

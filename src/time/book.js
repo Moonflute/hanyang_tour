@@ -1,127 +1,324 @@
-import { epochs, at, related, events, yearText } from './years.js';
-import { sources } from './register.js';
+import { at, stopsIn, related, events, epochs, yearText } from './years.js';
+import {
+  dateLabel,
+  hanOwner,
+  periodAt,
+  marksFor,
+  nearestRecord,
+  recordYears,
+  validYear
+} from './calendar.js';
+import { citations } from './citations.js';
+import { printer } from './print.js';
+import { mapLabels } from './labels.js';
+import { movement, winding } from './winder.js';
 
-export function citations(ids) {
-  return [...new Set(ids)]
-    .filter((k) => Object.hasOwn(sources, k))
-    .map((k) => {
-      const [name, url] = sources[k];
-      return `<a href="${url}" target="_blank" rel="noopener noreferrer">${name} ↗</a>`;
-    })
-    .join(' ');
+const icon = (name) => '<svg aria-hidden="true"><use href="#' + name + '"/></svg>';
+const close = '<button class="roll-up" aria-label="두루마리 접기">' + icon('close') + '</button>';
+const stamp = (y) => (y < 0 ? '기원전 ' : '') + Math.abs(y);
+function age(y) {
+  if (y < 314) return periodAt(y)[2];
+  if (y < 562) return '삼국과 가야';
+  if (y < 660) return '삼국 시대';
+  if (y < 668) return '고구려와 신라';
+  if (y < 698) return '신라와 북방';
+  if (y < 900) return '신라와 발해';
+  if (y < 936) return '후삼국 시대';
+  if (y < 1392) return '고려';
+  if (y < 1592) return '조선 전기';
+  if (y < 1599) return '임진왜란';
+  if (y < 1876) return '조선 후기';
+  if (y < 1897) return '개항기';
+  if (y < 1910) return '대한제국';
+  return '일제강점기';
 }
-const ownership = {
-  250: '마한의 백제국',
-  372: '백제의 한성',
-  476: '고구려',
-  552: '백제',
-  554: '신라',
-  676: '신라'
-};
-export function timeBook({ town, map, register, title, record, fold, travel, periodPrint }) {
+
+export function timeBook({ town, map, register, title, record, fold, travel, audio, display }) {
   let selected = town.history ? town.stop : at(552, 'han');
-  let incident, overlay;
+  let year = selected.year,
+    list = stopsIn(year),
+    overlay = null,
+    incident = null,
+    page = '',
+    trace,
+    last;
   const $ = (s) => register.querySelector(s);
   title('시공유람');
-  function render(zoom = false) {
-    const { epoch: e, key, year: y } = selected;
-    const list = e.entries.map(([k]) => at(y, k)),
-      i = list.indexOf(selected);
-    const nearby = related(key),
-      other = nearby.filter((p) => p.year !== y);
-    const points = events.filter((a) => a.years.includes(y));
-    const opts = epochs
-      .map(
-        (q, j) =>
-          (q.period !== epochs[j - 1]?.period ? ' <optgroup label="' + q.era + '">' : '') +
-          `<option value="${q.year}" ${q === e ? 'selected' : ''}>${yearText(q.year)} · ${q.era}</option>` +
-          (q.period !== epochs[j + 1]?.period ? '</optgroup>' : '')
-      )
-      .join('');
-    const entry = incident
-      ? `<section class="memory"><small>기록 열람 · ${incident.when} · ${incident.certainty}</small>
-   <h3>${incident.name}</h3><p>${incident.detail}</p>
-   <small>${incident.area} · 붉은 원은 관련 지역, 화살표는 이동 방향</small>
-   <button class="leave-event">${yearText(y)} 산책으로 돌아가기</button>
-   <div class="refs">${citations(incident.refs)}</div></section>`
-      : `<div class="when"><small>${e.date} · ${e.title}</small><h3>${e.nation}</h3></div>
-   <div class="destinations">${list.map((p, j) => `<button data-stop="${j}" aria-pressed="${p === selected}"><i>${j + 1}</i>${p.name}</button>`).join('')}</div>
-   <p class="scene">${selected.scene}</p>
-   <div class="set-out"><button class="begin">${town.stop === selected ? '계속 걷기' : selected.name + ' 걷기'} 〉</button>${town.history ? '<button class="resume">팔도 복귀</button>' : ''}</div>
-   ${other.length ? `<div class="compare"><small>같은 곳의 다른 해</small>${nearby.map((p) => `<button data-year="${p.year}" aria-pressed="${y === p.year}">${p.year < 0 ? '기원전 ' : ''}${Math.abs(p.year)}</button>`).join('')}</div>` : ''}
-   ${overlay ? `<button class="clear-line">보랏빛 점선 · ${yearText(overlay.year)} 경계 지우기 ×</button>` : ''}
-   ${ownership[y] && list.some((c) => c.key === 'han') ? `<p class="rivers">한강 하류　${ownership[y]}${[552, 554].includes(y) ? '　/　상류　신라' : ''}</p>` : ''}
-   <p>${e.history}</p>`;
-    register.innerHTML = `<div class="years">
-   <button aria-label="앞 시점" data-dir="-1" ${e.index === 0 ? 'disabled' : ''}>‹</button>
-   <select aria-label="산책할 시대와 연도">${opts}</select>
-   <button aria-label="다음 시점" data-dir="1" ${e.index === epochs.length - 1 ? 'disabled' : ''}>›</button>
-   </div>
-   <div class="reading-time">${entry}
-   <div class="timeline"><h4>앞뒤의 기록</h4>${points.map((a) => `<button data-event="${a.id}" aria-pressed="${incident === a}"><small>${a.when}</small>${a.name}</button>`).join('')}</div>
-   <details><summary>범례와 참고 자료</summary>
-   <p>산줄기와 해안에 시대의 기록을 겹친 오늘의 안내도입니다. 푸른 원은 개항장입니다. 담채는 세력권, 붉은 파선은 추정 접경, 실선은 강을 따른 경계입니다. 네모는 도읍, 짧은 선이 가로지르는 길은 철도입니다.</p>
-   <p>거점과 길은 축약했고 해안선은 오늘날의 지형을 따릅니다. 지역명 일부는 지금 쓰는 이름입니다. 거리 인물과 대화는 창작입니다.</p>
-   <div class="refs">${citations([e.ref, ...points.flatMap((a) => a.refs)])}</div></details>
-   </div>`;
-    const choose = (year, place) => {
-      const next = at(year, place ?? key) ?? at(year);
-      const old = selected;
-      selected = next;
+  register.innerHTML = `<div class="cartouche">
+    <h3>시공유람</h3><span aria-hidden="true">時空</span>
+    <button class="chronicle-name" aria-label="이 시대의 기록 보기"></button></div>
+    <div class="map-actions">
+      <button class="tools-open" aria-label="지도와 기록 열기" aria-expanded="false">${icon('scroll')}<span>기록</span></button>
+      <button class="finish" aria-label="지도 접기">${icon('close')}</button>
+    </div>
+    <div class="rose" aria-hidden="true"><i></i>北</div>
+    <div class="clock">
+      <button class="epoch-note"></button>
+      ${movement}
+      <div class="wind-instruction">태엽을 돌리거나 연도를 누르세요</div>
+    </div>
+    <aside class="roll" role="region" aria-label="시공유람 두루마리" hidden></aside>`;
+  const roll = $('.roll');
+  const links = $('.tools-open');
+  const notice = $('.epoch-note');
+  const print = printer();
+  const dial = winding(register, year, audio, turn, () => show('entry'));
+  const actualRecord = () => events[recordYears.get(year) - 1];
+  const currentRecord = () => actualRecord() ?? events[nearestRecord(year) - 1];
+  function turn(y) {
+    const key = selected.key;
+    list = stopsIn(y);
+    year = y;
+    selected = list.find((p) => p.key === key) ?? list[0];
+    if (incident) map.restoreEvent();
+    incident = null;
+    if (overlay === year) overlay = null;
+    if (page === 'place' && selected.key !== key) collapse();
+    if (page && page !== 'place') collapse();
+    paint();
+    if (page) content();
+  }
+  function paint() {
+    const owner = hanOwner(year);
+    const ageName = age(year);
+    if ($('.chronicle-name').textContent !== ageName) $('.chronicle-name').textContent = ageName;
+    const note = actualRecord();
+    notice.classList.toggle('dated', !!note);
+    const news = overlay
+      ? dateLabel(overlay) + ' 경계 지우기 ×'
+      : owner && year >= 314 && year < 660
+        ? '한강 하류 · ' + owner
+        : note
+          ? note.name
+          : periodAt(year)[2];
+    if (notice.textContent !== news) {
+      notice.textContent = news;
+      notice.setAttribute('aria-label', overlay ? '비교선 지우기' : news + ' · 기록 열기');
+    }
+    const chart = print(year, list, incident, overlay);
+    trace = map.chronicle(chart, list, mapLabels, choose, back);
+    trace(list.findIndex((p) => p.key === selected.key));
+  }
+  function choose(i, focus = false) {
+    selected = list[i];
+    if (incident) {
+      map.restoreEvent();
       incident = null;
-      overlay =
-        next.key === old.key && old.year !== next.year && next.year <= 1377 && old.year >= 372
-          ? old.epoch
-          : null;
-      render();
-    };
-    const trace = map.openVillage(periodPrint(e, list, incident, overlay), list, (j) => {
-      if (incident) {
-        selected = list[j];
-        incident = null;
-        render();
-      } else select(j, true);
-    });
-    function select(j, zoom) {
-      if (incident) return;
-      if (j !== i) {
-        selected = list[j];
-        render(zoom);
-        return;
-      }
-      trace(j, null, zoom ? false : undefined);
+      paint();
     }
-    if (!incident) select(i, zoom);
-    $('.years select').onchange = (ev) => choose(+ev.target.value);
-    for (const btn of register.querySelectorAll('button')) {
-      const d = btn.dataset;
-      if (d.stop) btn.onclick = () => select(+d.stop, true);
-      if (d.dir) btn.onclick = () => choose(epochs[e.index + Number(d.dir)].year);
-      if (d.year) btn.onclick = () => choose(+d.year);
-      if (d.event)
-        btn.onclick = () => {
-          incident = events[+d.event - 1];
-          overlay = null;
-          render();
-        };
+    trace(i, focus);
+    show('place');
+  }
+  function collapse() {
+    roll.hidden = true;
+    roll.replaceChildren();
+    register.removeAttribute('data-page');
+    links.setAttribute('aria-expanded', 'false');
+    page = '';
+  }
+  function back() {
+    if (!page) return false;
+    collapse();
+    if (incident) {
+      map.restoreEvent();
+      incident = null;
+      paint();
     }
-    if (incident)
-      $('.leave-event').onclick = () => {
-        incident = null;
-        render();
-      };
-    else {
-      $('.begin').onclick = () =>
-        fold(() => {
-          if (town.stop !== selected) travel(selected);
-        });
-      if ($('.resume')) $('.resume').onclick = () => fold(() => travel(record.last, 'resume'));
-      if ($('.clear-line'))
-        $('.clear-line').onclick = () => {
-          overlay = null;
-          render();
-        };
+    if (last?.isConnected) last.focus({ preventScroll: true });
+    return true;
+  }
+  function show(what) {
+    if (!page && !roll.contains(document.activeElement)) last = document.activeElement;
+    if (incident && what !== 'event') {
+      map.restoreEvent();
+      incident = null;
+      paint();
+    }
+    page = what;
+    register.dataset.page = what;
+    links.setAttribute('aria-expanded', true);
+    roll.hidden = false;
+    content();
+    audio.effect('paper', 0.28);
+    if (what === 'entry') {
+      const input = $('.year-input');
+      input.focus({ preventScroll: true });
+      input.select();
+    } else $('.roll-up').focus({ preventScroll: true });
+  }
+  function content() {
+    const { name, epoch: e, modelYear } = selected;
+    const selectedRecord = currentRecord();
+    const nearby = related(selected.key);
+    const places = list
+      .map((p, i) => `<button data-stop="${i}" aria-pressed="${selected.key === p.key}">${p.name}</button>`)
+      .join('');
+    const eventList = Array.from(
+      new Set([selectedRecord, ...events.filter((a) => a.years.includes(periodAt(year)[1]))])
+    ).sort((a, b) => a.id - b.id);
+    const reference = modelYear
+      ? `<small class="basis">${yearText(modelYear)} 풍경을 바탕으로 그린 거리</small>`
+      : '';
+    const compare =
+      nearby.length > 1
+        ? `<div class="compare"><small>같은 곳의 다른 해</small>${nearby.map((p) => `<button data-compare="${p.year}" aria-pressed="${year === p.year}">${stamp(p.year)}</button>`).join('')}</div>`
+        : '';
+    let header = '',
+      body = '';
+    if (page === 'entry') {
+      header = '연도 맞추기';
+      body = `<form class="year-form">
+        <div class="direct-year">
+          <button type="button" data-bce="1" aria-pressed="${year < 0}">기원전</button>
+          <button type="button" data-bce="0" aria-pressed="${year > 0}">서기</button>
+          <input class="year-input" required maxlength="4" inputmode="numeric" aria-label="연도" autocomplete="off" value="${Math.abs(year)}"><span>년</span></div>
+        <p class="range-note" role="status">기원전 300년부터 서기 1944년까지</p>
+        <button class="apply-year">지도에서 보기</button>
+        <button type="button" data-page="eras">시대별로 찾기 〉</button>
+      </form>`;
+    } else if (page === 'place') {
+      header = name;
+      body = `<small>${dateLabel(year)} · ${age(year)}</small>
+        <p class="scene">${selected.scene}</p>${reference}
+        <div class="set-out"><button class="begin">${icon('walk')}${town.stop.id === selected.id ? '계속 걷기' : name + ' 걷기'}</button><button data-page="records">기록</button></div>
+        ${compare}`;
+    } else if (page === 'event') {
+      header = incident.name;
+      const dates = marksFor(incident.id).filter(validYear);
+      body = `<small>${incident.when} · ${dates.length ? incident.certainty : '맺음글 · 1944년 지도'}</small>
+        <p>${incident.detail}</p><small>${incident.area} · 붉은 원은 관련 지역</small>
+        <div class="compare">${dates.map((y) => `<button data-go="${y}">${dateLabel(y)} 보기</button>`).join('')}</div>
+        <div class="refs">${citations(incident.refs)}</div><button data-page="records">기록으로 돌아가기</button>`;
+    } else if (page === 'records') {
+      header = dateLabel(year) + ' · ' + age(year);
+      body = `<p>${e.history}</p>${reference}
+        <div class="destinations">${places}</div>
+        <div class="timeline"><h4>앞뒤의 기록</h4>${eventList.map((a) => `<button data-event="${a.id}"><small>${a.when}</small>${a.name}</button>`).join('')}</div>
+        <button data-page="events">기록 전체 보기 〉</button>
+        <details><summary>범례와 참고 자료</summary>
+          <p>네모는 도읍, 작은 먹빛 원은 참고 지명입니다. 붉은 파선은 추정 접경, 실선은 강을 따른 경계입니다. 옅은 색은 세력권, 푸른 원은 개항장, 빗금이 가로지르는 길은 철도입니다.</p>
+          <p>시대에 따라 같은 지형과 거리 그림을 함께 씁니다. 산줄기와 해안은 오늘날의 지형을 참고했고 지명 일부는 현대 이름입니다. 인물과 대화는 창작입니다.</p>
+          <div class="refs">${citations([e.ref, ...eventList.flatMap((a) => a.refs)])}</div></details>`;
+    } else if (page === 'eras' || page === 'events') {
+      const many = page === 'events';
+      header = many ? '역사 기록' : '시대별 산책';
+      body = `<div class="timeline">${
+        many
+          ? events
+              .map((a) => `<button data-event="${a.id}"><small>${a.when}</small>${a.name}</button>`)
+              .join('')
+          : epochs
+              .map(
+                (t) =>
+                  `<button data-go="${t.year}" aria-pressed="${periodAt(year)[1] === t.year}"><small>${t.date}</small>${t.title}</button>`
+              )
+              .join('')
+      }</div>`;
+    } else {
+      header = '지도와 기록';
+      body = `<div class="folio-tools">
+        ${town.history ? '<button class="resume">팔도 복귀</button>' : ''}
+        <button data-page="records">이 시대의 기록</button>
+        <button data-page="entry">연도 맞추기</button>
+        <button data-page="eras">시대별 산책</button>
+        <button data-page="events">역사 기록</button>
+        <button data-map="pins">산책지 ${register.closest('.folio').querySelector('[data-tool="pins"]').getAttribute('aria-pressed') === 'true' ? '숨기기' : '표시'}</button>
+        <button data-map="full">전체 지도</button>
+        <button data-view="local">고을도</button>
+        ${town.history ? '' : '<button data-view="national">팔도 지도</button><button data-view="collection">고지도</button><button data-view="walks">유람길</button>'}
+        </div><h4>산책할 곳</h4><div class="destinations">${places}</div>
+        <p class="guide">태엽을 천천히 돌리면 한 해씩, 빠르게 돌리면 여러 해가 넘어갑니다. 붉은 눈금은 기록이 있는 해입니다. 지도에서 고을 이름을 눌러 길을 떠나세요.</p>`;
+    }
+    roll.innerHTML = `<div class="roll-head"><h3>${header}</h3>${close}</div><div class="reading-time">${body}</div>`;
+    if (page === 'entry') $('.year-form').onsubmit = submit;
+    if (page === 'eras' || page === 'events') {
+      const active =
+        page === 'eras' ? $('.timeline [aria-pressed=true]') : $('[data-event="' + selectedRecord.id + '"]');
+      if (active) $('.reading-time').scrollTop = active.offsetTop - 48;
     }
   }
-  render();
+  function submit(ev) {
+    ev.preventDefault();
+    const raw = $('.year-input').value.trim();
+    const y = Number(raw) * ($('[data-bce="1"]').getAttribute('aria-pressed') === 'true' ? -1 : 1);
+    if (!/^\d{1,4}$/.test(raw) || !validYear(y)) {
+      $('.range-note').textContent =
+        y === 0
+          ? '0년은 없어요. 1년부터 입력하세요.'
+          : y < 0
+            ? '기원전 1~300년을 입력하세요.'
+            : '서기 1~1944년을 입력하세요.';
+      $('.year-input').select();
+      return;
+    }
+    back();
+    dial.set(y);
+  }
+  function viewEvent(a) {
+    // A record about another century is drawn on its own map.
+    const dates = marksFor(a.id).filter(validYear);
+    // The 1945 epilogue is read from the last walkable year, 1944.
+    if (!dates.includes(year)) dial.set(dates[0] ?? a.years[0]);
+    incident = a;
+    overlay = null;
+    paint();
+    show('event');
+    map.showEvent();
+  }
+  function read() {
+    if (overlay) {
+      overlay = null;
+      paint();
+    } else if (actualRecord()) viewEvent(actualRecord());
+    else show('records');
+  }
+  roll.onclick = (ev) => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    const d = b.dataset;
+    if (b.matches('.roll-up')) back();
+    else if (b.matches('.begin')) {
+      const target = selected;
+      fold(() => {
+        if (town.stop.id !== target.id) travel(target);
+      });
+    } else if (b.matches('.resume')) fold(() => travel(record.last, 'resume'));
+    else if (d.page) show(d.page);
+    else if (d.view) display(d.view);
+    else if (d.map) {
+      back();
+      register
+        .closest('.folio')
+        .querySelector('[data-tool="' + d.map + '"]')
+        .click();
+    } else if (d.stop) choose(+d.stop, true);
+    else if (d.bce) {
+      for (const item of roll.querySelectorAll('[data-bce]')) item.setAttribute('aria-pressed', item === b);
+      $('.year-input').focus();
+      $('.year-input').select();
+    } else if (d.go) {
+      back();
+      dial.set(+d.go);
+      register.closest('.folio').querySelector('[data-tool="full"]').click();
+    } else if (d.compare) {
+      const to = +d.compare;
+      if (to !== year) {
+        overlay = year >= 314 && year <= 1377 && to <= 1377 ? year : null;
+        dial.set(to);
+      }
+    } else if (d.event) viewEvent(events[+d.event - 1]);
+  };
+  $('.chronicle-name').onclick = () => show('records');
+  links.onclick = () => (page ? back() : show('menu'));
+  $('.finish').onclick = () => fold();
+  notice.onclick = read;
+  paint();
+  return {
+    back,
+    dispose() {
+      dial.cancel();
+      for (const layer of register.querySelectorAll('canvas')) layer.width = layer.height = 1;
+      register.removeAttribute('data-page');
+    }
+  };
 }

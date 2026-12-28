@@ -105,6 +105,12 @@ export function viewer(root, { here, go, showProvince }) {
   function measure() {
     w = windowEl.offsetWidth;
     h = windowEl.offsetHeight;
+    if(local?.timeline) {
+      base=Math.min(w/(local.chart.unit*7.1),h/(local.chart.unit*16.7));
+      // In landscape a sheet has generous side margins for the cartouche.
+      if(w>h*1.04)base=h/(local.chart.unit*12.1);
+      return;
+    }
     base = Math.min(w / W, (h - Math.min(h * 0.16, 56)) / H);
   }
   function tileURL(level, col, row) {
@@ -171,8 +177,7 @@ export function viewer(root, { here, go, showProvince }) {
     const here = screen(local.position);
     const traveler = markerLayer.querySelector('.traveller');
     traveler.style.transform = `translate(${here[0]}px,${here[1]}px) rotate(${local.yaw}rad)`;
-    traveler.hidden=!!local.timeline;
-    const reserved = local.timeline?[]:[here];
+    const reserved = [here];
     const rings = markerLayer.querySelectorAll('button');
     const r = Math.max(12, Math.min(15, w * 0.041));
     // At low magnification a guide may be a step away from a shop. Use
@@ -283,6 +288,11 @@ export function viewer(root, { here, go, showProvince }) {
       drawWalk();
       return;
     }
+    if (local?.timeline) {
+      const screen=([a,b])=>[w/2+(a-x)*scale,h/2+(b-y)*scale];
+      local.labels(local.chart,screen,w,h,local.chart.unit*scale,local.shown,chosen);
+      return;
+    }
     if (local) {
       localMarkers();
       return;
@@ -321,15 +331,16 @@ export function viewer(root, { here, go, showProvince }) {
   }
   function draw(immediate = false) {
     if (!source || !w || !h) return;
-    const spanX = Math.min(W / 2, (w * 0.31) / scale);
-    const inset = scale <= base * 1.2 ? Math.min(h * 0.16, 56) * 0.5 : 0;
-    const spanY = Math.min(H / 2, (h * 0.31) / scale);
+    const bound=local?.timeline?0.50:0.31;
+    const spanX = Math.min(W / 2, (w * bound) / scale);
+    const inset = !local?.timeline && scale <= base * 1.2 ? Math.min(h * 0.16, 56) * 0.5 : 0;
+    const spanY = Math.min(H / 2, (h * bound) / scale);
     x = clamp(x, spanX, W - spanX);
     y = clamp(y, spanY, H - spanY);
     if (inset) y = H * 0.5 + inset / scale;
     canvas.style.transform = `translate(${w / 2 - x * scale}px,${h / 2 - y * scale}px) scale(${scale})`;
     // Reserve the inset only while zoomed. It doubles as a second navigator.
-    minimap.hidden = scale < base * 1.2;
+    minimap.hidden = !!local?.timeline || scale < base * 1.2;
     scaleText.hidden = !!local;
     minimapFrame.style.cssText = `width:${(w / scale / W) * 100}%;height:${(h / scale / H) * 100}%;left:${(x / W) * 100}%;top:${(y / H) * 100}%`;
     scaleText.textContent = '×' + Number((scale / base).toFixed(1));
@@ -394,6 +405,7 @@ export function viewer(root, { here, go, showProvince }) {
       fitWalk(animate);
       return;
     }
+    if (local?.timeline) return overview(animate);
     if (local?.fitPath) {
       local.fitPath(animate);
       return;
@@ -401,6 +413,93 @@ export function viewer(root, { here, go, showProvince }) {
     if (local) change(...local.position, Math.max(2 * base, scale), animate);
     else if (source === 'daedong' && !study) centre(here().number, animate);
     else change(W / 2, H / 2, base * (source === 'seoul' ? 1.27 : 1.02), animate);
+  }
+  // The clock always uses one projection. Swapping an ink layer must not
+  // reset the focus of a pinch, nor steal the finger that's turning the dial.
+  function chronicle(chart, locations, placeTags, select, blank) {
+    const first = !local?.timeline;
+    if(first) {
+      dispose();
+      source='local';
+      W=H=chart.size;
+      canvas.style.width=W+'px';
+      canvas.style.height=H+'px';
+      canvas.replaceChildren(chart.terrain,chart.canvas);
+      atHome.title='산책지 보기';
+      atHome.setAttribute('aria-label',atHome.title);
+      pins.textContent='표식';
+      pins.title='산책지 표시';
+      pins.setAttribute('aria-pressed',true);
+      windowEl.setAttribute('aria-label','시대 지도. 두 손가락으로 확대하고 고을 이름을 눌러 보세요.');
+      windowEl.onclick=e=>{
+        if(!dragged&&!e.target.closest('button'))blank();
+      };
+      markerLayer.hidden=false;
+    }
+    const view = local ?? {timeline:true, shown:true};
+    local=view;
+    view.chart=chart;
+    const key=JSON.stringify([locations.map(c=>[c.key,c.name]),chart.points,chart.regions,chart.focus]);
+    const details=JSON.stringify([chart.seats,chart.villages]);
+    const moved=view.details!==details;
+    view.details=details;
+    const shifted=view.key!==key;
+    const isOverview=view.overview&&Math.abs(scale-view.overview[2])<.001&&
+      Math.abs(x-view.overview[0])<1&&Math.abs(y-view.overview[1])<1;
+    if(shifted) {
+      view.key=key;
+      view.labels=placeTags(markerLayer,locations,chart.regions,(i,e)=>{
+        if(!dragged||e.detail===0)select(i);
+      });
+    }
+    if(first){
+      measure();
+      overview(false);
+    } else {
+      if(chart.repaint && !matchMedia('(prefers-reduced-motion:reduce)').matches){
+        chart.canvas.getAnimations?.().forEach(a=>a.cancel());
+        chart.canvas.animate?.([{opacity:.23},{opacity:1}],{duration:330,easing:'ease-out'});
+      }
+      if(shifted&&isOverview)overview(false);
+      else if(shifted||moved)markers();
+    }
+    return (i,focus=false)=>{
+      const changed=chosen!==i;
+      chosen=i;
+      const p=chart.points[i];
+      if(focus&&p)change(p[0],p[1]+.06*h/scale,Math.max(base*1.46,scale),true);
+      else if(changed)markers();
+    };
+  }
+  function overview(animate=true){
+    const {center,unit}=local.chart;
+    // A little extra southern sea leaves space for the brass movement.
+    const landscape=w>1.04*h;
+    const north=local.chart.points.some(([,v])=>v<center[1]-4.45*unit);
+    const clock=Math.min(335,Math.max(198,Math.min(w*.72,h*.322)))*.64+55;
+    const usable=h-clock;
+    const k=landscape?base:Math.max(base,Math.min(w/(unit*6.26),usable/(unit*(north?12.85:11.14))));
+    const small=w<555 && landscape;
+    change(center[0]+(landscape?unit*(small?1.81:.52):0),
+       center[1]+(landscape?-unit*(north?.61:.18):(north?-unit*.69:unit*.04)+clock*.5/k),k,animate);
+    if(!animate)local.overview=[x,y,scale];
+  }
+  function showEvent(){
+    const focus=local?.chart?.focus;
+    if(!focus)return;
+    local.previous=[x,y,scale];
+    const roll=root.closest('.folio').querySelector('.roll');
+    const compact=w<=h*1.04;
+    const k=Math.max(scale,base*1.47);
+    // Centre in the free space beside or above the unrolled text.
+    const dx=compact?0:Math.min(w*.25,roll.offsetWidth*.48);
+    const dy=compact?Math.min(h*.27,roll.offsetHeight*.47):0;
+    change(focus[0]-dx/k,focus[1]+dy/k,k,true);
+  }
+  function restoreEvent(){
+    if(!local?.previous)return;
+    change(...local.previous,false);
+    local.previous=null;
   }
   function openVillage(chart, locations, choose) {
     dispose();
@@ -416,9 +515,9 @@ export function viewer(root, { here, go, showProvince }) {
     minimap.style.aspectRatio = '1';
     pins.hidden = atHome.hidden = false;
     pins.textContent = '표식';
-    pins.title = chart.timeline?'시대 지도 산책지 표시':'고을도 이름 표시';
+    pins.title = '고을도 이름 표시';
     pins.setAttribute('aria-pressed', localPins);
-    windowEl.setAttribute('aria-label', chart.timeline?'시대 지도. 번호를 눌러 산책지 선택':'고을도. 번호를 눌러 길 보기');
+    windowEl.setAttribute('aria-label', '고을도. 번호를 눌러 길 보기');
     markerLayer.innerHTML = `<svg class="callouts" aria-hidden="true"><path class="leaders"/></svg><div class="traveller" title="내가 선 자리"></div>`;
     const trace = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     trace.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -648,6 +747,12 @@ export function viewer(root, { here, go, showProvince }) {
     cancelAnimationFrame(raf);
     raf = 0;
     request++;
+    windowEl.onclick=null;
+    chosen=-1;
+    if(local?.timeline)for(const plate of [local.chart.canvas,local.chart.terrain]){
+      plate.getAnimations?.().forEach(a=>a.cancel());
+      plate.width=plate.height=1;
+    }
     source = details = background = local = study = focus = walk = null;
     minimap.style.backgroundImage = '';
     dragged = false;
@@ -659,6 +764,7 @@ export function viewer(root, { here, go, showProvince }) {
     if (!source || !windowEl.offsetWidth) return;
     const k = base ? scale / base : 1;
     measure();
+    if (local?.timeline && (k<1.18||local.overview?.[2]===scale)) return overview(false);
     if (walk || local?.fitPath) {
       home(false);
       return;
@@ -681,12 +787,18 @@ export function viewer(root, { here, go, showProvince }) {
           change(x, y, scale / 1.73, true);
           break;
         case 'full':
+          if(local?.timeline){overview();break;}
           change(W / 2, H / 2, base, true);
           break;
         case 'center':
           home();
           break;
         case 'pins':
+          if(local?.timeline){
+            local.shown=!local.shown;
+            b.setAttribute('aria-pressed',local.shown);
+            markers();break;
+          }
           if (local) localPins = !localPins;
           else if (study) {
             readNames = !readNames;
@@ -753,5 +865,5 @@ export function viewer(root, { here, go, showProvince }) {
       draw(true);
     }
   };
-  return { open, openVillage, openPath, dispose, centre, district, change, resize, examine, clearMark };
+  return { open, chronicle, showEvent, restoreEvent, openVillage, openPath, dispose, centre, district, change, resize, examine, clearMark };
 }

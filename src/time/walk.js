@@ -1,5 +1,5 @@
 import { yearText, events, at, related } from './years.js';
-import { citations } from './book.js';
+import { citations } from './citations.js';
 import { site } from './sites.js';
 const sessions = new Map();
 // Years have separate pouches. Only validated place keys are persisted.

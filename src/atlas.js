@@ -1,4 +1,3 @@
-import { timeBook } from './time/book.js';
 import { provinces, stops } from './world/gazetteer.js';
 import { neighbourhood } from './cartography.js';
 import { viewer } from './plates.js';
@@ -24,6 +23,8 @@ function accordion(dialog, opening, done) {
   const split = 6;
   const width = book.offsetWidth,
     leaf = width / split;
+  // Read back and shrink each high resolution layer once, on the first leaf.
+  const layers = Array.from(book.querySelectorAll('canvas'));
   const leaves = Array.from({ length: split }, (_, i) => {
     const frame = document.createElement('div');
     frame.className = 'leaf';
@@ -31,13 +32,13 @@ function accordion(dialog, opening, done) {
     const copy = book.cloneNode(true);
     const select = copy.querySelector('.choose-walk select');
     if (select) select.value = book.querySelector('.choose-walk select').value;
-    const years=copy.querySelector('.years select');
-    if(years)years.value=book.querySelector('.years select').value;
-    const sketch = copy.querySelector('.print-world canvas');
-    if (sketch) {
-      sketch.width = sketch.height = 512;
-      sketch.getContext('2d',{willReadFrequently:true}).drawImage(book.querySelector('.print-world canvas'), 0, 0, 512, 512);
-    }
+    copy.querySelectorAll('canvas').forEach((sketch,i)=>{
+      const original=layers[i];
+      const ratio=Math.min(1,512/Math.max(original.width,original.height));
+      sketch.width=original.width*ratio; sketch.height=original.height*ratio;
+      sketch.getContext('2d',{willReadFrequently:true}).drawImage(original,0,0,sketch.width,sketch.height);
+      if(ratio<1)layers[i]=sketch;
+    });
     copy.style.width = width + 'px';
     copy.style.left = -i * leaf + 'px';
     copy.style.boxShadow = 'none';
@@ -73,6 +74,7 @@ function accordion(dialog, opening, done) {
     }
     if (t < 1 && dialog.open) requestAnimationFrame(fold);
     else {
+      for(const layer of wings.querySelectorAll('canvas'))layer.width=layer.height=1;
       wings.replaceChildren();
       hands.forEach(([hand]) => (hand.style.transform = ''));
       book.style.opacity = '';
@@ -87,7 +89,7 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
   const $ = (s) => dialog.querySelector('.folio ' + s);
   const book = dialog.querySelector('.folio');
   const register = $('.register');
-  let edition=0,printBlock;
+  let edition=0,printBlock,chronicle;
   let province = 0,
     busy = false,
     pending = null;
@@ -212,10 +214,15 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
   }
   function display(mode, print, detail) {
     const turn=++edition;
+    chronicle?.dispose();
+    chronicle=null;
     if(town.history&&mode!=='local') mode='chronos';
     const local = mode === 'local';
     book.classList.toggle('in-time',!!town.history);
     book.classList.toggle('times',mode==='chronos');
+    dialog.classList.toggle('time-sheet', mode==='chronos');
+    dialog.setAttribute('aria-label', mode==='chronos'?'시공유람 시대 지도':'팔도여도');
+    register.setAttribute('aria-live',mode==='chronos'?'off':'polite');
     map.dispose();
     book.classList.remove('wide');
     $('[data-tool="wide"]').setAttribute('aria-pressed', false);
@@ -226,17 +233,17 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
       b.setAttribute('aria-pressed', b.classList.contains(mode));
     register.scrollTop = 0;
     if (mode==='chronos') {
-      const show=()=>timeBook({map,register,town,title,record,travel,fold:hide,periodPrint:printBlock});
+      const show=()=>{chronicle=printBlock({map,register,town,title,record,travel,fold:hide,audio,display});};
       if(printBlock)show();
       else{
         title('시공유람');
-        register.innerHTML='<p>산줄기와 물길을 그리는 중…</p>';
-        import('./time/print.js').then(({periodPrint})=>{
-          printBlock=periodPrint;
+        register.innerHTML='<div class="loading-map">산줄기와 물길을 그리는 중…</div>';
+        return import('./time/book.js').then(({timeBook})=>{
+          printBlock=timeBook;
           if(dialog.open&&turn===edition)show();
         }).catch(()=>{
           if(!dialog.open||turn!==edition)return;
-          register.innerHTML='<p>시대 지도를 불러오지 못했어요. 연결을 확인하고 다시 열어 주세요.</p><button>다시 열기</button>';
+          register.innerHTML='<div class="loading-map">시대 지도를 불러오지 못했어요. <button>다시 열기</button></div>';
           register.querySelector('button').onclick=()=>display('chronos');
         });
       }
@@ -257,6 +264,8 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
     ++edition;
     audio.effect('paper', 0.7);
     accordion(dialog, false, () => {
+      chronicle?.dispose();
+      chronicle=null;
       dialog.close();
       map.dispose();
       register.replaceChildren();
@@ -265,15 +274,23 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
       next?.();
     });
   }
-  function present(print, detail) {
+  async function present(print, detail) {
     if (busy) return;
     province = town.stop.province;
     dialog.showModal();
     const mode = print==='time' || town.history ? 'chronos' : print === 'walk' || (!print && outing.current) ? 'walks' : print ? 'collection' : 'national';
-    display(mode, print, detail);
+    busy = true;
+    const loading = display(mode, print, detail);
+    if(loading && !reduced()){
+      // Fold the painted sheet on first opening too. Never wait on a slow
+      // connection before allowing the user to close the dialog again.
+      const sheet=dialog.querySelector('.sheet');
+      sheet.style.visibility='hidden';
+      await Promise.race([loading, new Promise(resolve=>setTimeout(resolve,250))]);
+      sheet.style.visibility='';
+    }
     $('.print-window').focus({ preventScroll: true });
     audio.effect('paper');
-    busy = true;
     accordion(dialog, true, () => {
       busy = false;
       pending?.();
@@ -287,7 +304,7 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
   };
   dialog.oncancel = (e) => {
     e.preventDefault();
-    hide();
+    if(!chronicle?.back())hide();
   };
   return { present, hide };
 }

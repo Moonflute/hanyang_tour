@@ -65,7 +65,7 @@ const periods = [
   [1942, 1944, '강제 동원과 배급']
 ];
 export function periodAt(y) {
-  return periods.findLast(([start]) => y >= start);
+  for (let i = periods.length - 1; i >= 0; i--) if (y >= periods[i][0]) return periods[i];
 }
 
 // Each group points to a record in register.js. The dates of multi-year

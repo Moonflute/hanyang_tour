@@ -534,7 +534,7 @@ async function init() {
   loader.classList.remove('slow');
   loader.classList.add('ready');
   if (unavailable) showTravelError();
-  const mapLink = () => /^#(map|atlas|seoul|haejwa|walk)(?:\/([a-z]+))?$/.exec(location.hash);
+  const mapLink = () => /^#(time|map|atlas|seoul|haejwa|walk)(?:\/([a-z]+))?$/.exec(location.hash);
   const openBook = () => {
     if(hasRoyal()&&!document.querySelector('dialog[open]')&&!crossing){
       if(state.indoor)leisure.leave();

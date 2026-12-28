@@ -757,7 +757,7 @@ function life(s) {
         0.09,
         '한성 전차는 1899년 서대문에서 종로를 거쳐 청량리로 이어졌다. 궤도 위의 전차와 길을 걷는 이들이 대로를 함께 썼다.'
       );
-    if (y === 1919)
+    if (actual === 1919)
       point(
         '탑골공원 들머리',
         12,
@@ -789,7 +789,9 @@ function life(s) {
         platform: 0.002,
         line: '엇박에 한 발, 웃음에 한 발. 장 구경 오셨으면 어깨 한번 들썩여 보시지요.'
       });
-  if (actual === 1919 || y === 1944 || (actual >= 475 && actual <= 477) || y === 1600 || y === 1251 || (actual === 554 && k === 'sabi')) {
+  const displaced = (actual >= 475 && actual <= 477) || (y === 1600 && actual <= 1637)
+    || y === 1251 || (actual === 554 && k === 'sabi');
+  if (actual === 1919 || y === 1944 || displaced) {
     const protest = y === 1919,
       queue = y === 1944;
     const line = protest
