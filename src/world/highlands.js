@@ -1,10 +1,10 @@
 import { PI, sin, cos, tint } from '../geometry.js';
 import { random } from '../art.js';
-import { cragInk, inscription } from './lettering.js';
+import { cragInk, inscription, leaves } from './lettering.js';
 import { bend, level, frameFor, world, length, middle, halfSpan, ease } from './connections.js';
-import { forkWidth, bankSide, alongSlope, ridgeName } from './slopes.js';
+import { forkWidth, bankSide, alongSlope, ridgeName, extraHeight } from './slopes.js';
 import { lookout } from './workshop.js';
-import { paperLight, bamboo } from './waysides.js';
+import { paperLight, bamboo, snowPine } from './waysides.js';
 import { vignette } from './passages.js';
 
 const rock = '80776a',
@@ -84,61 +84,133 @@ function fang(b, x, y, z, r, h, rng, white = false) {
 function woodcut(b, x, y, z, h, rng, kind) {
   if (kind === 'bamboo') {
     const side = z > 0 ? 1 : -1;
-    bamboo(b, x, y, z, side, rng);
+    bamboo(b, x, y, z, side, rng, true);
     return;
   }
-  const light = kind === 'snow',
-    flower = kind === 'blossom';
-  const dye = light ? '6d8179' : flower ? 'd48d87' : pine;
-  const lean = (rng() - 0.5) * (light ? 0.12 : 0.37) * h;
+  if (kind === 'snow') {
+    snowPine(b, x, y, z, h, rng, 7);
+    return;
+  }
+  const flower = kind === 'blossom';
+  const dye = flower ? 'd48d87' : pine;
+  const lean = (rng() - 0.5) * 0.33 * h;
   const start = [x, y - 0.38, z],
     arm = [x + lean * 0.55, y + 0.58 * h, z],
     top = [x + lean, y + h, z - 0.12 * lean];
   b.stick(start, arm, 0.188, bark, 0.119, 4, 'timber');
   b.stick(arm, top, 0.117, bark, 0.041, 4, 'timber');
-  if (light) {
-    for (let j = 0; j < 6; j++) {
-      const t = 0.38 + 0.11 * j,
-        w = (0.255 - j * 0.031) * h,
-        r = h * 0.185;
-      const u = x + lean * t,
-        v = y + h * t;
-      for (let k = 0; k < 3; k++) {
-        const a = [u, v + r, z],
-          q = (k * PI) / 3 + 0.78 * j;
-        const m = [u + w * cos(q), v - 0.12 * r, z + w * sin(q)];
-        const n = [u - w * cos(q), v - 0.061 * r, z - w * sin(q)];
-        b.tri(a, m, n, k === 1 ? '354e46' : '49655a');
-        b.tri(
-          [u, v + r + 0.057, z],
-          [m[0], m[1] + 0.24 * r, m[2]],
-          [n[0], n[1] + 0.18 * r, n[2]],
-          k ? 'dbe5dd' : 'f6f4e7'
-        );
-      }
-    }
-    return;
-  }
-  for (let i = 0; i < 4; i++) {
-    const t = i * 0.136 + 0.56,
-      r = h * (0.32 - 0.039 * i),
-      u = x + lean * t + cos(i * 2.1) * r * 0.52,
-      v = z + sin(i * 2.1) * r * 0.39;
+  for (let i = 0; i < 5; i++) {
+    const t = i * 0.119 + 0.512,
+      r = h * (0.33 - 0.035 * i),
+      a = i * 2.379 + x * 1.328,
+      u = x + lean * t + cos(a) * r * 0.52,
+      v = z + sin(a) * r * 0.39;
     const bottom = y + h * t,
       f = r * (flower ? 0.56 : 0.29);
-    if (i < 2) b.stick(arm, [u, bottom, v], 0.093, bark, 0.024, 3);
+    if (i < 2)
+      b.stick(
+        i === 0 ? arm : [x + lean * (t - 0.13), bottom - h * 0.13, z],
+        [u, bottom, v],
+        0.083,
+        bark,
+        0.021,
+        3
+      );
     const c = tint(dye, 0.8 + 0.37 * rng());
     b.panel(u, bottom, v, r * 2.36, 2.36 * f, c, flower ? 'maple' : 'pine');
     b.quad(
-      [u, bottom + f, v - r],
-      [u, bottom + f, v + r],
-      [u, bottom - f, v + r],
-      [u, bottom - f, v - r],
+      [u - 0.16 * r, bottom + f, v - r],
+      [u + 0.22 * r, bottom + f * 0.81, v + r],
+      [u + 0.17 * r, bottom - f, v + r],
+      [u - 0.19 * r, bottom - f * 1.13, v - r],
       c,
       flower ? 'maple' : 'pine'
     );
   }
 }
+function flowerTone(e, rng) {
+  if (e.kind === 'blossom' && rng() < 0.79) return 'e39991';
+  if (e.kind === 'bamboo' || e.kind === 'pine') return rng() < 0.48 ? '697041' : '8a653e';
+  return rng() < 0.48 ? '796656' : '938e80';
+}
+// The camera and footprints use the very triangles painted under the
+// walker. A continuous curve between the two paths used to make feet
+// float near the shoulder, particularly just after the fork.
+const spacing = 31 / 32;
+const sections = new WeakMap();
+function ground(e, u) {
+  const d = bankSide(e),
+    split = forkWidth(e, u);
+  const edge = Math.min(u, 144 - u);
+  const knee = ease((edge - 10) / 10);
+  const main = 3.214 - 1.204 * knee + 0.146 * sin(u * 0.61);
+  const halfW = Math.min(split * 0.189, 0.943 + 0.118 * cos(u * 0.831) + 0.077 * sin(u * 2.328 + e.index));
+  const lip = Math.max(main, split + halfW);
+  const turn = Math.max(main, split - halfW);
+  const centre = bend(e, u) * d;
+  const farBank = e.index === 13 ? 7.22 : 9.43;
+  const left = Math.max(-main - 2.09, -farBank - centre);
+  const outerLip = e.kind === 'coast' && split > 3.4 ? Math.max(split + 1.73, lip + 0.28) : lip + 1.47;
+  const right = Math.max(lip + 0.21, Math.min(outerLip, farBank - centre));
+  // Narrow the lower track while the two treads separate. The bank
+  // between the two is broad enough to walk across until the rock wall.
+  const merge = ease((split - 1.14) / 0.87) * ease((5.17 - split) / 2.5);
+  const toe = main - merge * (main - Math.min(main, split * 0.4));
+  const rise = extraHeight(e, u);
+  const y = level(e, u) + 0.039;
+  const pt = (offset, h) => [u, y + h, d * (centre + offset)];
+  const upper = rise * ease((split - 1.3) / 1.31);
+  const a = pt(-main, 0),
+    b = pt(toe, 0),
+    c = pt(turn, upper),
+    t = pt(lip, upper);
+  return {
+    main,
+    split,
+    halfW,
+    knee,
+    road: [a, b],
+    slope: [b, c],
+    foot: [c, t],
+    wall: [a, pt(left, 0.13 * knee)],
+    rim: [t, pt(right, upper - (e.kind === 'coast' && split > 3.4 ? 0.17 : 0.05))]
+  };
+}
+function sample(e, i) {
+  let table = sections.get(e);
+  if (!table) sections.set(e, (table = []));
+  return (table[i] ??= ground(e, 10 + i * spacing));
+}
+export function trailHeight(e, u, v) {
+  const distance = Math.min(u, 144 - u);
+  if (distance < 10 || distance > 56) return level(e, u) + 0.039;
+  const cell = (u - 10) / spacing,
+    i = Math.floor(cell),
+    t = cell - i;
+  const a = sample(e, i),
+    b = sample(e, i + 1),
+    d = bankSide(e);
+  const mix = (x, y) => x + (y - x) * t;
+  const beyond = (key, k) => d * (v - mix(a[key][k][2], b[key][k][2])) > 0;
+  const key = !beyond('road', 0)
+    ? 'wall'
+    : !beyond('road', 1)
+      ? 'road'
+      : !beyond('slope', 1)
+        ? 'slope'
+        : !beyond('foot', 1)
+          ? 'foot'
+          : 'rim';
+  const [p, q] = a[key],
+    [r, s] = b[key];
+  // The diagonal of each quad runs from p to s. Interpolate on
+  // either side of it, including the reversed strip on the left.
+  const offset = v - mix(p[2], s[2]);
+  const [low, high] = offset * d * (key === 'wall' ? -1 : 1) > 0 ? [p, q] : [r, s];
+  const width = high[2] - low[2];
+  return mix(p[1], s[1]) + (width ? (offset * (high[1] - low[1])) / width : 0);
+}
+
 function terrain(s, e, sector, style, rng) {
   const b = s.frame(...frameFor(e)),
     d = bankSide(e);
@@ -153,38 +225,29 @@ function terrain(s, e, sector, style, rng) {
   // bridge still ends exactly on the original 31/16 terrain grid.
   function section(u) {
     const edge = Math.min(u, 144 - u);
-    const split = forkWidth(e, u);
+    const shape = ground(e, u);
+    const { knee } = shape;
     const p = (v, h = 0) => at(e, u, v * d, h);
-    const knee = ease((edge - 10) / 10);
-    const main = 3.214 - 1.204 * knee + 0.146 * sin(u * 0.61);
-    const halfW = Math.min(split * 0.196, 0.968 + 0.081 * cos(u * 0.831));
-    const turn = Math.max(main, split - halfW);
-    const lip = Math.max(turn, split + halfW);
-    const centre = bend(e, u) * d;
-    const farBank = e.index === 13 ? 7.22 : 9.43;
     const width = 10 + ease((edge - 16) / 23) * 4 + ease((edge - 54) / 16) * 10;
-    const c = (n) => (n === 0 ? 0 : Math.sign(n) * Math.min(Math.abs(n), farBank - Math.sign(n) * centre));
     const base = (v, y) => [u, level(e, u) + y, d * v];
     const peak = 5 + 2 * sin(e.seed + u * 0.277) + 1.41 * cos(u * 0.556);
     const bluff = ease((edge - 11) / 12) * ease((54 - edge) / 11);
     const tall = high ? 2.3 : falls ? 1.9 : 1.14;
     const fallaway = bluff * (0.5 + 0.5 * Math.sign(d));
     const root = base(e.index === 13 && u < 61 ? -Math.min(width, 7.42) : -width, peak * tall * knee);
-    const below = base(width, (2.61 + 1.02 * sin(u * 0.39)) * knee - bluff * (5 + fallaway));
+    const shore = coast ? ease((edge - 17) / 8) * ease((middle - halfSpan - edge) / 3.1) : 0;
+    const cliff = Math.max(5.2, shape.rim[1][2] * d + 1.12 + 0.54 * sin(u * 1.6));
+    const below = shore
+      ? [u, (1 - shore) * (level(e, u) + 1.3) - 1.43 * shore, d * (width * (1 - shore) + cliff * shore)]
+      : base(width, (2.61 + 1.02 * sin(u * 0.39)) * knee - bluff * (5 + fallaway));
     const trailEnd = coast && edge >= middle - halfSpan;
-    const rim = trailEnd ? p(3.832) : p(Math.max(lip + 0.21, c(lip + 1.47)), -0.05);
-    const side = p(c(-main - 2.09), 0.13 * knee);
+    const side = shape.wall[1],
+      rim = trailEnd ? p(3.832) : shape.rim[1];
     return {
+      ...shape,
       u,
-      main,
-      split,
-      halfW,
       p,
-      road: [p(-main), p(main)],
-      slope: [p(main), p(turn)],
-      foot: [p(turn), p(lip)],
-      rim: [p(lip), rim],
-      wall: [p(-main), side],
+      rim: [shape.foot[1], rim],
       high: [side, root],
       low: [rim, below],
       outer: [root, [u, -1.22, -d * width * 1.13]],
@@ -193,6 +256,7 @@ function terrain(s, e, sector, style, rng) {
       trailEnd
     };
   }
+  const brush = random(e.seed + sector * 1621);
   const start = 10 + sector * 31;
   let prev = section(start);
   for (let i = 1; i <= 32; i++) {
@@ -212,6 +276,71 @@ function terrain(s, e, sector, style, rng) {
       strip(b, a.slope, t.slope, high ? '8e8572' : lighter, 'earth');
       strip(b, a.foot, t.foot, white ? 'faf8f2' : high ? 'a29880' : tint(soil, 1.037), tex);
       if (t.split > 3.1) {
+        // Weathered path. Use the strip endpoints so pebbles, blades
+        // and broken brushwork stay registered even on the steep turns.
+        for (const sign of sides) {
+          const from = sign === 1 ? 1 : 0;
+          const at = (sec, k, dy = 0) => {
+            const A = sec.foot[from],
+              B = sec.foot[1 - from];
+            return [sec.u, A[1] + k * (B[1] - A[1]) + dy, A[2] + k * (B[2] - A[2])];
+          };
+          const size = 0.057 + 0.118 * brush();
+          const pigment = white ? 'c1c6bb' : high ? '777461' : style[2];
+          b.tri(
+            at(a, 0, 0.014),
+            at(t, size, 0.014),
+            at(t, -0.028, 0.014),
+            tint(pigment, 0.81 + brush() * 0.31)
+          );
+          const moss = white ? 'ccd0cb' : e.kind === 'bamboo' ? '50684a' : '696741';
+          if (brush() < 0.63) {
+            const h = 0.166 + brush() * 0.23,
+              w = 0.31 + brush() * 0.52;
+            const [x, y, z] = at(a, 0.017, 0.001);
+            const q = d * sign;
+            leaves(
+              b,
+              4,
+              [x - w * 0.38, y + h * 0.92, z - 0.13 * q],
+              [x + w * 0.61, y + h, z + 0.29 * q],
+              [x + w * 0.61, y - 0.117, z + 0.26 * q],
+              [x - w * 0.38, y - 0.13, z - 0.115 * q],
+              moss
+            );
+            leaves(
+              b,
+              4,
+              [x - 0.05, y + h * 1.16, z + 0.263 * q],
+              [x + 0.03, y + h * 0.91, z - 0.41 * q],
+              [x + 0.127, y - 0.09, z - 0.26 * q],
+              [x + 0.012, y - 0.117, z + 0.29 * q],
+              tint(moss, 1.18)
+            );
+          }
+          if (brush() < 0.72) {
+            const [x, y, z] = at(t, 0.054 + brush() * 0.18, 0.023);
+            const w = 0.042 + brush() * 0.093;
+            const point = [x + w * 0.01, y + 0.35 * w, z + w * 0.16];
+            const shade = white ? 'a3a598' : flowerTone(e, brush);
+            b.tri([x - w, y, z + w * 0.391], [x + w * 0.77, y, z + w], point, shade);
+            b.tri([x - w, y, z + w * 0.391], point, [x + w * 0.517, y, z - w * 0.41], tint(shade, 1.27));
+          }
+        }
+        if (i % 3 !== 0) {
+          const value = (sec, n) => sec.p(sec.split + n * sec.halfW, high || falls ? 0.043 : 0.026);
+          const middle = 0.244 * sin(a.u + 0.7 * e.index);
+          s.shadows.quad(
+            value(a, middle - 0.844),
+            value(t, middle - 0.519),
+            value(t, middle + 0.722),
+            value(a, middle + 0.59),
+            '544632',
+            'shade',
+            undefined,
+            white ? 0.24 : 0.382
+          );
+        }
         // A lip a few centimetres high and a continuous walking plane
         // avoid stair-induced eye bob and keep every foot grounded.
         if ((high || falls) && a.split > 3.1) {
@@ -243,7 +372,8 @@ function terrain(s, e, sector, style, rng) {
     }
     strip(b, a.rim, t.rim, lighter);
     if (!t.trailEnd || !middleCell) {
-      strip(b, a.low, t.low, shade, 'paper');
+      strip(b, a.low, t.low, coast ? '746e5f' : shade, 'paper');
+      if (coast) cragInk(b, sector, i / 34, (i + 1) / 34, i % 2);
       strip(b, a.inner, t.inner, shade, 'paper');
     }
     for (const side of sides) {
@@ -254,8 +384,8 @@ function terrain(s, e, sector, style, rng) {
           z = bend(e, x) + d * v,
           y = floor(e, x, d * v) - 0.033;
         const g = 0.116 + 0.37 * rng();
-        if (j === 0 && a.split > 3.8) {
-          const h = white ? 'f1eee9' : side === 1 ? '68683d' : '545849';
+        if (j === 0 && a.split > 3.8 && side < 0) {
+          const h = white ? 'f1eee9' : '545849';
           const p = [x, y, z],
             u = [x + 0.03, y + 0.018, z + 0.087];
           for (const f of [-1, 0, 1])
@@ -430,14 +560,19 @@ export function mountainLane(s, e, sector, profile) {
       else woodcut(b, x, y - 0.14, z, h, rng, tree);
     }
     for (let j = 0; j < 5; j++) {
-      const a = 13 + 4.74 * j + rng();
+      const a = 13 + 5.49 * j + rng();
+      if (e.kind === 'coast' && a > 18) continue;
       const [x, y, z] = base(a, forkWidth(e, where(a)) + 2.37);
-      woodcut(b, x, y - 0.44, z, 4.93 + rng() * 2.612, rng, tree);
+      woodcut(b, x, y - 0.49, z, 5.56 + rng() * 2.66, rng, tree);
+      if (e.kind === 'blossom' || e.kind === 'bamboo') {
+        const [a1, h1, v1] = base(a + 2.13, forkWidth(e, where(a + 2.13)) + 2.3);
+        woodcut(b, a1, h1 - 0.33, v1, 5.7 + rng() * 1.836, rng, tree);
+      }
     }
     for (let j = 0; j < 4; j++) {
       const [x, y, z] = base(27.54 + j * 3.89, 3.29);
       if (high || snow) fang(b, x, y - 2.41, z, 1.04, 3.28 + rng() * 2.5, rng, snow);
-      else woodcut(b, x, y - 1.18, z, 4.1 + 2 * rng(), rng, tree);
+      else woodcut(b, x, y - 0.951, z, 5.65 + 2 * rng(), rng, tree);
     }
     overlook(s, b, e, 34.3, dir, d);
     milepost(s, e, 16.52, d, dir);
@@ -447,11 +582,16 @@ export function mountainLane(s, e, sector, profile) {
       const [x, y, z] = base(a, -4.47 + rng());
       if (i % 3 === 0) fang(b, x, y - 1.29, z - d, 2.37, 8.6 + rng() * 6, rng, snow);
       else woodcut(b, x, y - 0.13, z, 6.1 + rng() * 2.87, rng, tree);
-      if (i > 2) woodcut(b, x, y - 0.74, bend(e, x) + d * 6.88, 5.3 + rng() * 2.82, rng, tree);
+      if (i > 2 && e.kind !== 'coast')
+        woodcut(b, x, y - 0.74, bend(e, x) + d * 6.88, 5.3 + rng() * 2.82, rng, tree);
     }
     const x = where(48.9);
     const y = level(e, x);
-    distantRoofs(b, x, y + 0.15, d * 10.18, 1.03, e.index);
+    if (e.kind === 'coast') {
+      if (sector === 1) vignette(s, e);
+      return;
+    }
+    distantRoofs(b, x, y + 0.33, d * 10.18, 1.09, e.index);
     // One low distant ridge and narrow white rock facets above the wood.
     for (let i = 0; i < 6; i++) {
       const x = where(27.4 + 5.2 * i),

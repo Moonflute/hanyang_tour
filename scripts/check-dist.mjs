@@ -46,7 +46,7 @@ for (const [, path] of html.matchAll(/<link rel="modulepreload"[^>]*href="([^"]+
 let start = 0;
 for (const path of initial) {
   assert.ok(scripts.has(path), 'Unused preload ' + path);
-  assert.ok(!/\/(?:webgl|book|stage|finder|cartography)-/.test(path), 'Unexpected preload ' + path);
+  assert.ok(!/\/(?:webgl|book|stage|finder|cartography|trail-art|street-dial)-/.test(path), 'Unexpected preload ' + path);
   start += gzipSync(scripts.get(path)).length;
 }
 assert.ok(start < 475000, 'Check the initial JavaScript payload');

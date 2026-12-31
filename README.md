@@ -4,6 +4,28 @@
 
 조선 팔도에서 영감을 얻은 1인칭 수묵화 산책입니다. 고개를 돌리거나 걸음을 옮기면 멀리 있는 풍경부터 먹선과 담채가 서서히 채워집니다. PC와 모바일 브라우저에서 실행합니다. 이동에 엽전이나 임무가 필요하지 않습니다.
 
+## 9.0　골목에서 고갯마루까지
+
+[**평창 돌계단 오르기**](https://moonflute.github.io/hanyang_tour/#climb/pyeongchang/gangneung) · [**동래 주막의 장날**](https://moonflute.github.io/hanyang_tour/#time/1591/busan) · [**금강산의 아기 이무기**](https://moonflute.github.io/hanyang_tour/#night/pearl)
+
+**마실 → 산길**에서 코스를 고르면 고갯길로 들어서서 자동으로 걷습니다. 화면을 끌어 둘러보세요. 이동 원을 밀거나 W, A, S, D로 걸으면 직접 길을 고를 수 있어요. 양쪽 고을에서 오르는 샛길은 모두 46곳입니다. 아랫길과 윗길이 다시 만나는 곳에서 계속 걸으면 다음 고을로 넘어갑니다. 산길의 고을도에서 전망대나 쉼터를 눌러 다시 걸을 수도 있어요. 이 길은 고장의 자연에서 착안해 그린 상상의 산책로입니다.
+
+| 길 | 걷다가 눈여겨볼 곳 |
+| --- | --- |
+| [평창 → 강릉](https://moonflute.github.io/hanyang_tour/#climb/pyeongchang/gangneung) | 돌계단, 소원 끈이 날리는 돌탑과 먼 산 |
+| [금강산 → 원산](https://moonflute.github.io/hanyang_tour/#climb/geumgang/wonsan) | 굽은 벼랑길 아래 계곡과 물보라 |
+| [삼척 → 강릉](https://moonflute.github.io/hanyang_tour/#climb/samcheok/gangneung) | 바닷바람을 맞으며 쉬는 해안 전망대 |
+| [회령 → 갑산](https://moonflute.github.io/hanyang_tour/#climb/hoeryeong/gapsan) | 전나무 눈길과 뒤돌아보면 남아 있는 발자국 |
+| [전주 → 담양](https://moonflute.github.io/hanyang_tour/#climb/jeonju/damyang) | 대나무 사이 정자의 찻상 |
+| [합천 → 통영](https://moonflute.github.io/hanyang_tour/#climb/hapcheon/tongyeong) | 바람에 흩날리는 산벚꽃 |
+| [양주 → 한양](https://moonflute.github.io/hanyang_tour/#climb/yangju/hanyang) | 솔숲을 내려오며 보이는 기와지붕 |
+
+- **태엽**을 누르거나 **R**을 눌러 거리에서 시간을 돌리세요. [한양](https://moonflute.github.io/hanyang_tour/#time/1500/seoul)에서 궁을 짓던 때와 전란, 화성 행차, 전차와 자동차가 다니는 거리를 비교해 보세요. 연도를 눌러 직접 입력해도 됩니다. **이때 걷기**로 들어가거나 **×**로 돌아옵니다. 같은 자리에 건물이 들어서면 가까운 빈자리로 옮기고, 그 해에 이 고을이 없으면 다른 고을임을 표시합니다.
+- **동래**에서는 한 주막의 연이와 덕배를 [장날](https://moonflute.github.io/hanyang_tour/#time/1591/busan), [전운](https://moonflute.github.io/hanyang_tour/#time/1592/busan/warning), [전투](https://moonflute.github.io/hanyang_tour/#time/1592/busan), [함락 뒤](https://moonflute.github.io/hanyang_tour/#time/1592/busan/ash), [다시 짓는 집](https://moonflute.github.io/hanyang_tour/#time/1600/busan)에서 만납니다. 두 사람의 사연은 창작입니다.
+- **마실 → 이웃**에서 짐 나르기, 대장간, 글씨 공부, 누렁이의 짚공 놀이, 등불 나눔을 찾아보세요. 옆에서 지켜보면 이야기가 자막으로 뜹니다. 말을 걸면 일손을 거들 수도 있어요.
+- **풍경**에서 시간과 날씨를 바꿔 보세요. 새벽 물안개와 저녁 그림자, 흔들리는 이삭, 비 오는 날 처마 끝과 물 위에 비친 등불을 그렸습니다.
+- **마실 → 밤마실**을 열거나 밤에 산과 마을을 거닐어 보세요. [도깨비 형제](https://moonflute.github.io/hanyang_tour/#night/brothers), [산신령과 범](https://moonflute.github.io/hanyang_tour/#night/whiskers), [이무기](https://moonflute.github.io/hanyang_tour/#night/pearl), [전우치](https://moonflute.github.io/hanyang_tour/#night/cranes), [달토끼](https://moonflute.github.io/hanyang_tour/#night/rabbit), [봉산 장승](https://moonflute.github.io/hanyang_tour/#night/posts)이 등장하는 짧은 창작 설화 여섯 편을 마련했습니다.
+
 ## 8.1　유람 성능 개선
 
 한양에 처음 들어갈 때 필요한 파일을 줄였습니다. 지도와 음향은 원래 품질을 유지합니다. 호환 모드로 전투를 바라볼 때는 움직이는 부분을 중심으로 먹을 다시 입힙니다. 터치 기기에서 역사 현장을 가만히 볼 때는 초당 최대 30장으로 표시하고, 걷거나 시점을 돌리면 이 제한이 풀립니다.
@@ -248,6 +270,7 @@
 | 마우스 고정과 해제 | 더블 클릭 / Esc |
 | 말 걸기, 살펴보기 | 대상 클릭 또는 Space |
 | 지도, 봇짐, 등불 | M, B, L |
+| 거리 태엽, 시대 지도 | R, Y |
 | 계절과 시간, 날씨 | T |
 | 마실, 화첩 | V, P |
 | 산책 설정 | Esc |
@@ -263,6 +286,7 @@ npm test
 npm run dev
 ```
 
+- `scripts/living-history.mjs`에서 연도 선택과 동래의 다섯 장면, 샛길의 높이·충돌·자동 걷기, 이웃과 설화, 날씨를 검사합니다. `src/world/highlands.js`는 산길의 지형과 쉼터를, `src/leisure/trail-art.js`는 마실의 삽화를 만듭니다.
 - `src/time/register.js`, `years.js`에는 시점, 장소, 사건과 출처를, `borders.js`와 `print.js`에는 시대 지도를 담았습니다. `scene.js`, `craft.js`, `city.js`가 만드는 거리와 `sights.js`가 지정한 관람 지점은 `scripts/epochs.mjs`에서 함께 검사합니다.
 - `src/map-index.js`, `src/finder.js`, `src/reading.js`는 대동여지도 지명 색인과 세 지도의 해설을 담습니다. 새 글자가 필요하면 Python 환경에 `fonttools[woff]`를 설치하고 `python3 scripts/subset-fonts.py --help`의 인자로 원본 글꼴 경로를 지정합니다.
 - `src/atlas.js`, `src/plates.js`, `src/cartography.js`와 `src/routes.js`는 지도, 확대와 도보 경로를 담당합니다.

@@ -227,7 +227,7 @@ dialog.outing-page {
   .where #location{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 }
 @media (max-width: 360px) {
-  #leisure #album span, #skyButton span{display:none}
+  #skyButton span{display:none}
   .where{max-width:calc(100vw - 128px - 2 * var(--gutter))}
 }
 @media (max-width: 630px), (max-height: 470px) {
@@ -417,32 +417,82 @@ body:has(dialog[open], #farewell:not([hidden])) #overhear,body.placing #overhear
 #tripBook h2 {font-size:clamp(22px,6vw,29px)}
 
 
+#visitsDialog {
+  width:min(552px,95vw); max-width:96vw; padding:17px clamp(13px,3.2vw,22px) 11px;
+  max-height:min(92dvh,780px); overflow:clip;
+}
+#visitsDialog[open] {display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+#visitsDialog .visit-title {position:relative}
+#visitsDialog h2 {font-size:32px; margin:0}
+#visitsDialog p {margin:2px auto 9px;font-size:14px}
+#visitsDialog .close {top:-5px;right:0;width:42px;height:42px}
+#visitsDialog .visit-tabs {
+  display:grid;grid-template-columns:33px 1fr 33px;align-items:center;
+  border-block:1px solid #90512947;min-width:0;
+}
+#visitsDialog .visit-tabs button {
+  height:42px;background:transparent;box-shadow:none;border:none;
+  border-radius:0;padding:0 10px;white-space:nowrap;
+  color:#644329; font:600 15px Batang,serif;flex:none;
+}
+#visitsDialog .visit-tabs button:is(:hover,:focus-visible) {background:#92562b0b}
+#visitsDialog .visit-tabs button:focus-visible {outline-offset:-2px}
+#visitsDialog .visit-tabs > button {padding:0;color:var(--red)}
+#visitsDialog .visit-tabs > button:disabled {opacity:.25}
+#visitsDialog .visit-tabs button[aria-current] {
+  color:#8f2e18;box-shadow:inset 0 -2px var(--red);background:#9b54310e;
+}
 #visitLinks {
-  position: sticky;
-  top: -26px;
-  z-index: 1;
-  display: flex;
-  flex-wrap:wrap;
-  justify-content:center;
-  gap:5px;
-  padding:7px 1px;
-  background: #f6efe0;
-  border-block:1px solid #90512947;
+  position:relative;inset:auto;display:flex;gap:0;overflow-x:auto;scrollbar-width:none;
+  overscroll-behavior-x:contain;min-width:0;touch-action:pan-x pan-y;
 }
-#visitLinks button:not(.close) {
-  height: 33px;
-  padding:0 9px;
-  font: 600 14px Batang,serif;
-  color: #644329;
-  border: 1px solid #84553542;
-  border-radius: 4px;
-  box-shadow: none;
+#visitLinks:before,#visitLinks::-webkit-scrollbar {display:none}
+#visitsDialog .listings {
+  position:relative;overflow:auto;min-width:0;scrollbar-width:thin;
+  padding:0 4px 18px;overscroll-behavior-y:contain;
 }
-#visitsDialog .close{z-index:2}
-#visitsDialog [data-visit] {scroll-margin-top:88px}
-@media(max-height:480px){
-  #visitLinks {flex-wrap:nowrap;overflow-x:auto;justify-content:start;touch-action:pan-x pan-y;}
-  #visitLinks button:not(.close){flex:none}
+#visitsDialog .listings h3 {font-size:17px}
+#visitsDialog .listings button {
+  word-break:keep-all;overflow-wrap:anywhere;min-width:0;align-content:center;
+  padding:10px clamp(8px,2.8vw,14px);min-height:60px;scroll-margin-block:8px;
+}
+#visitsDialog .listings button:focus-visible {outline-offset:0}
+#visitsDialog .trail-choices button {
+  position:relative;isolation:isolate;
+  overflow:hidden;gap:5px;min-height:84px;letter-spacing:-.02em;line-height:1.25;
+  color:#3c2919;font-weight:600;
+  text-shadow:0 0 3px #fff5e4,0 0 7px #fff5e4;
+}
+#visitsDialog .trail-choices button:is(:hover,:focus-visible){border-color:#8a4026}
+#visitsDialog .trail-choices em {
+  position:absolute;top:6px;right:6px;background:#963021;color:#fff7d7;
+  padding:3px 4px;font:12px Batang,serif; text-shadow:none;border-radius:2px;
+}
+#visitsDialog .trail-choices small {
+  white-space:pre-line;line-height:1.38;letter-spacing:0;
+  color:#5a4331;font-weight:400;
+}
+#visitsDialog .trail-choices svg {
+  position:absolute;right:0;bottom:0;z-index:-1;stroke:none;
+  height:100%;width:56%;pointer-events:none;opacity:.88;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 68%);
+  mask-image:linear-gradient(90deg,transparent,#000 68%);
+}
+@media(min-width:426px) {
+  #visitsDialog .trail-choices button:last-child:nth-child(odd){grid-column:1/-1}
+  #visitsDialog .trail-choices button:last-child:nth-child(odd) svg {width:164px}
+}
+@media(max-width:425px) {
+  #visitsDialog .trail-choices {grid-template-columns:minmax(0,1fr)}
+  #visitsDialog .trail-choices svg {width:132px}
+  #visitsDialog .trail-choices button {min-height:74px;padding-block:7px;gap:3px}
+}
+@media(max-height:500px) {
+  #visitsDialog {padding-top:12px;max-height:96dvh}
+  #visitsDialog h2 {font-size:26px;margin:0 auto 7px}
+  #visitsDialog p {display:none}
+  #visitsDialog .close {top:-7px}
+  #visitsDialog .visit-tabs button {height:37px}
 }
 
 #currentField,#clockFace{

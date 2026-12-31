@@ -928,10 +928,54 @@ function paintVillage(town, size, night,far) {
       }else{
         const atRoad=(u,v=0)=>coord(...at(u,v));
         const isBridge=isSpan(e.kind);
-        if(far&&(isBridge||e.kind==='coast')){
-          const side=e.index===34?-1:1;
-          const low=isBridge?-10:3;
-          const points=Array.from({length:14},(_,k)=>atRoad(68.2+.751*cos(k*.641),side*(low+(12-low)*k/13)));
+        const coast=e.kind==='coast';
+        if(far&&coast){
+          const side=bankSide(e);
+          const water=(d,v)=>atRoad(d,side*v);
+          const shore=d=>Math.max(4.1,forkWidth(e,d)+2.85)+.48*cos(d*.86)+.28*sin(d*2);
+          const bank=Array.from({length:67},(_,i)=>water(i+19,shore(i+19)));
+          // Keep the waves on the seaward side of the footpath. Fade the
+          // outer edge back to paper like the washes at the map margins.
+          const head=Array.from({length:28},(_,i)=>{
+            const t=(i+1)/28;
+            return water(19+2.14*sin(12*t)+.6*cos(i*2.44)-3*t,shore(19)+t*38);
+          });
+          const sea=path([...bank,water(85,45),...head.slice().reverse()],0,ink,null,true);
+          b.save();
+          b.clip(sea);
+          const tint=b.createLinearGradient(...water(54,5),...water(54,43));
+          tint.addColorStop(0,'#78a293');
+          tint.addColorStop(.54,'#a2c3b3de');
+          tint.addColorStop(1,'#adc7ae00');
+          b.fillStyle=tint;
+          b.fillRect(0,0,100,100);
+          for(let i=1;i<=3;i++){
+            const foam=bank.map((_,k)=>water(19+k,shore(19+k)+.84*i+.25*sin(i+k*.72)));
+            path(foam,.12,i%2?'#fff9daaf':'#44645b8c');
+          }
+          for(let i=0;i<123;i++){
+            const d=range(18,83),v=shore(d)+range(.6,25);
+            const [x,y]=water(d,v);
+            line(x,y,x+range(.25,1.52),y+.039,.081,i%2?'#fffce1cb':'#3761609f');
+          }
+          for(const d of [24,60,65]){
+            const [x,y]=water(d,21+cos(d)*1.3);
+            ellipse(x,y,1.53,.39,'#877d54','#28463f');
+            peak(x,y,1.34,d===60?2.13:1.24,'#678b75');
+          }
+          boat(...water(48,15.6),.59);
+          b.restore();
+          path(bank,.19,'#4e5745');
+          path([bank[0],...head.slice(0,17)],.12,'#4e5745ac');
+          for(const [i,k] of [3,6,10,16].entries()){
+            const [x,y]=head[k];
+            const h=1.92+.69*sin(i*4);
+            peak(x-e.dir*.7,y,1.16,h);
+            if(i%2)pine(x-e.dir*1.5,y+.21,1.55,'pine');
+          }
+        }
+        if(far&&isBridge){
+          const points=Array.from({length:14},(_,k)=>atRoad(68.2+.751*cos(k*.641),-10+22*k/13));
           path(points,3.792,'#655c47');
           path(points,3.532,'#94baab');
           for(const [x,y] of points)for(let n=0;n<4;n++){
@@ -942,10 +986,10 @@ function paintVillage(town, size, night,far) {
             const [x,y]=atRoad(67,e.index%2?-10:10);
             peak(x,y,2.239,4.158);
             path([[x+.256,y-3.5],[x,y-1.89],[x+.527,y-.113]],.433,'#fff7e1');
-          }else boat(...atRoad(68,side*8.63),.37);
+          }else boat(...atRoad(68,8.63),.37);
         }
         for(let d=13;d<(far?54:view);d+=far?3:2.36){
-          const q=rand()<.5?1:-1;
+          const q=coast&&d>17?-bankSide(e):rand()<.5?1:-1;
           const [x,y]=coord(...at(d,q*range(5.6,9)));
           if(rand()<.3)peak(x,y,2.72,3.5);
           else pine(x,y,range(1.42,2.78),rand()<.25?'maple':'pine');

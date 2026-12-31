@@ -207,34 +207,64 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
       box.append(button);
     }
     shelf.append(box);
+    return box;
   }
-  function night(){
-    for(const s of town.streetScenes??[])s.selected=0;
-    if(town.nightWalk){
-      town.nightWalk.start=state.peopleTime;
-      town.nightWalk.helped=null;
-      town.nightWalk.lastSound=null;
+  function night() {
+    for (const s of town.streetScenes ?? []) s.selected = 0;
+    if (town.nightWalk) {
+      town.nightWalk.start = state.peopleTime;
+      town.nightWalk.helped = null;
+      town.nightWalk.lastSound = null;
     }
-    if(state.hour!=='night')$('button[data-hour="night"]').click();
+    if (state.hour !== 'night') $('button[data-hour="night"]').click();
     refresh();
   }
-  function trails(){
-    const near=(town.exits??[]).filter(forked);
-    const starts=[
-      ['pyeongchang','gangneung'],['geumgang','wonsan'],['samcheok','gangneung'],
-      ['hoeryeong','gapsan'],['jeonju','damyang'],['hapcheon','tongyeong'],['yangju','hanyang']
+  function trails() {
+    const near = (town.exits ?? []).filter(forked);
+    const starts = [
+      ['pyeongchang', 'gangneung'],
+      ['geumgang', 'wonsan'],
+      ['samcheok', 'gangneung'],
+      ['hoeryeong', 'gapsan'],
+      ['jeonju', 'damyang'],
+      ['hapcheon', 'tongyeong'],
+      ['yangju', 'hanyang']
     ];
-    const list=near.map(e=>[town.stop.id,e]);
-    for(const [id,to] of starts){
-      const edge=byTown.get(id).find(e=>e.to===to);
-      if(!near.some(e=>e.kind===edge.kind))list.push([id,edge]);
+    const list = near.map((e) => [town.stop.id, e]);
+    for (const [id, to] of starts) {
+      const edge = byTown.get(id).find((e) => e.to === to);
+      if (!near.some((e) => e.kind === edge.kind)) list.push([id, edge]);
     }
-    group('산길과 고갯길',list.map(([id,e],i)=>[
-      'hills-'+i, ridgeName(e), (id===town.stop.id?'이곳에서 ':'')+byId.get(id).name+' → '+byId.get(e.to).name+' · '+e.title
-    ]),key=>{
-      const [id,e]=list[Number(key.slice(6))];
-      travel(id,'climb-'+e.to,()=>ui.walkRidge(e.to));
-    });
+    const routes = group(
+      '산길과 고갯길',
+      list.map(([id, e], i) => [
+        'hills-' + i,
+        ridgeName(e),
+        byId.get(id).name + ' → ' + byId.get(e.to).name + '\n' + e.title
+      ]),
+      (key) => {
+        const [id, e] = list[Number(key.slice(6))];
+        travel(id, 'climb-' + e.to, () => ui.walkRidge(e.to));
+      }
+    );
+    routes.className = 'trail-choices';
+    for (const [i, [id]] of list.entries()) {
+      if (id === town.stop.id) {
+        const here = document.createElement('em');
+        here.textContent = '이곳';
+        routes.children[i].append(here);
+      }
+    }
+    // The destinations remain usable on a weak connection even if the
+    // decorative ink studies haven't finished loading.
+    import('./trail-art.js')
+      .then(({ sketch }) => {
+        if (routes.parentElement !== shelf || !book.open) return;
+        for (const [i, [, e]] of list.entries()) {
+          routes.children[i].insertAdjacentHTML('beforeend', sketch(e.kind));
+        }
+      })
+      .catch(() => {});
   }
   $('#visits').onclick = () => {
     if (state.indoor || state.aloft || state.sailing) return;
@@ -250,18 +280,25 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
         excursion
       );
     const current = town.history && fields.some((e) => e.year === town.stop.year) ? town.stop.year : 0;
-    if(town.inn)group('붉은 천 주막',[
-      ['inn-story','연이와 덕배 만나기',town.inn.title+' · '+town.inn.label],
-      ['inn-days','다섯 시점 비교하기','장날부터 전투와 재건까지']
-    ],key=>{
-      if(key==='inn-days')$('#turnYear').click();
-      else ui.teleport(town.inn.arrival);
-    });
+    if (town.inn)
+      group(
+        '붉은 천 주막',
+        [
+          ['inn-story', '연이와 덕배 만나기', town.inn.title + ' · ' + town.inn.label],
+          ['inn-days', '다섯 시점 비교하기', '장날부터 전투와 재건까지']
+        ],
+        (key) => {
+          if (key === 'inn-days') $('#turnYear').click();
+          else ui.teleport(town.inn.arrival);
+        }
+      );
     moment('이 해의 현장', (e) => e.year === current);
     trails();
-    group('밤마실 · 여섯 편의 창작 설화',
-      tales.map(s=>['night-'+s.key,s.title,byId.get(s.id).name+' · '+s.where]),
-      key=>travel(taleByKey.get(key.slice(6)).id,key,night));
+    group(
+      '밤마실 · 여섯 편의 창작 설화',
+      tales.map((s) => ['night-' + s.key, s.title, byId.get(s.id).name + ' · ' + s.where]),
+      (key) => travel(taleByKey.get(key.slice(6)).id, key, night)
+    );
     moment('임진왜란', (e) => e.year !== current && e.year >= 1592 && e.year <= 1598);
     moment('삼국과 고려', (e) => e.year !== current && e.year < 1392);
     moment('조선과 근대', (e) => e.year !== current && e.year >= 1392 && (e.year < 1592 || e.year > 1598));
@@ -290,8 +327,8 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
         (key) => {
           const yard = town.streetScenes.find((s) => s.key === key);
           for (const s of town.streetScenes) s.selected = 0;
-          yard.helped=null;
-          if(town.fair)town.fair.until=0;
+          yard.helped = null;
+          if (town.fair) town.fair.until = 0;
           yard.start = state.peopleTime;
           yard.selected = state.peopleTime + 29;
           $('button[data-hour="' + yard.hour + '"]').click();
@@ -349,7 +386,23 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
         (id) => ui.teleport(town.places.filter((p) => p.arrival)[id].arrival)
       );
     }
-    for (const h of shelf.querySelectorAll('h3')) {
+    const chapters = [...shelf.querySelectorAll('h3')];
+    const prev = book.querySelector('.prev-tabs');
+    const next = book.querySelector('.more-tabs');
+    const page = (direction) => quick.scrollBy({ left: direction * Math.max(80, quick.clientWidth - 46) });
+    prev.onclick = () => page(-1);
+    next.onclick = () => page(1);
+    quick.onscroll = () => {
+      prev.disabled = quick.scrollLeft <= 1;
+      next.disabled = quick.scrollWidth - quick.scrollLeft <= quick.clientWidth + 1;
+    };
+    quick.onwheel = (e) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      quick.scrollLeft += e.deltaY * (e.deltaMode ? 31 : 1);
+    };
+    let chosen;
+    for (const h of chapters) {
       const link = document.createElement('button');
       link.textContent =
         {
@@ -362,12 +415,47 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
           '달밤의 옛이야기': '달밤'
         }[h.textContent.split(' · ')[0]] ?? h.textContent.split(' · ')[0];
       link.onclick = () => {
-        book.scrollTop += h.getBoundingClientRect().top - quick.getBoundingClientRect().bottom - 10;
+        shelf.scrollTop = h.offsetTop - 12;
+        chosen = { link, top: shelf.scrollTop };
+        mark();
+        link.scrollIntoView({ block: 'nearest', inline: 'center' });
       };
       quick.append(link);
     }
+    let previous;
+    const mark = () => {
+      let current = 0;
+      const bottom = shelf.scrollTop + shelf.clientHeight >= shelf.scrollHeight - 1;
+      for (let i = 1; i < chapters.length; i++) {
+        if (!bottom && chapters[i].offsetTop > shelf.scrollTop + 26) break;
+        current = i;
+      }
+      if (chosen && Math.abs(chosen.top - shelf.scrollTop) > 1) chosen = null;
+      const link = chosen?.link ?? quick.children[current];
+      if (!link || previous === link) return;
+      previous?.removeAttribute('aria-current');
+      link.setAttribute('aria-current', 'location');
+      previous = link;
+      if (
+        link.offsetLeft < quick.scrollLeft ||
+        link.offsetLeft + link.offsetWidth > quick.scrollLeft + quick.clientWidth
+      ) {
+        quick.scrollLeft = link.offsetLeft - (quick.clientWidth - link.offsetWidth) / 2;
+      }
+    };
+    shelf.onscroll = mark;
+    if (window.ResizeObserver) {
+      const size = new ResizeObserver(() => {
+        quick.onscroll();
+        mark();
+      });
+      size.observe(shelf);
+      book.addEventListener('close', () => size.disconnect(), { once: true });
+    }
     ui.open(book);
-    book.scrollTop = quick.scrollLeft = 0;
+    shelf.scrollTop = quick.scrollLeft = 0;
+    quick.onscroll();
+    mark();
   };
   ui.enterHouse = enter;
   return { leave, stand, labels, excursion, night };

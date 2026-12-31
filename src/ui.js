@@ -563,9 +563,11 @@ export function controls(town, player, audio, refresh, record, travel, state) {
         (down('ShiftLeft', 'ShiftRight') || running ? 4.25 : 2.13) / Math.max(1, Math.hypot(forward, right));
       const heading = player.yaw;
       const turn = turnDelta;
+      const freeLook=looking;
       turnDelta = 0;
       looking = false;
       return path.read(dt, {
+        freeLook,
         dx: (Math.sin(heading) * forward + Math.cos(heading) * right) * speed * dt,
         dz: (-Math.cos(heading) * forward + Math.sin(heading) * right) * speed * dt,
         turn

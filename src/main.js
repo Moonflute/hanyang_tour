@@ -333,7 +333,7 @@ async function init() {
     }
     const before=town.exchange;
     const line=state.indoor?null:everyday(scene,town,player,state,ambience);
-    if(town.exchange!==before)ui.checkNearby();
+    if(town.exchange!==before&&!streetPanel.open)ui.checkNearby();
     overhear(line);
     scene.render(state);
     wind(performance.now(), true);
@@ -350,7 +350,9 @@ async function init() {
       return scene.paper?.ctx.canvas??canvas;
     }finally{
       Object.assign(state,{intro,motion,turn});
-      refresh();
+      // This synchronous still already includes the new year and lens.
+      // A paused street needs another frame only on an external change.
+      dirty=!streetPanel.open;
     }
   }
   sketchbook({ui,town,player,state,traces,travel,ambience,expose});
@@ -367,7 +369,8 @@ async function init() {
       ui.stop();
       border.abandon();
       const first=scene.scene;
-      streetDial({root:streetPanel,scene,town,player,ambience,ui,reduce,expose,fail:showTravelError,
+      const tracks=state.tracks;
+      streetDial({root:streetPanel,scene,town,player,ambience,ui,reduce,fail:showTravelError,
         prepare(stop) {
           const draft=Object.assign(Object.create(scene),{scene:new scene.scene.constructor(),lamps:[]});
           try {
@@ -383,7 +386,7 @@ async function init() {
           if(!panel)return;
           const lift=Math.min(innerHeight*.146,(innerHeight-panel.getBoundingClientRect().top)*.42);
           scene.lensAt(.93,0,lift);
-          expose();
+          return expose();
         },
         display(draft,point) {
           scene.paper?.fast?.queue?.cancel();
@@ -394,15 +397,17 @@ async function init() {
           Object.assign(player,point);
           scene.prepare(town);
           if(draft.scene!==first)dress();
+          state.tracks=draft.scene===first?tracks:null;
           wind=breeze(scene.camera,town,reduce,state,scene.lamps);
           scene.inkTime.initial=true;
           scene.inkTime.update(scene.camera,player,0);
           stride=0;
           residents(town,player,state,0,true);
-          expose();
+          if(streetPanel.open)return expose();
         },
         finish(changed,anchor,home) {
           scene.lensAt(1,0,0);
+          if(!changed)ui.checkNearby();
           if(changed){
             if(!home.epoch)savedPoint=anchor;
             arrived(town.stop);

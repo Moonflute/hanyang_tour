@@ -3,8 +3,8 @@ import { random } from '../art.js';
 import { lantern } from '../architecture.js';
 import { inscription } from './lettering.js';
 import { rock } from './terrain.js';
-import { mountainLane, distantRoofs } from './highlands.js';
-import { forked, bankSide, alongSlope, forkWidth, ridgeName, onSpur } from './slopes.js';
+import { mountainLane, distantRoofs, trailHeight } from './highlands.js';
+import { forked, bankSide, forkWidth, ridgeName, onSpur } from './slopes.js';
 import { vignette } from './passages.js';
 import { isSpan } from './waybook.js';
 import { landscape, paperLight, passers } from './waysides.js';
@@ -196,7 +196,7 @@ function trail(s, edge) {
       );
       for (const d of both) {
         const v = bend(edge, u) + d * w(u);
-        if (centre && edge.kind === 'coast' && d === (edge.index === 34 ? -1 : 1)) {
+        if (centre && edge.kind === 'coast' && d === bankSide(edge)) {
           b.quad(
             paint(u, d * w(u)),
             paint(t, d * w(t)),
@@ -376,7 +376,9 @@ function townMarker(town, edge, entry) {
     const side=bankSide(edge);
     const point=a=>world(edge,d>0?a:length-a,bend(edge,d>0?a:length-a)+side*forkWidth(edge,a));
     const spot=point(31.72),target=point(38.41);
-    const view=lookout(spot.x,spot.z,target.x,target.z,-.073);
+    const sea=edge.kind==='coast';
+    const focus=sea?world(edge,middle-32.9*d,side*18.5):target;
+    const view=lookout(spot.x,spot.z,focus.x,focus.z,sea?-.337:-.073);
     const peak={...spot,arrival:view,wayside:true,spur:true,to:edge.to,name:ridgeName(edge)};
     town['ridge-'+edge.to]=peak;
     const from=point(19.38),toward=point(25.5);
@@ -387,9 +389,7 @@ function townMarker(town, edge, entry) {
   const x = middle - d * (span || open ? 8.34 : edge.kind === 'gate' ? 12.772 : 6.62);
   const side =
     edge.kind === 'coast'
-      ? edge.index === 34
-        ? -1
-        : 1
+      ? bankSide(edge)
       : edge.kind === 'falls'
         ? edge.index % 2
           ? -1
@@ -604,7 +604,8 @@ export function roadSurface(town) {
     const e = branch(localTown, p);
     if (!e) return 0;
     const [u,v] = local(e, p);
-    return e.water ? 0.018 : level(e, u) + 0.039 + (forked(e)?alongSlope(e,u,v-bend(e,u)):0);
+    if (e.water) return 0.018;
+    return forked(e) ? trailHeight(e, u, v) : level(e, u) + 0.039;
   };
 }
 

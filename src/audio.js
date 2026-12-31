@@ -1,6 +1,6 @@
 // Procedural wind, water, rainfall, birds and footfalls.
 import { forked, onSpur, bankSide, forkWidth } from './world/slopes.js';
-import { branch, local, world, bend, middle, halfSpan } from './world/connections.js';
+import { branch, local, world, bend, middle, halfSpan, length } from './world/connections.js';
 import { isSpan } from './world/waybook.js';
 import { river, shelter, bridges } from './places.js';
 
@@ -364,13 +364,17 @@ export class Ambience {
     if(edge&&!edge.water){
       const [u]=local(edge,this.player);
       const gap=Math.abs(u-middle);
-      if((isSpan(edge.kind)||edge.kind==='coast')&&gap<42){
+      if(edge.kind==='coast'&&gap<54){
+        const x0=Math.max(26,Math.min(length-26,u));
+        const source=world(edge,x0,bankSide(edge)*12.3);
+        surf=.85*Math.min(1,(54-gap)*.09);
+        channel=pan(source.x,source.z);
+      }else if(isSpan(edge.kind)&&gap<42){
         const side=edge.kind==='falls'?(edge.index%2?-1:1):bankSide(edge);
-        const source=world(edge,middle,side*(edge.kind==='coast'?13:edge.kind==='falls'?10:2));
+        const source=world(edge,middle,side*(edge.kind==='falls'?10:2));
         const strength=1-Math.max(0,gap-halfSpan*.64)/36;
         channel=pan(source.x,source.z);
-        if(edge.kind==='coast')surf=.85*strength;
-        else near=Math.max(near,strength*(edge.kind==='falls'?1.23:.82));
+        near=Math.max(near,strength*(edge.kind==='falls'?1.23:.82));
       }
       if(this.nature>0&&['pine','blossom','bamboo'].includes(edge.kind)&&time>=(this.nextChime??0)){
         const v=edge.reverse?109.7:34.3;

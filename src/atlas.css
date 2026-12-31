@@ -15,6 +15,9 @@
   border:none;
   box-shadow:none;
   overflow:hidden;
+  /* The hands extend beyond the paper. Focusing a tab while it unfolds
+     must never scroll the whole dialog sideways. */
+  overflow:clip;
 }
 #mapDialog[open] { display:grid;place-items:center; }
 #mapDialog::backdrop { background:#170d0561;backdrop-filter:blur(4px); }

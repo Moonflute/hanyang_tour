@@ -7,6 +7,7 @@ import { river } from '../places.js';
 import { leaves, inscription } from './lettering.js';
 import { level, frameFor, middle, bend, halfSpan } from './connections.js';
 import { isSpan } from './waybook.js';
+import { bankSide } from './slopes.js';
 import { paperLight } from './waysides.js';
 import { rock } from './terrain.js';
 const sides = [-1, 1];
@@ -298,8 +299,34 @@ function waterfall(b, stones, rng, d) {
 }
 
 function shore({ s, b, edge, stones, rng, ground }) {
-  const d = edge.index === 34 ? -1 : 1;
+  const d = bankSide(edge);
   wet(s, middle, 15.28 * d, 2 * halfSpan + 0.12, 24.14);
+  // Let walkers see down to the sea from the entire cliff path.
+  const horizon = 32.1;
+  for (const q of sides) {
+    const x = middle + q * (halfSpan + 20.3);
+    wet(s, x, d * (horizon + 3.8) * 0.5, 40.6, horizon - 3.8);
+    for (let i = 0; i < 5; i++) {
+      const u = x + q * (i * 7.08 - 13);
+      const v = d * (horizon - 2.03 - 1.17 * sin(u * 1.38));
+      rock(stones, u, water - 0.62, v, 1.12 + 0.81 * (i % 2), 1.54 + 0.83 * cos(i * 2.6), 'black', 5);
+    }
+    hull(b, x + q * 3.14, d * (18.52 + q * 0.92), 2.71, 0.824, true);
+    // Scatter a second promontory where the water meets the edge of
+    // the village apron. Its profile is different from the islets.
+    for (let j = 0; j < 5; j++) {
+      rock(
+        stones,
+        x + q * (18.3 + sin(j * 2.17) * 0.61),
+        water - 0.98,
+        d * (8.5 + j * 4.64),
+        2.66,
+        2.55 + sin(j * 2),
+        'black',
+        5
+      );
+    }
+  }
   for (const q of sides) {
     const x = middle + q * halfSpan;
     b.box(

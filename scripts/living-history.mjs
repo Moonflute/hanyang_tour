@@ -121,12 +121,51 @@ test('the five moments of one family keep their faces and the street, but change
   }
   assert.equal(stories.size, 5);
 });
-import { forked, extraHeight, forkWidth } from '../src/world/slopes.js';
-import { byTown, branch, advance } from '../src/world/connections.js';
+import { forked, extraHeight, forkWidth, bankSide } from '../src/world/slopes.js';
+import { byTown, branch, advance, local, bend } from '../src/world/connections.js';
 import { onPath, itinerary, scenicRoute } from '../src/world/traveller.js';
 import { createStop } from '../src/world/visits.js';
 import { stroll } from '../src/routes.js';
 import { walk } from '../src/town.js';
+// Sample the actual triangles instead of using another copy of the
+// elevation formula. Check both halves of the island of rock between
+// the paths, including the side visible only when walking downhill.
+function checkTreads(scene, town, edge) {
+  const pass = town.stop.id + '/' + edge.to;
+  let checked = 0;
+  for (const m of scene.children) {
+    if (m.userData.road !== edge.index || m.userData.shade) continue;
+    const points = m.geometry.attributes.position,
+      indices = m.geometry.index.array;
+    const axis = edge.dir ? 0 : 2;
+    const p = points.array;
+    for (let i = 0; i < indices.length; i += 3) {
+      const a = indices[i] * 3,
+        b = indices[i + 1] * 3,
+        c = indices[i + 2] * 3;
+      const A = p[a + axis],
+        B = p[b + axis],
+        C = p[c + axis];
+      if (Math.max(A, B, C) - Math.min(A, B, C) !== 31 / 32) continue;
+      const x = (p[a] + p[b] + p[c]) / 3,
+        z = (p[a + 2] + p[b + 2] + p[c + 2]) / 3;
+      const pt = { x, z },
+        d = advance(edge, pt);
+      // Cliff backs and distant silhouettes extend past both collision banks.
+      if (d < 17 || d > 51) continue;
+      const [u, lateral] = local(edge, pt);
+      const v = bankSide(edge) * (lateral - bend(edge, u));
+      if (v < -2.74 || v > Math.max(2.98, forkWidth(edge, u) + 1.62) || !clearAt(town, x, z, 0.294)) continue;
+      const y = (p[a + 1] + p[b + 1] + p[c + 1]) / 3;
+      const gap = Math.abs(town.elevation(pt) - y);
+      if (gap > 0.115) assert.fail([pass, ...local(edge, pt), gap].join(' '));
+      assert.equal(branch(town, pt), edge, pass);
+      checked++;
+    }
+  }
+  assert.ok(checked > 128, pass + ' has too few walkable patches');
+}
+
 test('the upper paths rise, turn and rejoin on both sides of every pass', () => {
   const errors = [];
   let count = 0;
@@ -143,6 +182,29 @@ test('the upper paths rise, turn and rejoin on both sides of every pass', () => 
         start = town['climb-' + to].arrival;
       assert.ok(ridge.spur && view.arrival && clearAt(town, start.x, start.z), pass);
       assert.ok(town.area(ridge.arrival).includes(ridge.name), pass);
+      checkTreads(w.scene, town, edge);
+      if (edge.kind === 'coast') {
+        // Only turn towards the open water on an outbound walk up the bluff.
+        assert.equal(onPath(edge, 34).glance, undefined);
+        assert.equal(onPath(edge, 34, true, -1).glance, undefined);
+        assert.equal(onPath(edge, 34, true).glance.weight, 1);
+        assert.equal(onPath(edge, 50, true).glance, undefined);
+        const walker = { ...onPath(edge, 29, true), yaw: 1, pitch: 0.39 };
+        const hike = stroll(
+          walker,
+          () => {},
+          () => {},
+          { querySelector: () => ({}) }
+        );
+        hike.go(view, scenicRoute(town, walker, { ...view, spur: true }));
+        const step = hike.read(0.1, { dx: 0, dz: 0, turn: 0, freeLook: true });
+        assert.ok(Math.hypot(step.dx, step.dz) > 0 && hike.active);
+        assert.equal(walker.yaw, 1);
+        assert.equal(walker.pitch, 0.39);
+        const manual = { dx: 0.2, dz: 0, turn: 0 };
+        assert.equal(hike.read(0.1, manual), manual);
+        assert.ok(!hike.active);
+      }
       let peak = 0;
       for (const upper of [true, false]) {
         let prev;
@@ -197,6 +259,10 @@ test('the upper paths rise, turn and rejoin on both sides of every pass', () => 
           walk(p, s.dx, s.dz, town.blocks);
           if (!Number.isFinite(p.pitch + p.yaw)) throw Error(pass);
           const d = advance(edge, p);
+          if (from === start && edge.kind === 'coast' && d > 34 && d < 39) {
+            const { glance } = onPath(edge, d, true);
+            assert.ok(Math.cos(glance.yaw - p.yaw) > 0.9 && p.pitch < -0.27, pass);
+          }
           if (d >= 27 && d < 44) hi = Math.max(hi, town.elevation(p) - town.elevation(onPath(edge, d)));
           height = Math.max(height, town.elevation(p));
         }

@@ -128,7 +128,10 @@ export function stroll(player, stopInput, refresh, control = document.querySelec
       return manual;
     }
     const q = journey;
-    if (manual.turn) q.paused = 2.4;
+    if (manual.turn || manual.freeLook) {
+      q.paused = 2.4;
+      q.freeLook = true;
+    }
     q.paused = Math.max(0, q.paused - dt);
     while (q.index < q.p.length && Math.hypot(q.p[q.index].x - player.x, q.p[q.index].z - player.z) < 0.039)
       q.index++;
@@ -158,11 +161,18 @@ export function stroll(player, stopInput, refresh, control = document.querySelec
       dz = next.z - player.z;
     const remaining = Math.hypot(dx, dz);
     const fraction = Math.min(1, (pace * dt) / remaining);
-    const heading = Math.atan2(dx, -dz);
+    let heading = Math.atan2(dx, -dz);
+    if (next.glance && !q.freeLook) {
+      const gap = next.glance.yaw - heading;
+      heading += Math.atan2(Math.sin(gap), Math.cos(gap)) * next.glance.weight;
+    }
     const delta = Math.atan2(Math.sin(heading - player.yaw), Math.cos(heading - player.yaw));
     const turn = q.paused ? 0 : Math.min(1.33 * dt, Math.max(-1.33 * dt, delta * (1 - Math.exp(-dt * 3))));
     player.yaw += turn;
-    if (!q.paused) player.pitch += ((next.pitch ?? -0.03) - player.pitch) * (1 - Math.exp(-dt * 1.47));
+    if (!q.paused) {
+      const pitch = q.freeLook && next.glance ? next.glance.pathPitch : next.pitch;
+      player.pitch += ((pitch ?? -0.03) - player.pitch) * (1 - Math.exp(-dt * 1.47));
+    }
     if (pace > 0 && Math.hypot(player.x - q.x, player.z - q.z) < 0.0001) q.blocked = (q.blocked || 0) + dt;
     else q.blocked = 0;
     q.x = player.x;

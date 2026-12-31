@@ -29,6 +29,14 @@ export function onPath(edge, d, spur = false, heading = 1) {
     const h = (x) => level(edge, x) + (spur ? extraHeight(edge, x) : 0);
     const k = heading * (edge.reverse ? -1 : 1) * 1.7;
     p.pitch = Math.atan2(h(u + k) - h(u - k), Math.hypot(3.4, v(u + k) - v(u - k))) * 0.76 - 0.07;
+    // The sea is below shoulder height on this path. Glance towards the
+    // inlet without turning the walker's feet away from the path.
+    if (spur && heading > 0 && edge.kind === 'coast' && d > 24 && d < 49) {
+      const weight = ease((d - 24) / 9) * ease((49 - d) / 9);
+      const aim = world(edge, u + 6 * Math.sign(k), bankSide(edge) * 18);
+      p.glance = { yaw: Math.atan2(aim.x - p.x, p.z - aim.z), weight, pathPitch: p.pitch };
+      p.pitch += (-0.37 - p.pitch) * weight;
+    }
   }
   return p;
 }

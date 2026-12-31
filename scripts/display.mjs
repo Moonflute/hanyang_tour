@@ -402,3 +402,39 @@ test('worker reuses only its last matching camera, light field and weather', asy
   }
   world.clear();
 });
+
+test('a moving pass skips street copies and caches the next stationary background', async (t) => {
+  t.after(() => delete globalThis.__PAPER_WASM__);
+  for (const accelerated of [false, true]) {
+    if (accelerated)
+      globalThis.__PAPER_WASM__ = readFileSync(new URL('../native/paper.wasm', import.meta.url)).toString('base64');
+    const el = canvas();
+    const world = new Painting(await openDisplay(el), art);
+    const p = world.paper;
+    world.resize(0.7);
+    assert.equal(!!p.fast, accelerated);
+    assert.equal(p.moving, true);
+    const town = createStop(world, byId.get('jeonju'));
+    world.prepare(town);
+    const eye = town['ridge-damyang'].arrival;
+    residents(town, eye, day, 0, true);
+    p.backDepth.fill(-1);
+    p.backPigment.fill(0xffaabbcc);
+    for (const angle of [0.24, 0.1, 0]) {
+      world.camera.position.set(eye.x, town.elevation(eye) + 1.605, eye.z);
+      world.camera.rotation.set(eye.pitch, angle - eye.yaw, 0);
+      world.render(day);
+      assert.equal(p.base, null);
+      assert.ok(p.backDepth.every((v) => v === -1));
+      assert.ok(p.backPigment.every((v) => v === 0xffaabbcc));
+    }
+    const last = el.output;
+    world.render(day);
+    assert.equal(p.base, world.scene);
+    assert.deepEqual(el.output, last);
+    assert.ok(p.backDepth.some((v) => v > 0));
+    world.render(day);
+    assert.deepEqual(el.output, last);
+    world.clear();
+  }
+});

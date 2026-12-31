@@ -119,9 +119,10 @@ export class PaperRenderer {
     const { camera, frustum, scene, viewProjection } = painting;
     this.field = painting.ink.uniforms.lights.value.image.data;
     this.eye = camera.position;
+    const sameLens = this.matrix.equals(viewProjection);
     const stable =
       this.base === scene &&
-      this.matrix.equals(viewProjection) &&
+      sameLens &&
       this.hazy === state.fog > 0.8 &&
       this.night === state.night > 0.29;
     this.fast?.begin(this, painting, stable);
@@ -132,7 +133,10 @@ export class PaperRenderer {
       depth.set(this.backDepth);
       pigment.set(this.backPigment);
     } else {
-      this.base = scene;
+      // A walking frame immediately changes perspective. Skip saving
+      // two entire buffers until the camera holds still for one frame.
+      // Keep caching a stationary live scene even at moving resolution.
+      this.base = this.moving && !sameLens ? null : scene;
       this.hazy = state.fog > 0.8;
       this.night = state.night > 0.29;
       this.matrix.copy(viewProjection);
@@ -159,7 +163,7 @@ export class PaperRenderer {
         }
         this.drawMesh(mesh.geometry, actor, shadow, layer === 0 ? frustum : null, !!u.night);
       }
-      if (layer === 0) {
+      if (layer === 0 && this.base) {
         this.backDepth.set(depth);
         this.backPigment.set(pigment);
       }

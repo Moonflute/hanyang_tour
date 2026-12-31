@@ -179,10 +179,16 @@
   <p role="status" id="albumNote"></p>
 </dialog>
 <dialog class="outing-page" id="visitsDialog" aria-labelledby="visitsTitle">
-  <button class="close" aria-label="접기"><svg><use href="#close"/></svg></button>
-  <h2 id="visitsTitle">골목 마실</h2>
-  <p></p>
-  <nav id="visitLinks" aria-label="마실 목록 바로가기"></nav>
+  <div class="visit-title">
+    <button class="close" aria-label="접기"><svg><use href="#close"/></svg></button>
+    <h2 id="visitsTitle">골목 마실</h2>
+    <p></p>
+  </div>
+  <div class="visit-tabs">
+    <button class="prev-tabs" aria-label="앞쪽 마실 목록"><svg viewBox="0 0 20 20"><path d="m13 4-6 6 6 6"/></svg></button>
+    <nav id="visitLinks" aria-label="마실 목록 바로가기"></nav>
+    <button class="more-tabs" aria-label="뒤쪽 마실 목록"><svg viewBox="0 0 20 20"><path d="m7 4 6 6-6 6"/></svg></button>
+  </div>
   <div class="listings"></div>
 </dialog>
 <dialog class="outing-page" id="tripBook" aria-labelledby="tripTitle">

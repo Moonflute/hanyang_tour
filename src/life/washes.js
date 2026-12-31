@@ -14,7 +14,7 @@ function hills(fx, e, u, t, state) {
     d = bankSide(e);
   const snow = e.kind === 'snow',
     wet = e.kind === 'falls';
-  if (a > 21) {
+  if (a > 21 && e.kind !== 'coast') {
     for (const dir of [1, -1]) {
       const x = dir === 1 ? (high ? 48.9 : 49) : high ? 95.1 : 95;
       if (Math.abs(u - x) > 31) continue;
@@ -33,6 +33,19 @@ function hills(fx, e, u, t, state) {
           0.42 * (1 - k)
         );
       }
+    }
+  }
+  if (e.kind === 'coast' && a > 18 && a < 64) {
+    // Thin changing foam at the foot of the headland.
+    const dir = u > middle ? -1 : 1;
+    for (let i = 0; i < 26; i++) {
+      const f = frac(t * 0.183 + i * 0.621);
+      const x = 33.82 + sin(i * 2.6) * 13.71 + sin(i * 0.97 + t * 0.42) * 1.3;
+      const v = d * (19.14 + cos(i * 0.48) * 1.63 - 3.4 * f);
+      const w = (0.34 + 0.83 * frac(i * 0.618)) * sin(Math.PI * f);
+      const p = world(e, dir === 1 ? x : length - x, v);
+      const q = world(e, dir === 1 ? x + w : length - x - w, v + cos(i + f) * 0.26);
+      fx.stroke(p.x, river.level + 0.086, p.z, q.x, river.level + 0.091, q.z, 0.04, 0xeae7d9, 0.009);
     }
   }
   if (wet && a > 42) {

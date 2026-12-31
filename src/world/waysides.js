@@ -265,8 +265,10 @@ function rice(b, x, y, z, t, rng) {
   }
 }
 
-export function bamboo(b, x, y, z, d, rng) {
-  const h = 5.4 + 3.5 * rng(),
+export function bamboo(b, x, y, z, d, rng, uphill = false) {
+  // On the pass, the path is above the root and the canopy leans
+  // uphill. Leave headroom for the walker across the whole curve.
+  const h = (uphill ? 6.2 : 5.4) + 3.5 * rng(),
     x1 = x + 0.622 * (rng() - 0.5),
     z1 = z - d * (0.61 + rng() * 1.84);
   const colour = rng() < 0.56 ? '486547' : '6d7c42';
@@ -279,7 +281,7 @@ export function bamboo(b, x, y, z, d, rng) {
       const r = 0.13 - 0.074 * u;
       b.tri([p[0] - r, p[1], p[2] - r * d], [p[0] + r, p[1], p[2] - r * d], stem(u + 0.014), 'd8cba3');
     }
-    if (j < 4) continue;
+    if (j < (uphill ? 6 : 4)) continue;
     const sign = j % 2 ? 1 : -1,
       a = 1.01 + rng() * 0.41;
     const tail = [p[0] + sign * a, p[1] + 0.64, p[2] - a * 0.69 * d];
@@ -344,11 +346,11 @@ export function blossoms(b, x, y, z, h, rng) {
 }
 
 // The short tilted clusters let the green underside show through the snow.
-function snowPine(b, x, y, z, h, rng) {
+export function snowPine(b, x, y, z, h, rng, whorls=12) {
   const lean = (rng() - 0.5) * 0.8;
   b.stick([x, y - 0.18, z], [x + lean, y + h, z], 0.184, iron, 0.039, 5, 'timber');
-  for (let j = 0; j < 12; j++) {
-    const u = j / 12,
+  for (let j = 0; j < whorls; j++) {
+    const u = j / whorls,
       angle = j * 2.396 + x * 0.72;
     const r = (1 - u * 0.79) * (0.238 + rng() * 0.102) * h;
     const s = x + lean * (0.25 + u * 0.74);
@@ -357,13 +359,16 @@ function snowPine(b, x, y, z, h, rng) {
       v = z + r * 0.56 * cos(angle),
       f = r * 0.42 + 0.13;
     const mark = (dy, w, c) => {
+      // Displace the snow both vertically and outwards. Two coplanar
+      // leaf clusters otherwise flicker even when the trunk is still.
+      const tip=v + dy*.139;
       leaves(
         b,
         2,
-        [a - 0.5 * w, t + dy + f, v],
-        [a + 0.5 * w, t + dy + f, v],
-        [a + 0.5 * w, t + dy - f, v],
-        [a - 0.5 * w, t + dy - f, v],
+        [a - 0.5 * w, t + dy + f, tip],
+        [a + 0.5 * w, t + dy + f, tip],
+        [a + 0.5 * w, t + dy - f, tip],
+        [a - 0.5 * w, t + dy - f, tip],
         c
       );
       leaves(

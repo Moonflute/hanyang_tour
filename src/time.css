@@ -1151,14 +1151,26 @@ body:has(#mapDialog.time-sheet[open]) #hud {
 .dial-action .confirm-time span{width:.5em}
 .dial-date{
   padding:18px 24px;position:absolute;inset:38% auto auto 50%;translate:-50% -50%;text-align:center;
+  max-height:calc(100dvh - 16px);overflow:auto;touch-action:pan-y;
   width:min(320px,96%);box-shadow:0 0 0 100vmax #190e064f,0 5px 23px #35190852,inset 0 0 0 4px #efdcb2;
 }
 .dial-date div{display:flex;margin-top:12px;align-items:center;gap:8px;justify-content:center}
 .dial-date input,.dial-date select{font-size:20px;width:43%;height:45px;text-align:center;background:#fffaed;border:1px solid #a98552;color:#402513}
-.dial-date small{font-size:13px;color:#783326}
+.dial-date small{display:block;font-size:13px;color:#783326;margin-top:6px}
+.dial-date [aria-invalid=true]{outline:2px solid #932e16}
+.dial-date:has([aria-invalid=true]) small{font-weight:bold;color:#8a2819}
 @media(max-width:570px),(max-height:530px){
   .year-tools{margin-top:6px}
   #turnYear{font-size:13px;padding:3px 8px}
+}
+/* Give named phases (e.g. 1592년 · 함락 뒤) their own tap area. */
+@media(max-width:410px){
+  #leisure #album span{display:none}
+  .year-tools #eras{gap:.32em;letter-spacing:0;padding-inline:8px}
+}
+@media(max-width:350px){
+  #turnYear svg{display:none}
+  .year-tools #eras{gap:.23em;padding-inline:7px}
 }
 @media(max-width:700px) and (orientation:portrait){
   .dial-bottom{flex-direction:column;gap:4px;bottom:max(9px,env(safe-area-inset-bottom))}
@@ -1176,5 +1188,9 @@ body:has(#mapDialog.time-sheet[open]) #hud {
   .dial-caption{left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));translate:0;padding:7px 5px 7px 14px;min-width:0}
   .dial-caption strong{font-size:15px}
   .dial-date{top:50%}
+}
+@media(max-height:345px){
+  .dial-date{top:50%;padding:9px 12px}
+  .dial-date div{margin-top:6px}
 }
 @media(prefers-reduced-motion:reduce){#turnYear svg{transition:none}}
