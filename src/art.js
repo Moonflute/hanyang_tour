@@ -149,7 +149,10 @@ export async function loadArt(display) {
         resizeWidth: side,
         resizeHeight: side,
         resizeQuality: 'high',
-        premultiplyAlpha: 'none'
+        // Canvas normally composites premultiplied pixels. Asking it to
+        // unpremultiply this 4096px sheet and convert it back is expensive.
+        // WebGL samples the straight colour channels in the ink shader.
+        premultiplyAlpha: display.gpu ? 'none' : 'default'
       });
     } catch {
       // fit() below also works on browsers that cannot resize bitmaps.
@@ -162,7 +165,18 @@ export async function loadArt(display) {
   atlas.flipY = false;
   atlas.anisotropy = 2;
   atlas.needsUpdate = true;
-  return { panorama, letters, paper, atlas, simplified: !mountains || !pattern };
+  return { panorama, letters, paper, atlas, releaseSources, simplified: !mountains || !pattern };
+}
+
+// These textures belong to this visit. A driver reset uses them once to
+// construct the Canvas sheets, then no GPU material needs its source again.
+function releaseSources() {
+  for (const texture of [this.atlas, this.letters, this.panorama, this.paper]) {
+    const image = texture.image;
+    image?.close?.();
+    if (image?.getContext) image.width = image.height = 1;
+    texture.image = null;
+  }
 }
 
 function noiseSheet() {

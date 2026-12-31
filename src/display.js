@@ -1,9 +1,8 @@
 // Select a drawing surface before allocating the full desktop textures.
 // The original #view remains the input surface, even after a driver reset.
-import * as THREE from 'three';
 import { PaperRenderer } from './paper-renderer.js';
 
-export function openDisplay(canvas, forcePaper = false) {
+export async function openDisplay(canvas, forcePaper = false) {
   const display = { canvas, gpu: null, limit: 2048, slow: false, failed: false };
   if (forcePaper) return display;
   try {
@@ -20,8 +19,10 @@ export function openDisplay(canvas, forcePaper = false) {
     const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
     if (!(limit >= 2048)) return display;
     display.limit = Math.min(4096, limit);
-    const renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: false, alpha: false });
-    renderer.setClearColor(16777215, 0);
+    // A rejected module request takes the same Canvas path as a blocked context.
+    const { createRenderer } = await import('./webgl.js');
+    if (gl.isContextLost()) return display;
+    const renderer = createRenderer(canvas, gl);
     display.gpu = renderer;
     renderer.debug.onShaderError = (context, program) => {
       display.failed = true;
@@ -68,5 +69,8 @@ export function usePaper(display, art) {
   }
   display.failed = false;
   canvas.dataset.renderer = 'paper';
-  return new PaperRenderer(ctx, art);
+  const paper = new PaperRenderer(ctx, art);
+  // Switching to Canvas is permanent. Its pixel sheets now own the image data.
+  art.releaseSources?.();
+  return paper;
 }

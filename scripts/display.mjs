@@ -70,27 +70,27 @@ test.afterEach(() => {
   for (const key of Object.keys(screen)) delete globalThis[key];
 });
 
-test('WebGL can be unavailable, restricted, or explicitly bypassed', (t) => {
+test('WebGL can be unavailable, restricted, or explicitly bypassed', async (t) => {
   const el = canvas();
-  assert.equal(openDisplay(el).gpu, null);
+  assert.equal((await openDisplay(el)).gpu, null);
   el.getContext = () => ({ isContextLost: () => true });
-  assert.equal(openDisplay(el).gpu, null);
+  assert.equal((await openDisplay(el)).gpu, null);
   el.getContext = () => ({ isContextLost: () => false, getParameter: () => 1024 });
-  assert.equal(openDisplay(el).gpu, null);
+  assert.equal((await openDisplay(el)).gpu, null);
   const warning = t.mock.method(console, 'warn', () => {});
   let attempts = 0;
   el.getContext = () => {
     attempts++;
     throw Error('blocked');
   };
-  assert.equal(openDisplay(el, true).gpu, null);
+  assert.equal((await openDisplay(el, true)).gpu, null);
   assert.equal(attempts, 0);
-  assert.equal(openDisplay(el).gpu, null);
+  assert.equal((await openDisplay(el)).gpu, null);
   assert.equal(warning.mock.callCount(), 1);
 });
 
-test('paper clips a street crossing the eye and keeps the nearest colour in either draw order', () => {
-  const world = new Painting(openDisplay(canvas()), art);
+test('paper clips a street crossing the eye and keeps the nearest colour in either draw order', async () => {
+  const world = new Painting(await openDisplay(canvas()), art);
   const p = world.paper;
   p.model.copy(world.camera.projectionMatrix);
   const wall = (z, color) => {
@@ -119,9 +119,9 @@ test('paper clips a street crossing the eye and keeps the nearest colour in eith
   assert.ok(p.depth.every(Number.isFinite));
 });
 
-test('without a GPU the tour draws a town, residents, night lighting and a new view after travel', () => {
+test('without a GPU the tour draws a town, residents, night lighting and a new view after travel', async () => {
   const el = canvas();
-  const world = new Painting(openDisplay(el), art);
+  const world = new Painting(await openDisplay(el), art);
   assert.equal(el.dataset.renderer, 'paper');
   for (const id of ['hanyang', 'bongsan', 'jeju']) {
     world.clear();
@@ -149,9 +149,9 @@ test('without a GPU the tour draws a town, residents, night lighting and a new v
   world.clear();
 });
 
-test('WebGL reflections work and a driver reset preserves conversation framing and controls', () => {
+test('WebGL reflections work and a driver reset preserves conversation framing and controls', async () => {
   const el = canvas();
-  const display = openDisplay(el);
+  const display = await openDisplay(el);
   const targets = [];
   display.gpu = {
     setSize() {},
@@ -162,7 +162,9 @@ test('WebGL reflections work and a driver reset preserves conversation framing a
     getContext: () => ({ isContextLost: () => false, getError: () => 0, NO_ERROR: 0 }),
     dispose() {}
   };
-  const world = new Painting(display, art);
+  let releases = 0;
+  const world = new Painting(display, { ...art, releaseSources() { releases++; } });
+  assert.equal(releases, 0);
   const town = createStop(world, byId.get('hanyang'));
   world.prepare(town);
   const player = town.start;
@@ -176,6 +178,7 @@ test('WebGL reflections work and a driver reset preserves conversation framing a
   world.render(day);
   assert.equal(el.dataset.renderer, 'paper');
   assert.ok(el.backing.output.some((value) => value > 0));
+  assert.equal(releases, 1);
   assert.equal(world.camera.zoom, 1.7);
   assert.equal(world.camera.view.offsetX, 35);
   assert.equal(world.camera.view.offsetY, 15);
@@ -207,12 +210,23 @@ test('automatic detail follows delivered frames without dropping below the origi
   assert.ok(q.area(false) > q.area(true));
 });
 
-test('resizing preserves the last frame and invalidates outstanding worker messages', (t) => {
+test('resizing preserves the last frame and invalidates outstanding worker messages', async (t) => {
   const surface = canvas();
-  const p = new Painting(openDisplay(surface), art).paper;
+  const p = new Painting(await openDisplay(surface), art).paper;
   const sent = [];
-  const worker = { postMessage: (job) => sent.push(job), terminate() {} };
+  const worker = {
+    postMessage(job, transfer) {
+      if (job.grain) {
+        assert.deepEqual(transfer, [job.grain.buffer, job.sky.buffer]);
+        sent.push(structuredClone(job, { transfer }));
+      } else sent.push(job);
+    },
+    terminate() {}
+  };
   const queue = new WashQueue(worker, p, null);
+  assert.ok(p.grain.byteLength && p.mountains.wash.byteLength);
+  assert.deepEqual(sent[0].grain, p.grain);
+  assert.deepEqual(sent[0].sky, p.mountains.wash);
   t.after(() => queue.stop());
   const reply = (data) => worker.onmessage({ data });
   reply({ ready: true });
@@ -237,13 +251,13 @@ test('resizing preserves the last frame and invalidates outstanding worker messa
   assert.equal(queue.submit(p, mock), false);
 });
 
-test('accelerated lighting, people, ink and reflections match new frames after every change', (t) => {
+test('accelerated lighting, people, ink and reflections match new frames after every change', async (t) => {
   const el = canvas();
   globalThis.__PAPER_WASM__ = readFileSync(new URL('../native/paper.wasm', import.meta.url)).toString(
     'base64'
   );
   t.after(() => delete globalThis.__PAPER_WASM__);
-  const world = new Painting(openDisplay(el), art);
+  const world = new Painting(await openDisplay(el), art);
   const p = world.paper;
   assert.ok(p.fast);
   const fast = p.fast;
@@ -287,10 +301,10 @@ test('accelerated lighting, people, ink and reflections match new frames after e
   world.clear();
 });
 
-test('the depth check skips hidden batches without changing any painted pixel', (t) => {
+test('the depth check skips hidden batches without changing any painted pixel', async (t) => {
   globalThis.__PAPER_WASM__ = readFileSync(new URL('../native/paper.wasm', import.meta.url)).toString('base64');
   t.after(() => delete globalThis.__PAPER_WASM__);
-  const el=canvas(),world=new Painting(openDisplay(el),art);
+  const el=canvas(),world=new Painting(await openDisplay(el),art);
   const p=world.paper,fast=p.fast,fn=fast.fn;
   const town=createStop(world,byId.get('hanyang'));
   world.prepare(town);
@@ -318,5 +332,73 @@ test('the depth check skips hidden batches without changing any painted pixel', 
     }
   }
   assert.ok(skipped>50);
+  world.clear();
+});
+
+test('overwriting part of the small geometry cache preserves the painted frame', async (t) => {
+  globalThis.__PAPER_WASM__ = readFileSync(new URL('../native/paper.wasm', import.meta.url)).toString('base64');
+  t.after(() => delete globalThis.__PAPER_WASM__);
+  const el = canvas();
+  const world = new Painting(await openDisplay(el), art);
+  const p = world.paper, k = p.fast;
+  const town = createStop(world, byId.get('hanyang'));
+  world.prepare(town);
+  const point = town.start;
+  world.camera.position.set(point.x, 1.605, point.z);
+  world.camera.rotation.set(point.pitch, -point.yaw, 0);
+  world.render(day);
+  const first = el.output;
+  const size = k.cursor - k.meshStart;
+  // Force several wraps without changing the camera or the street.
+  k.end = k.meshStart + Math.ceil(size * 0.82);
+  k.reset();
+  for (let i = 0; i < 3; i++) {
+    p.base = null;
+    world.render(day);
+    assert.deepEqual(el.output, first);
+  }
+  assert.ok(k.lap >= 2);
+  world.clear();
+});
+
+test('worker reuses only its last matching camera, light field and weather', async (t) => {
+  const bytes = readFileSync(new URL('../native/paper.wasm', import.meta.url));
+  globalThis.__PAPER_WASM__ = bytes.toString('base64');
+  let result;
+  globalThis.self = { postMessage(value) { result = value; } };
+  t.after(() => {
+    delete globalThis.__PAPER_WASM__;
+    delete globalThis.self;
+  });
+  await import('../src/paper-wash.worker.js');
+  const el = canvas();
+  const world = new Painting(await openDisplay(el), art);
+  const p = world.paper, k = p.fast;
+  const { wash: sky, w: sw, h: sh } = p.mountains;
+  const send = data => self.onmessage({ data });
+  send({ module: new WebAssembly.Module(bytes), grain: p.grain, sky, sw, sh });
+  assert.ok(result.ready);
+  const town = createStop(world, byId.get('hanyang'));
+  world.prepare(town);
+  const player = town.start;
+  world.camera.position.set(player.x, 1.605, player.z);
+  const angles = [0, 0, 0, 1.1, 1.1, 1.1, -1.5, -1.5];
+  for (const [i, angle] of angles.entries()) {
+    if (i === 6) p.resize(315, 173, 1);
+    world.camera.rotation.set(player.pitch, -player.yaw + angle, 0);
+    const state = { ...day, night: +(i >= 5), turn: +(i === 2), time: i, peopleTime: i };
+    residents(town, player, state, 0.18, true);
+    p.base = null;
+    world.render(state);
+    const { w, h } = p;
+    const buffer = new ArrayBuffer(w * h * 8);
+    new Float32Array(buffer, 0, w * h).set(p.depth);
+    new Uint32Array(buffer, w * h * 4).set(p.pigment);
+    // Simulate dropped jobs. The main view can be stable after a missed
+    // camera change, while the worker still has the earlier viewpoint.
+    send({ w, h, buffer, params: k.uniforms.slice(), age: k.inkTime.slice(), serial: +(i >= 6),
+      lights: i === 0 ? p.field : null, stable: i > 0 });
+    assert.deepEqual(new Uint8ClampedArray(result.buffer, 0, w * h * 4), el.output);
+  }
   world.clear();
 });

@@ -31,6 +31,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
   let stickZ = 0;
   let running = false;
   let turnDelta = 0;
+  let looking = false;
   let positionDirty = true;
   let paused = false;
   let lastTurn = 0;
@@ -299,7 +300,9 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     player.yaw += horizontal;
     turnDelta += horizontal;
     player.pitch = clamp(player.pitch + dy * settings.sensitivity, -1.19, 1.29);
-    refresh();
+    // Keep the last drag even if the pointer lifts before the next frame.
+    // Looking around does not require recomputing every offscreen pose.
+    looking = true;
   }
   view.oncontextmenu = (C) => C.preventDefault();
   view.onpointerdown = (C) => {
@@ -373,7 +376,6 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     running = command.running;
     joystick.firstElementChild.style.transform =
       'translate(' + stickX * radius + 'px,' + -stickZ * radius + 'px)';
-    refresh();
   }
   joystick.onpointerdown = (C) => {
     if (stick != null || C.button !== 0) return;
@@ -458,7 +460,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
       if (movement.includes(C.code)) {
         C.preventDefault();
         keys.add(C.code);
-        refresh();
+        if (!C.repeat) refresh();
       } else {
         if (!C.repeat) {
           if (C.code === 'KeyT') {
@@ -537,7 +539,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
       return sky.open;
     },
     get active() {
-      return !!state.sailing || path.active || keys.size > 0 || drag || stick != null || positionDirty;
+      return looking || !!state.sailing || path.active || keys.size > 0 || drag || stick != null || positionDirty;
     },
     read(dt) {
       if (sky.open) return { dx: 0, dz: 0, turn: 0 };
@@ -552,6 +554,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
       const heading = player.yaw;
       const turn = turnDelta;
       turnDelta = 0;
+      looking = false;
       return path.read(dt, {
         dx: (Math.sin(heading) * forward + Math.cos(heading) * right) * speed * dt,
         dz: (-Math.cos(heading) * forward + Math.sin(heading) * right) * speed * dt,

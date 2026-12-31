@@ -40,6 +40,7 @@ export const surfaceLighting = `
   uniform vec4 handLight, movingLamp, climate;
   vec3 illuminate(vec3 rgb,vec3 pos,vec2 coord){
     float evening=mood.x,night=mood.y,rain=mood.z,haze=mood.w;
+    if(evening+night+rain+haze==0.)return clamp(rgb,0.,1.);
     float grey=dot(rgb,vec3(.3,.56,.14));
     float lamp=texture2D(lights,(pos.xz*3.+vec2(320.,564.))/vec2(640.,976.)).r;
     lamp *= 1.-smoothstep(2.9,5.6,pos.y);

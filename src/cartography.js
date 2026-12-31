@@ -18,6 +18,7 @@ export function neighbourhood(town, player, locations) {
   const night = document.body.dataset.hour === 'night';
   let drawing = town.localDrawing;
   if (!drawing || drawing.size !== size || drawing.night !== night || drawing.far!==far) {
+    if (drawing) drawing.canvas.width = drawing.canvas.height = 1;
     drawing = town.localDrawing = paintVillage(town, size, night,far);
   }
   const { xy } = drawing;

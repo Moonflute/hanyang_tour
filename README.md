@@ -4,6 +4,12 @@
 
 조선 팔도에서 영감을 얻은 1인칭 수묵화 산책입니다. 고개를 돌리거나 걸음을 옮기면 멀리 있는 풍경부터 먹선과 담채가 서서히 채워집니다. PC와 모바일 브라우저에서 실행합니다. 이동에 엽전이나 임무가 필요하지 않습니다.
 
+## 8.1　유람 성능 개선
+
+한양에 처음 들어갈 때 필요한 파일을 줄였습니다. 지도와 음향은 원래 품질을 유지합니다. 호환 모드로 전투를 바라볼 때는 움직이는 부분을 중심으로 먹을 다시 입힙니다. 터치 기기에서 역사 현장을 가만히 볼 때는 초당 최대 30장으로 표시하고, 걷거나 시점을 돌리면 이 제한이 풀립니다.
+
+[성능 비교와 검사 조건](PLAN.md#81-최적화-기록)
+
 ## 8.0　그날의 한가운데서
 
 [동래성 전투](https://moonflute.github.io/hanyang_tour/#scene/dongnae) · [한산도 대첩](https://moonflute.github.io/hanyang_tour/#scene/hansan) · [명량해전](https://moonflute.github.io/hanyang_tour/#scene/myeongnyang) · [1592년 동래 장터](https://moonflute.github.io/hanyang_tour/#time/1592/busan)

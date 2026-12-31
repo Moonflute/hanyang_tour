@@ -545,6 +545,7 @@ function step(town, f, dt, player, distance) {
 export function residents(town, player, state, dt, force = false) {
   const time = state.peopleTime ?? state.time;
   const eye = town.elevation(player) + 1.605;
+  const facingX = sin(player.yaw), facingZ = cos(player.yaw);
   let changed = false,
     feet = false;
   for (const f of town.figures) {
@@ -557,7 +558,9 @@ export function residents(town, player, state, dt, force = false) {
     }
     const dx = player.x - a.x,
       dz = player.z - a.z;
-    const distance = Math.hypot(dx, dz);
+    const squared = dx * dx + dz * dz;
+    if (!force && squared > 34 * 34 && !a.patrol && !f.detail) continue;
+    const distance = Math.sqrt(squared);
     const close = distance < (mesh.geometry === f.far ? 7.75 : 9.35);
     if (close && mesh.geometry === f.far) {
       f.detail = costume(a.art, a.variant, a.job, a.parcel, a.features, a.cut);
@@ -571,7 +574,7 @@ export function residents(town, player, state, dt, force = false) {
     if (!force && distance > 34 && !a.patrol) continue;
     const lapse = time - f.lastPose;
     const visible =
-      force || distance < 2.4 || -dx * sin(player.yaw) + dz * cos(player.yaw) > -0.19 * distance;
+      force || distance < 2.4 || -dx * facingX + dz * facingZ > -0.19 * distance;
     if(state.living && dt>0 && distance<28) manners(town,f,time,dt);
     const cover = state.living && dt>0 ? shelterStep(town,f,state,dt,player) : null;
     const moved = cover ?? (a.patrol

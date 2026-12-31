@@ -37,13 +37,18 @@ export class WashQueue {
     worker.onmessageerror = () => this.stop();
     try {
       const { wash: sky, w: sw, h: sh } = paper.mountains;
-      worker.postMessage({ module, grain: paper.grain.slice(), sky: sky.slice(), sw, sh });
+      // Copy only the two views out of the WASM heap, then transfer ownership
+      // instead of cloning those copies again in the worker.
+      const grain = paper.grain.slice();
+      const wash = sky.slice();
+      worker.postMessage({ module, grain, sky: wash, sw, sh }, [grain.buffer, wash.buffer]);
       this.timeout = setTimeout(() => this.stop(), 6500);
     } catch {
       this.stop();
     }
   }
   cancel() {
+    if (this.pending) this.buffer = this.pending.buffer;
     this.pending = null;
     this.serial++;
   }
@@ -53,6 +58,7 @@ export class WashQueue {
     clearTimeout(this.timeout);
     this.worker.terminate();
     this.worker.onmessage = null;
+    this.buffer = this.field = null;
     this.refresh?.();
   }
   submit(paper, kernel) {
@@ -68,6 +74,7 @@ export class WashQueue {
       w,
       h,
       serial: this.serial,
+      stable: kernel.stable,
       buffer,
       field: paper.field,
       params: kernel.uniforms.slice(),

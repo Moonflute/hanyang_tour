@@ -72,6 +72,14 @@ for (const slow of [false, true])
             }
             for (const m of w.scene.children) {
               assert.ok(Number.isFinite(m.position.x + m.position.y + m.position.z + m.rotation.y), info.key);
+              if (m.visible && m.geometry.userData.quadStream) {
+                const { attributes, drawRange } = m.geometry;
+                for (const a of [attributes.position, attributes.tint]) {
+                  const count = drawRange.count / 6 * 4 * a.itemSize;
+                  assert.deepEqual(a.updateRanges, [{ start: 0, count }]);
+                  assert.ok(count <= a.array.length);
+                }
+              }
             }
           }
         }

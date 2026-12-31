@@ -2,6 +2,8 @@
 // threads or GPU required. JS owns the arena and validates buffer sizes.
 typedef unsigned char u8;
 typedef unsigned int u32;
+// The projected vertex arena holds at most 65536 points.
+typedef unsigned short Index;
 typedef struct {
   float x, y, z;
 } Vec;
@@ -125,6 +127,7 @@ static void face(const u8 *t, double x0, double y0, double z0, double u0, double
         continue;
       const u8 *px = rgba + 4 * (row * tw + col);
       if (shadow) {
+        if (!px[3]) continue;
         double opacity = px[3] * t[3] * .00001538;
         u32 old = image[k];
         int r = mix((old >> 16) & 255, t[0], opacity);
@@ -139,7 +142,7 @@ static void face(const u8 *t, double x0, double y0, double z0, double u0, double
   }
 }
 
-static void clip(const Vec *p, const UV *uv, const u32 *idx, const u8 *t) {
+static void clip(const Vec *p, const UV *uv, const Index *idx, const u8 *t) {
   Vertex polygon[4];
   int count = 0;
   double w = frame.w * .5, h = frame.h * .5;
@@ -195,7 +198,7 @@ int hidden(double x, double y, double z, double X, double Y, double Z) {
 }
 
 EXPORT(draw)
-void draw(const Vec *points, const UV *uv, const u8 *tint, const u8 *joints, const u32 *indices, Vec *p,
+void draw(const Vec *points, const UV *uv, const u8 *tint, const u8 *joints, const Index *indices, Vec *p,
           int begin, int end, int low, int high, int mode) {
   double w = frame.w * .5, h = frame.h * .5;
   flags = mode;
@@ -234,21 +237,20 @@ void draw(const Vec *points, const UV *uv, const u8 *tint, const u8 *joints, con
       if (ceil(i - .5) == ceil(j - .5))
         continue;
     }
-    if (right - left <= 2 && bottom - top <= 2) {
+    if (right - left <= 12 && bottom - top <= 12) {
       // Cheap rejection for small covered roof, lattice and fabric strokes.
       // Never discard if any covered centre may be in front of the ink.
-      int sx = ceil(left - .5), sy = ceil(top - .5);
-      int ex = ceil(right - .5), ey = ceil(bottom - .5);
-      if (sx >= 0 && sy >= 0 && ex <= frame.w && ey <= frame.h) {
-        float *nearby = frame.depth + sy * frame.w + sx;
-        double nearest = min(da, min(db, dc));
-        if (nearby[0] * nearest > 1.00001 &&
-            (ex == sx + 1 || nearby[1] * nearest > 1.00001) &&
-            (ey == sy + 1 || (nearby[frame.w] * nearest > 1.00001 &&
-             (ex == sx + 1 || nearby[frame.w+1] * nearest > 1.00001))))
-          continue;
+      int sx = max(0, ceil(left - .5)), sy = max(0, ceil(top - .5));
+      int ex = min(frame.w, ceil(right - .5)), ey = min(frame.h, ceil(bottom - .5));
+      double nearest = min(da, min(db, dc));
+      for (int row = sy; row < ey; row++) {
+        float *nearby = frame.depth + row * frame.w;
+        for (int col = sx; col < ex; col++)
+          if (nearby[col] * nearest <= 1.00001) goto visible;
       }
+      continue;
     }
+  visible:
     face(tint + a * 4, x, y, da, uv[a].u, uv[a].v, u, s, db, uv[b].u, uv[b].v, l, t, dc, uv[c].u, uv[c].v);
   }
 }
@@ -256,7 +258,21 @@ void draw(const Vec *points, const UV *uv, const u8 *tint, const u8 *joints, con
 // Screen-space washes. The camera has yaw and pitch but no roll.
 // Keep one value per channel so the hot path only does multiply-adds.
 extern double atan2(double y, double x);
-extern double asin(double x);
+// An interpolated octant covers both the sky and the drying strokes.
+// The last entry is duplicated for the diagonal. At 2048 intervals the
+// maximum angular interpolation error is below 2e-8 radians.
+#define STEPS 2048
+static double angles[STEPS + 2];
+static inline double bearing(double y, double x) {
+  double a = abs(y), b = abs(x);
+  if (a == 0) return atan2(y, x);
+  double f = (a > b ? b / a : a / b) * STEPS;
+  int i = (int)f;
+  double angle = mix(angles[i], angles[i + 1], f - i);
+  if (a > b) angle = PI * .5 - angle;
+  if (x < 0) angle = PI - angle;
+  return y < 0 ? -angle : angle;
+}
 static inline double mountain(const float *sky, int sw, int sh, double lat, double angle, double shift) {
   double u = (angle + shift + .99) / PI;
   int row = clamp(.932 - lat * 1.445) * (sh - 1);
@@ -279,9 +295,13 @@ static inline double channel(double color, double tone, double fibre, double sha
 
 // Depth, colour and the two neighbours that contribute an ink outline
 // determine a dry pixel. Water and moving lights must never be frozen.
-EXPORT(wash)
-void wash(const u8 *grain, const float *sky, int sw, int sh, const u8 *field, const u8 *age, int n,
-          const float *lastDepth, const u32 *lastInk, int reuse) {
+static inline __attribute__((always_inline))
+void applyWash(const u8 *grain, const float *sky, int sw, int sh, const u8 *field, const u8 *age, int n,
+               const float *lastDepth, const u32 *lastInk, int reuse, int clear) {
+  if (!angles[STEPS]) {
+    for (int i = 0; i <= STEPS; i++) angles[i] = atan2(i, STEPS);
+    angles[STEPS + 1] = angles[STEPS];
+  }
   const int w = frame.w, h = frame.h;
   const u32 *pigment = frame.pigment;
   const float *depth = frame.depth;
@@ -290,6 +310,7 @@ void wash(const u8 *grain, const float *sky, int sw, int sh, const u8 *field, co
   double xStep = m[16], yStep = m[17], lensX = m[18], lensY = m[19];
   double dusk = m[20], night = m[21], rain = m[22], fog = m[23], motion = m[24], turn = m[25], intro = m[26],
          strength = m[27];
+  if (clear) dusk = night = rain = fog = 0;
   double coast = m[28], longitude = m[29], mist = m[30], road = m[31], offset = m[32], cs = m[33], sn = m[34];
   double sx = m[35], sy = m[36], sz = m[37], time = m[38];
   int moving = m[39] != 0, light = m[43] != 0, drying = m[44] != 0;
@@ -339,13 +360,14 @@ void wash(const u8 *grain, const float *sky, int sw, int sh, const u8 *field, co
       double d = q ? 1 / q : 0, dist = q ? norm * d : 105;
       double r, g, b;
       if (!q) {
-        double lat = asin(clamp(ry / norm)), high = smooth((lat - .04) * 1.45), shade = 0;
+        double lat = ry <= 0 ? 0 : bearing(ry, sqrt(max(0, 1 + t * t + f * f - ry * ry)));
+        double high = smooth((lat - .04) * 1.45), shade = 0;
         if (lat < .61) {
           if (road < 1)
-            shade = mountain(sky, sw, sh, lat, atan2(rx, -rz), shift);
+            shade = mountain(sky, sw, sh, lat, bearing(rx, -rz), shift);
           if (road > 0)
             shade =
-                mix(shade, mountain(sky, sw, sh, lat, atan2(rx * cs - rz * sn, -rz * cs - rx * sn), offset),
+                mix(shade, mountain(sky, sw, sh, lat, bearing(rx * cs - rz * sn, -rz * cs - rx * sn), offset),
                     road);
           shade *= smooth((lat + .01) / .14) * (1 - smooth((lat - .51) * 10)) *
                    (1 - .82 * coast * smooth((-rz / norm - .07) / .57));
@@ -390,9 +412,15 @@ void wash(const u8 *grain, const float *sky, int sw, int sh, const u8 *field, co
                         128;
           double fibre = pool * .304 + mark * .17;
           double a = .45 * shade + .55 * (rain + fog) * .36;
-          r = channel(r, tone, fibre, a, damp, dusk, night, .93, 7, .258, 5);
-          g = channel(g, tone, fibre, a, damp, dusk, night, .77, 9, .37, 9);
-          b = channel(b, tone, fibre, a, damp, dusk, night, .64, 21, .52, 17);
+          if (clear) {
+            r = mix(r, tone, a) + fibre;
+            g = mix(g, tone, a) + fibre;
+            b = mix(b, tone, a) + fibre;
+          } else {
+            r = channel(r, tone, fibre, a, damp, dusk, night, .93, 7, .258, 5);
+            g = channel(g, tone, fibre, a, damp, dusk, night, .77, 9, .37, 9);
+            b = channel(b, tone, fibre, a, damp, dusk, night, .64, 21, .52, 17);
+          }
           if (energy > 0) {
             int ax = X * 3 + 320, az = Z * 3 + 564;
             double glow = (u32)ax < 640 && (u32)az < 976
@@ -439,7 +467,7 @@ void wash(const u8 *grain, const float *sky, int sw, int sh, const u8 *field, co
         int column = x & ~3;
         if (column != freshAt) {
           double left = lensX + column * xStep;
-          double u = atan2(left * m[0] + xx, -(left * m[2] + rz0)) / (2 * PI) + .5;
+          double u = bearing(left * m[0] + xx, -(left * m[2] + rz0)) / (2 * PI) + .5;
           fresh = 1 - age[(int)min(n - 1, u * n)] / 255.;
           freshAt = column;
         }
@@ -460,4 +488,15 @@ void wash(const u8 *grain, const float *sky, int sw, int sh, const u8 *field, co
       data[4 * k + 3] = 255;
     }
   }
+}
+
+// Specialize the common dry daylight pass. Other times and weather
+// share the same equations, including moving lamps and wet ink.
+EXPORT(wash)
+void wash(const u8 *grain, const float *sky, int sw, int sh, const u8 *field, const u8 *age, int n,
+          const float *lastDepth, const u32 *lastInk, int reuse) {
+  if (!(params[20] || params[21] || params[22] || params[23]))
+    applyWash(grain, sky, sw, sh, field, age, n, lastDepth, lastInk, reuse, 1);
+  else
+    applyWash(grain, sky, sw, sh, field, age, n, lastDepth, lastInk, reuse, 0);
 }

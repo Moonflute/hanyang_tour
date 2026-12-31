@@ -117,6 +117,19 @@ export function viewer(root, { here, go, showProvince }) {
     const file = source + '/' + level + '/' + col + '_' + row + '.webp';
     return window.inkTiles?.[file] ?? './plates/' + file;
   }
+  const decodes = new WeakMap();
+  function pendingTile(tile) {
+    if (!decodes.has(tile)) decodes.set(tile, tile.decode());
+    return decodes.get(tile);
+  }
+  function discardTile(tile) {
+    tile.onerror = null;
+    if (!tile.complete) tile.removeAttribute('src');
+    tile.remove();
+  }
+  function clearTiles() {
+    if (details) for (const tile of [...details.children]) discardTile(tile);
+  }
   function drawTiles() {
     if (!source || !w || !h || local) return;
     const max = Math.min(window.inkLimit ?? levelCount, levelCount);
@@ -124,7 +137,7 @@ export function viewer(root, { here, go, showProvince }) {
     const token = ++request,
       decoding = [];
     if (!level) {
-      details.replaceChildren();
+      clearTiles();
       return;
     }
     const block = 768 * 2 ** (levelCount - level);
@@ -146,7 +159,7 @@ export function viewer(root, { here, go, showProvince }) {
         visible.add(id);
         const prior = details.querySelector('[data-cell="' + id + '"]');
         if (prior) {
-          if (!prior.complete) decoding.push(prior.decode());
+          decoding.push(pendingTile(prior));
           continue;
         }
         const tile = new Image();
@@ -159,13 +172,21 @@ export function viewer(root, { here, go, showProvince }) {
         tile.style.cssText = `left:${i * block}px;top:${j * block}px;width:${Math.min(block, W - i * block) + 0.45 / scale}px;height:${Math.min(block, H - j * block) + 0.45 / scale}px`;
         tile.onerror = () => tile.remove();
         details.append(tile);
-        decoding.push(tile.decode());
+        decoding.push(pendingTile(tile));
       }
     }
     // A slow connection must not flash a magnified thumbnail between two
     // sharp scales. Retain the last decoded tiles until the new set is ready.
-    const stale = [...details.children].filter((tile) => !visible.has(tile.dataset.cell));
-    for (const tile of stale.slice(0, -12)) tile.remove();
+    const stale = [];
+    for (const tile of [...details.children]) {
+      if (visible.has(tile.dataset.cell)) continue;
+      const [z, i, j] = tile.dataset.cell.split('-').map(Number);
+      const size = 768 * 2 ** (levelCount - z);
+      if (tile.complete && tile.naturalWidth && i * size < bounds[2] && j * size < bounds[3] &&
+          (i + 1) * size > bounds[0] && (j + 1) * size > bounds[1]) stale.push(tile);
+      else discardTile(tile);
+    }
+    for (const tile of stale.slice(0, -12)) discardTile(tile);
     Promise.allSettled(decoding).then(() => {
       if (token === request) for (const tile of stale) tile.remove();
     });
@@ -753,6 +774,7 @@ export function viewer(root, { here, go, showProvince }) {
       plate.getAnimations?.().forEach(a=>a.cancel());
       plate.width=plate.height=1;
     }
+    clearTiles();
     source = details = background = local = study = focus = walk = null;
     minimap.style.backgroundImage = '';
     dragged = false;

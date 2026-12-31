@@ -1,8 +1,5 @@
 import { provinces, stops } from './world/gazetteer.js';
-import { neighbourhood } from './cartography.js';
 import { viewer } from './plates.js';
-import { library } from './finder.js';
-import { walks } from './atlas-walks.js';
 import { scenicRoute } from './world/traveller.js';
 import { advance,branch } from './world/connections.js';
 import { routeFinder } from './routes.js';
@@ -89,10 +86,36 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
   const $ = (s) => dialog.querySelector('.folio ' + s);
   const book = dialog.querySelector('.folio');
   const register = $('.register');
-  let edition=0,printBlock,chronicle;
+  let edition = 0, chronicle;
+  // The full gazetteer and the hand-drawn local maps are only needed when
+  // their tabs are opened. Keep the national map immediately available.
+  const chapters = new Map();
+  const loaders = {
+    chronos: () => import('./time/book.js'),
+    collection: () => import('./finder.js'),
+    walks: () => import('./atlas-walks.js'),
+    local: () => import('./cartography.js')
+  };
   let province = 0,
     busy = false,
     pending = null;
+  // A detached local sheet can occupy 16 MiB. Keep it for quick tab
+  // changes, but give back its pixels after leaving the map.
+  let releaseSheet;
+  function dropSheet() {
+    clearTimeout(releaseSheet);
+    const sheet = town.localDrawing;
+    if (!sheet || sheet.canvas.isConnected) return;
+    sheet.canvas.width = sheet.canvas.height = 1;
+    delete town.localDrawing;
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) dropSheet();
+  });
+  function retireSheet() {
+    clearTimeout(releaseSheet);
+    if (town.localDrawing) releaseSheet = setTimeout(dropSheet, 15000);
+  }
   const reader = $('.reader');
   const map = viewer(reader, {
     here: () => town.stop,
@@ -161,7 +184,7 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
     }
     choose(province, false);
   }
-  function village() {
+  function village(neighbourhood) {
     title(town.stop.name + ' 고을도');
     const locations = town.places.filter((p) => !p.night || document.body.dataset.hour === 'night');
     const priority = (p) =>
@@ -224,6 +247,8 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
     dialog.setAttribute('aria-label', mode==='chronos'?'시공유람 시대 지도':'팔도여도');
     register.setAttribute('aria-live',mode==='chronos'?'off':'polite');
     map.dispose();
+    if (local) clearTimeout(releaseSheet);
+    else retireSheet();
     book.classList.remove('wide');
     $('[data-tool="wide"]').setAttribute('aria-pressed', false);
     book.classList.toggle('detail', local);
@@ -232,27 +257,29 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
     for (const b of book.querySelectorAll('.tabs button'))
       b.setAttribute('aria-pressed', b.classList.contains(mode));
     register.scrollTop = 0;
-    if (mode==='chronos') {
-      const show=()=>{chronicle=printBlock({map,register,town,title,record,travel,fold:hide,audio,display,initialYear:detail});};
-      if(printBlock)show();
-      else{
-        title('시공유람');
-        register.innerHTML='<div class="loading-map">산줄기와 물길을 그리는 중…</div>';
-        return import('./time/book.js').then(({timeBook})=>{
-          printBlock=timeBook;
-          if(dialog.open&&turn===edition)show();
-        }).catch(()=>{
-          if(!dialog.open||turn!==edition)return;
-          register.innerHTML='<div class="loading-map">시대 지도를 불러오지 못했어요. <button>다시 열기</button></div>';
-          register.querySelector('button').onclick=()=>display('chronos');
+    const load = loaders[mode];
+    if (!load) return country();
+    const show = (chapter) => {
+      if (mode === 'chronos') {
+        chronicle = chapter.timeBook({
+          map, register, town, title, record, travel, fold: hide, audio, display, initialYear: detail
         });
-      }
-    }
-    else if (local) village();
-    else if (mode === 'walks') walks({ map, register, town, player, outing, fold: hide, title }, detail);
-    else if (mode === 'collection')
-      library(register, map, title, (stop, landmark) => hide(() => travel(stop, landmark)), print, detail);
-    else country();
+      } else if (local) village(chapter.neighbourhood);
+      else if (mode === 'walks') chapter.walks({ map, register, town, player, outing, fold: hide, title }, detail);
+      else chapter.library(register, map, title, (stop, landmark) => hide(() => travel(stop, landmark)), print, detail);
+    };
+    if (chapters.has(mode)) return show(chapters.get(mode));
+    title({ chronos: '시공유람', collection: '옛 지도', local: '고을도', walks: '유람길' }[mode]);
+    register.innerHTML = '<div class="loading-map">산줄기와 물길을 그리는 중…</div>';
+    // A tab can be closed or replaced while the connection is slow.
+    return load().then((chapter) => {
+      chapters.set(mode, chapter);
+      if (dialog.open && turn === edition) show(chapter);
+    }).catch(() => {
+      if (!dialog.open || turn !== edition) return;
+      register.innerHTML = '<div class="loading-map">지도를 불러오지 못했어요. <button>다시 열기</button></div>';
+      register.querySelector('button').onclick = () => display(mode, print, detail);
+    });
   }
   function hide(next) {
     if (!dialog.open) return;
@@ -268,6 +295,8 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
       chronicle=null;
       dialog.close();
       map.dispose();
+      if (next || document.hidden) dropSheet();
+      else retireSheet();
       register.replaceChildren();
       busy = false;
       pending = null;

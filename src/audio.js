@@ -23,6 +23,7 @@ export class Ambience {
   enabled = false;
   muted = false;
   samples = new Map();
+  effects = new Set();
   layers = new Map();
   unavailable = new Set();
   music = .46;
@@ -88,15 +89,29 @@ export class Ambience {
     this.spray = water(2360, 2.62, 1.21, 0.35);
     this.rain = water(3950, 0.77, 0.95, 0.131);
     this.drops = water(1470, 0.53, 1.08, 0.271);
-    this.sing();
   }
-  async buffer(name) {
+  buffer(name) {
+    if (this.unavailable.has(name)) return Promise.resolve(null);
+    if (!this.layers.has(name)) {
+      // Keep the most recent short sounds. A source that is still playing
+      // holds its own buffer. Loops live only for the duration of their fade.
+      this.effects.delete(name);
+      this.effects.add(name);
+      if (this.effects.size > 5) {
+        const oldest = this.effects.values().next().value;
+        this.effects.delete(oldest);
+        this.samples.delete(oldest);
+      }
+    }
     if(!this.samples.has(name)){
       const ctx=this.context;
       const take=fetch(files[name])
         .then(res=>{if(!res.ok)throw new Error(name);return res.arrayBuffer();})
         .then(bytes=>ctx.decodeAudioData(bytes))
-        .catch(()=>{this.unavailable.add(name);return null;});
+        .catch(()=>{
+          if (this.samples.get(name) === take) this.unavailable.add(name);
+          return null;
+        });
       this.samples.set(name,take);
     }
     return this.samples.get(name);
@@ -130,18 +145,19 @@ export class Ambience {
     if(this.enabled)return this.effect('drum',.82);
     // An explicit request for this short drum phrase leaves music and
     // ambient sound off. Reuse the sample without starting the other layers.
-    if(this.muted)return;
+    if(this.muted||!this.nature)return;
     const take=this.drum??=new Audio(files.drum);
     take.volume=this.nature*.54;
     take.currentTime=0;
     take.play().catch(()=>{});
   }
   async effect(name,strength=1,pan=0) {
-    if(!this.enabled||this.muted||!(name in files))return;
+    if(!this.enabled||this.muted||!this.nature||!(name in files))return;
     const ctx=this.context,start=ctx.currentTime,place=this.town.stop;
     const event=this.state.tour;
-    const clip=await this.buffer(name);
-    if(!clip||ctx.currentTime-start>1||this.muted||!this.enabled)return;
+    const take=this.buffer(name);
+    const clip=await take;
+    if(!clip||ctx.currentTime-start>1||this.muted||!this.enabled||!this.nature||this.samples.get(name)!==take)return;
     const src=ctx.createBufferSource(), gain=ctx.createGain();
     src.buffer=clip;
     gain.gain.value=strength*(name==='coin'?.78:.98);
@@ -183,7 +199,8 @@ export class Ambience {
       layer={gain,level:0,stereo};
       this.layers.set(name,layer);
       this.buffer(name).then(clip=>{
-        if(!clip||this.layers.get(name)!==layer)return;
+        if(this.layers.get(name)!==layer)return;
+        if(!clip)return this.releaseLayer(name,layer);
         const src=ctx.createBufferSource();
         src.buffer=clip;
         src.loop=true;
@@ -192,7 +209,7 @@ export class Ambience {
         src.start();
       });
     }
-    if(layer.stereo&&layer.pan!==pan){
+    if(level && layer.stereo&&layer.pan!==pan){
       layer.stereo.pan.setTargetAtTime(pan,ctx.currentTime,.112);
       layer.pan=pan;
     }
@@ -200,13 +217,36 @@ export class Ambience {
     layer.level=level;
     layer.gain.gain.setTargetAtTime(level,ctx.currentTime,music?.68:.34);
     clearTimeout(layer.release);
-    if(!level)layer.release=setTimeout(()=>{
-      layer.src?.stop();
-      layer.gain.disconnect();
-      layer.stereo?.disconnect();
-      this.layers.delete(name);
-      this.samples.delete(name);
-    },music?4100:2400);
+    if(!level)layer.release=setTimeout(()=>this.releaseLayer(name,layer), music?4100:2400);
+  }
+  releaseLayer(name, layer) {
+    if (this.layers.get(name) !== layer) return;
+    clearTimeout(layer.release);
+    layer.src?.stop();
+    layer.src?.disconnect();
+    layer.gain.disconnect();
+    layer.stereo?.disconnect();
+    this.layers.delete(name);
+    this.samples.delete(name);
+  }
+  // Called after the master fade. Reopening a suspended context alone
+  // would otherwise resume the previous place's loops and retain its score.
+  releaseSounds() {
+    for (const [name, layer] of this.layers) this.releaseLayer(name, layer);
+    this.boom?.stop();
+    this.fieldClip?.stop();
+    this.boom = this.fieldClip = this.battle = this.fieldStop = null;
+    this.shotTime = 0;
+    this.effects.clear();
+    this.samples.clear();
+    this.unavailable.clear();
+  }
+  birds() {
+    clearTimeout(this.birdTimer);
+    this.birdTimer = null;
+    if (this.enabled && !this.muted && this.nature > 0) {
+      this.birdTimer = setTimeout(() => this.sing(), 4000 + Math.random() * 9700);
+    }
   }
   volume(music,nature){
     this.music=music;
@@ -215,6 +255,7 @@ export class Ambience {
     const time=this.context.currentTime;
     this.score.gain.setTargetAtTime(music,time,.1);
     this.surroundings.gain.setTargetAtTime(nature,time,.1);
+    this.birds();
     this.update(true);
   }
 
@@ -225,14 +266,13 @@ export class Ambience {
     await this.context.resume();
     this.enabled = !this.enabled;
     this.fade();
-    if(this.enabled){
-      this.buffer('paper');
-      this.buffer('coin');
-    }
+    this.birds();
     this.update(true);
     clearTimeout(this.powerDown);
     if(!this.enabled)this.powerDown=setTimeout(()=>{
-      if(!this.enabled)this.context.suspend().catch(()=>{});
+      if(this.enabled)return;
+      this.releaseSounds();
+      this.context.suspend().catch(()=>{});
     },850);
   }
   update(force = false) {
@@ -319,7 +359,10 @@ export class Ambience {
     const crowd=!quiet&&stall?Math.max(0,1-Math.hypot(x-stall.x,z-stall.z)/13):0;
     const bank=water?(water[0]+water[1])*.5:0;
     const channel=room?0:pan(x,bank);
-    if(this.brook.pan)this.brook.pan.setTargetAtTime(channel,time,.18);
+    if(this.brook.pan && this.channel!==channel) {
+      this.channel=channel;
+      this.brook.pan.setTargetAtTime(channel,time,.18);
+    }
     const perch=!excursion&&this.town.seat;
     const reed=room?+(room==='porch'||room==='shrine'):perch?Math.max(0,1-Math.hypot(x-perch.x,z-perch.z)/10):0;
     const music=!quiet&&this.music>0&&(!event?.info||running);
@@ -344,14 +387,23 @@ export class Ambience {
       }
     }
     if(room)near=0;
-    this.stream.setTargetAtTime(0.09 * near * near, time, 0.21);
-    this.spray.setTargetAtTime(0.047 * near * near, time, 0.27);
+    if (near !== this.near) {
+      this.near = near;
+      this.stream.setTargetAtTime(0.09 * near * near, time, 0.21);
+      this.spray.setTargetAtTime(0.047 * near * near, time, 0.27);
+    }
     const shower=this.state.magic?.kind==='shower'?Math.sin(Math.PI*this.state.magic.elapsed/8.6):0;
-    this.rain.setTargetAtTime(0.074 * Math.max(this.state.rain,shower) * (1 - 0.85 * under), time, 0.17);
-    this.drops.setTargetAtTime(0.116 * Math.max(this.state.rain,shower) * (1 - 0.38 * under), time, 0.27);
+    const rainfall = Math.max(this.state.rain,shower);
+    if (this.rainfall !== rainfall || this.under !== under) {
+      this.rainfall = rainfall;
+      this.under = under;
+      this.rain.setTargetAtTime(0.074 * rainfall * (1 - 0.85 * under), time, 0.17);
+      this.drops.setTargetAtTime(0.116 * rainfall * (1 - 0.38 * under), time, 0.27);
+    }
   }
   pause(muted) {
     this.muted = muted;
+    this.birds();
     if(muted)this.drum?.pause();
     if(this.context){
       if(muted)this.context.suspend().catch(()=>{});
@@ -369,7 +421,7 @@ export class Ambience {
     }
   }
   sing() {
-    if (!this.state.room && this.enabled && !this.muted && this.state.rain < 0.35 && this.state.night < 0.38) {
+    if (!this.state.room && this.enabled && !this.muted && this.nature && this.state.rain < 0.35 && this.state.night < 0.38) {
       const e = this.context;
       const t = 1560 + Math.random() * 1150;
       for (let n = 0; n < 3; n++) {
@@ -392,7 +444,7 @@ export class Ambience {
         r.stop(a + 0.18);
       }
     }
-    setTimeout(() => this.sing(), 4000 + Math.random() * 9700);
+    this.birds();
   }
   // A single wind-bell strike. Inharmonic modes in a bronze shell die
   // out at different rates. No samples, sequencing or running audio loop.
@@ -448,7 +500,7 @@ export class Ambience {
     hit.stop(t+.144);
   }
   step() {
-    if (!this.enabled || this.muted) return;
+    if (!this.enabled || this.muted || !this.nature) return;
     const ctx = this.context;
     const time = ctx.currentTime;
     const way=branch(this.town,this.player);

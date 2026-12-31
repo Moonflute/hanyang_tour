@@ -84,6 +84,7 @@ class Kernel {
   }
   reset() {
     this.cursor = this.meshStart;
+    this.lap = 0;
     this.buffers = new WeakMap();
   }
   resize(paper, w, h) {
@@ -128,6 +129,7 @@ class Kernel {
       this.field.set(paper.field);
       this.reset();
     }
+    this.stable = stable;
     // Compare against exactly the preceding frame, including the positions
     // vacated by a moving figure. No allocation or full colour copy.
     if (stable) {
@@ -149,33 +151,45 @@ class Kernel {
       uv.array.byteLength +
       tint.array.byteLength +
       (joint?.array.byteLength ?? 0) +
-      index.count * 4 +
+      index.count * 2 +
       40;
-    if (this.cursor + bytes > this.end) this.reset();
-    if (this.cursor + bytes > this.end || position.count > maxVertices) return null;
+    if (position.count > maxVertices || this.meshStart + bytes > this.end) return null;
+    // Reuse the arena as a ring. Turning a corner on a small device need
+    // only evict the overwritten blocks, even after many costume changes.
+    if (this.cursor + bytes > this.end) {
+      this.lap++;
+      this.cursor = this.meshStart;
+    }
     const info = {
+      lap: this.lap,
       position: this.copy(position.array),
       uv: this.copy(uv.array).byteOffset,
-      tint: this.copy(tint.array).byteOffset,
-      colourVersion:tint.version,
+      tint: this.copy(tint.array),
+      colourVersion: tint.version,
       joint: joint ? this.copy(joint.array).byteOffset : 0,
-      indices: this.copy(index.array, Uint32Array).byteOffset,
+      indices: this.copy(index.array, Uint16Array).byteOffset,
       version: position.version
     };
     this.buffers.set(geometry, info);
     return info;
   }
   mesh(paper, geometry, actor, shadow, spirit, frustum) {
-    const entry = this.buffers.get(geometry) ?? this.upload(geometry);
+    let entry = this.buffers.get(geometry);
+    if (entry?.lap !== this.lap) {
+      const intact = entry?.lap === this.lap - 1 && entry.position.byteOffset >= this.cursor;
+      if (!intact) entry = this.upload(geometry);
+    }
     if (!entry) return false;
-    const position = geometry.attributes.position;
-    const colours=geometry.attributes.tint;
-    if(entry.colourVersion!==colours.version){
-      new Uint8Array(entry.position.buffer,entry.tint,colours.array.length).set(colours.array);
-      entry.colourVersion=colours.version;
+    const { position, tint: colours } = geometry.attributes;
+    const stream = geometry.userData.quadStream;
+    const count = stream ? geometry.drawRange.count : geometry.index.count;
+    const vertices = stream ? count / 6 * 4 : position.count;
+    if (entry.colourVersion !== colours.version) {
+      entry.tint.set(stream ? colours.array.subarray(0, vertices * 4) : colours.array);
+      entry.colourVersion = colours.version;
     }
     if (entry.version !== position.version) {
-      entry.position.set(position.array);
+      entry.position.set(stream ? position.array.subarray(0, vertices * 3) : position.array);
       entry.version = position.version;
     }
     if (actor) {
@@ -185,9 +199,10 @@ class Kernel {
     const mode = (shadow ? 1 : 0) | (actor ? 2 : 0) | (spirit ? 4 : 0);
     const points = entry.position.byteOffset,
       projected = this.projected.byteOffset;
-    const { uv, tint, joint, indices } = entry;
+    const { uv, joint, indices } = entry;
+    const tint = entry.tint.byteOffset;
     const draw = this.fn.draw;
-    if (frustum && geometry.index.count > 768) {
+    if (!stream && frustum && count > 768) {
       // Adjacent visible blocks can be projected in one pass.
       let start = -1,
         end,
@@ -210,9 +225,7 @@ class Kernel {
       }
       if (start >= 0) draw(points, uv, tint, joint, indices, projected, start, end, low, high, mode);
     } else {
-      const end=geometry.userData.quadStream?geometry.drawRange.count:geometry.index.count;
-      const high=geometry.userData.quadStream?end/6*4:position.count;
-      if(end)draw(points, uv, tint, joint, indices, projected, 0, end, 0, high - 1, mode);
+      if (count) draw(points, uv, tint, joint, indices, projected, 0, count, 0, vertices - 1, mode);
     }
     return true;
   }

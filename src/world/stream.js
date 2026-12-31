@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import Scenery from './scenery.worker.js?worker';
+import surveyURL from './scenery.worker.js?worker&url';
 import { byId } from './gazetteer.js';
 import { unpack } from './parcel.js';
 import { createStop } from './visits.js';
 import { branch, advance, middle, handoff } from './connections.js';
 
-const canSurvey = () => !!window.Worker && location.protocol !== 'file:' && !window.inkTiles;
+const canSurvey = () => !!surveyURL && !!window.Worker && location.protocol !== 'file:' && !window.inkTiles;
 
 // Start the large capital while the two paintings are being fetched.
 // A direct visit to a smaller town is cheap enough to build locally.
@@ -20,7 +20,7 @@ export function capitalDraft(id) {
       resolve(data);
     };
     try {
-      task = new Scenery();
+      task = new Worker(surveyURL, { type: 'module' });
       task.onmessage = (e) => done(e.data);
       task.onmessageerror = () => done(null);
       task.onerror = (e) => {
@@ -99,7 +99,7 @@ export function stream(painting, town, player, arrive) {
     };
     if (disabled || !canSurvey()) return fallback();
     try {
-      const thread = (worker = new Scenery());
+      const thread = (worker = new Worker(surveyURL, { type: 'module' }));
       thread.onmessage = ({ data }) => {
         if (thread !== worker || building !== id) return;
         try {

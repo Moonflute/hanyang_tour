@@ -102,7 +102,6 @@ const finish = `
     vec2 px=1./resolution;
     vec2 pos=(st*2.-1.+opticalShift)*tanHalfFov*vec2(aspect,1.);
     vec3 ray=normalize(viewBasis * vec3(pos,-1.));
-    float angle=atan(ray.x,-ray.z);
     vec2 page=st*resolution/1024.;
     vec4 pulp=texture2D(paper,page);
     vec4 fibers=texture2D(paper,page*2.37+vec2(.3,.6));
@@ -114,6 +113,7 @@ const finish = `
     vec3 color;
     float edge=0.;
     bool air=sample0.a<.004;
+    float angle=d>8.?atan(ray.x,-ray.z):0.;
     bool stream=sample0.r<.011 && abs(sample0.g-.196)<.016 && abs(sample0.b-.2)<.016;
     if(stream){
       color=water(ray,p,pulp,d);
@@ -157,28 +157,30 @@ const finish = `
     }
     // Brush marks span the horizon in world directions, never covering the
     // foreground. Further strokes catch up with the walker after a turn or stop.
-    float farField=smoothstep(8.,air?42.:27.,d);
-    ray.xz=mix(ray.xz,course(ray.xz),pass.x);
-    vec2 projected=ray.xz*(.27+ray.y*.45);
-    vec4 wash=texture2D(paper,projected*2.33+ray.y*vec2(.23,.95));
-    vec4 bands=texture2D(paper,vec2(ray.x-ray.z*.5,ray.y*2.3)+wash.r*.058);
-    float wave=sin(dot(ray.xz,vec2(6.3,3.5))-journey*.68+d*.062+wash.r*1.7);
-    float unevenness=(wash.r-.5)*1.14+(bands.a-.5)*.83+(pulp.g-.5)*.14;
-    float fresh=1.-texture2D(inkTime,vec2(angle/(2.*PI)+.5,.5)).r;
-    float sweep=motion*(.53+.273*wave)+turn*.28;
-    sweep=max(sweep, strength*1.29*fresh);
-    float wet=.982-abs(sweep)+unevenness-intro*(1.37+.23*ray.x);
-    float fill=smoothstep(.02,.58,wet);
-    float outline=smoothstep(-.41,.008,wet);
-    float bleed=smoothstep(-.06,.09,wet)*(1.-smoothstep(.09,.21,wet));
-    vec3 drawn=mix(mistColor(),color,.095+.165*outline+fill*.74);
-    drawn-=outline*(1.-fill)*edge*.191+bleed*(mistColor()-color)*.26;
-    color=mix(color,drawn,farField);
+    if(d>8.){
+      float farField=smoothstep(8.,air?42.:27.,d);
+      ray.xz=mix(ray.xz,course(ray.xz),pass.x);
+      vec2 projected=ray.xz*(.27+ray.y*.45);
+      vec4 wash=texture2D(paper,projected*2.33+ray.y*vec2(.23,.95));
+      vec4 bands=texture2D(paper,vec2(ray.x-ray.z*.5,ray.y*2.3)+wash.r*.058);
+      float wave=sin(dot(ray.xz,vec2(6.3,3.5))-journey*.68+d*.062+wash.r*1.7);
+      float unevenness=(wash.r-.5)*1.14+(bands.a-.5)*.83+(pulp.g-.5)*.14;
+      float fresh=1.-texture2D(inkTime,vec2(angle/(2.*PI)+.5,.5)).r;
+      float sweep=motion*(.53+.273*wave)+turn*.28;
+      sweep=max(sweep, strength*1.29*fresh);
+      float wet=.982-abs(sweep)+unevenness-intro*(1.37+.23*ray.x);
+      float fill=smoothstep(.02,.58,wet);
+      float outline=smoothstep(-.41,.008,wet);
+      float bleed=smoothstep(-.06,.09,wet)*(1.-smoothstep(.09,.21,wet));
+      vec3 drawn=mix(mistColor(),color,.095+.165*outline+fill*.74);
+      drawn-=outline*(1.-fill)*edge*.191+bleed*(mistColor()-color)*.26;
+      color=mix(color,drawn,farField);
+    }
     // Cold black ink and warm, slightly mottled hanji.
     float v=grey(color);
     color+=vec3(.009,.004,-.013)*(1.-v);
     color+=(pulp.z-.5)*.047+(pulp.g-.5)*.042+(fibers.a-.5)*.023+(pulp.r-.5)*.065;
-    color*=1.-.053*pow(length(st-.5)*1.43,2.);
+    color*=1.-(.053*1.43*1.43)*dot(st-.5,st-.5);
     gl_FragColor=vec4(color,1.);
   }
 `;

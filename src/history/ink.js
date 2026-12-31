@@ -56,6 +56,12 @@ function sheet(painting, n, soft) {
     },
     end() {
       if (count) {
+        // Empty space reserved for the largest volley never travels to
+        // the GPU. Clear pending ranges too if a frame was not presented.
+        position.clearUpdateRanges();
+        tint.clearUpdateRanges();
+        position.addUpdateRange(0, count * 12);
+        tint.addUpdateRange(0, count * 16);
         position.needsUpdate = true;
         tint.needsUpdate = true;
       }

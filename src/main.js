@@ -91,7 +91,7 @@ async function init() {
   const draft = capitalDraft(initial.id);
   const canvas = document.querySelector('#view');
   const forced = new URLSearchParams(location.search).get('renderer') === 'canvas';
-  const display = openDisplay(canvas, forced);
+  const display = await openDisplay(canvas, forced);
   const splash = document.querySelector('#splash p');
   if (!display.gpu) splash.textContent = '호환 모드로 풍경을 그리는 중';
   const art = await loadArt(display);
@@ -245,6 +245,14 @@ async function init() {
     ambience.update(true);
   });
   let previous = performance.now();
+  const spectatorInterval = 1000 / (matchMedia('(pointer: coarse)').matches ? 30 : 60);
+  let nextSpectatorFrame = 0;
+  document.addEventListener('visibilitychange', () => {
+    scene.paper?.fast?.queue?.cancel();
+    scene.paper?.quality.reset();
+    previous = lastCompany = lastRipple = performance.now();
+    nextSpectatorFrame = 0;
+  });
   let steps = 0;
   let stride = 0;
   let move = 0;
@@ -332,10 +340,21 @@ async function init() {
     }
   }});
   function frame(now) {
+    requestAnimationFrame(frame);
+    if (document.hidden) return;
+    // A spectator should not render 120 full scenes per second on a phone.
+    // Keep input at display cadence. Advance the clock by the entire interval
+    // between delivered frames, without catching up after a background tab.
+    const spectating = state.tour?.info && state.tour.active && !dirty && !crossing &&
+      !ui.active && !ui.paused && !ui.skyOpen && !move && !spin && !stride && !state.intro;
+    if (spectating) {
+      if (now + 0.6 < nextSpectatorFrame) return;
+      const target = nextSpectatorFrame + spectatorInterval;
+      nextSpectatorFrame = target > now ? target : now + spectatorInterval;
+    } else nextSpectatorFrame = 0;
     const elapsed = Math.max(0.001, (now - previous) * 0.001);
     const dt = Math.min(0.225, elapsed);
     previous = now;
-    requestAnimationFrame(frame);
     if (!crossing&&ui.speaker) {
       poems.hide();
       if (scene.paper) scene.paper.pipeline = false;
@@ -479,7 +498,8 @@ async function init() {
       }
     } else {
       if ((acting||live) && quality === 1) {
-        slowFrames = elapsed > 0.035 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
+        const threshold = spectating ? Math.max(0.035, spectatorInterval * 0.00135) : 0.035;
+        slowFrames = elapsed > threshold ? slowFrames + 1 : Math.max(0, slowFrames - 1);
         if (slowFrames >= 6) {
           resolution(0.7);
         }
@@ -515,7 +535,7 @@ async function init() {
     if(!state.tour)ui.update(acting || move > 0.186);
     // Keep up with input while the worker finishes the last picture.
     // The first still frame always renders synchronously.
-    if ((acting||live) && !dirty && scene.paper?.fast?.queue?.pending) return;
+    if ((acting || live) && !dirty && scene.paper?.fast?.queue?.pending) return;
     draw();
     dirty = false;
   }
