@@ -27,7 +27,7 @@ export function oval(b, x, y, z, w, h, d, ink, n = 7) {
 const dark = '382d27',
   bone = 'fce9c3',
   sides = [-1, 1];
-function animal(kind) {
+export function animal(kind) {
   const b = new InkBatch(),
     parts = [];
   const cow = kind === 'ox',
@@ -149,6 +149,19 @@ function lane(town, seed, length, angle, width) {
       return { x, z, yaw: v, length };
   }
 }
+export function animateAnimal(parts,attr,base,clock,stride,head) {
+  const arr=attr.array;
+  for(const [start,end,h,d,rate] of parts){
+    const angle=rate===3?.37*sin(5*clock):rate===0?head:rate*stride;
+    const s=sin(angle),c=cos(angle);
+    for(let i=start;i<end;i+=3){
+      const a=base[i+1]-h,b=base[i+2]-d;
+      arr[i+1]=h+a*c-b*s;
+      arr[i+2]=d+a*s+b*c;
+    }
+  }
+  attr.needsUpdate=true;
+}
 function pet(scene, town, kind, path, phase) {
   const { b, parts, size } = animal(kind);
   const { x, z, yaw, length } = path;
@@ -183,25 +196,8 @@ function pet(scene, town, kind, path, phase) {
     o.position.z = z + cos(yaw) * progress;
     o.position.y = town.elevation(o.position) + 0.008;
     o.rotation.y = heading;
-    const attr = o.geometry.attributes.position,
-      arr = attr.array;
-    for (const [start, end, h, d, rate] of parts) {
-      const angle =
-        rate === 3
-          ? 0.37 * sin(5 * clock)
-          : rate === 0
-            ? 0.116 * sin(3 * clock) + 0.67 * k ** 2
-            : rate * (at < 1 ? 0.35 * sin((progress * 12) / size) : 0);
-      const s = sin(angle),
-        c = cos(angle);
-      for (let i = start; i < end; i += 3) {
-        const a = base[i + 1] - h,
-          b = base[i + 2] - d;
-        arr[i + 1] = h + a * c - b * s;
-        arr[i + 2] = d + a * s + b * c;
-      }
-    }
-    attr.needsUpdate = true;
+    animateAnimal(parts,o.geometry.attributes.position,base,clock,
+      at<1?.35*sin((progress*12)/size):0,.116*sin(3*clock)+.67*k**2);
   });
   base = m.geometry.attributes.position.array.slice();
   m.userData.species = kind;

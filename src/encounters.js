@@ -33,6 +33,7 @@ const labels = {
   note: '살펴보기',
   guardian: '살펴보기',
   seat: '쉬기',
+  exchange: '말 걸기',
   myth: '말 걸기',
   mile:'길 이야기',
   route: '길 보기',
@@ -54,7 +55,9 @@ export function pick(town, player, night, width, height, tap = null) {
   const eye = 1.605 + town.elevation(player);
   let result = null,
     score = Infinity;
-  for (const a of town.actors) {
+  const extra=town.exchange;
+  for(let i=extra?-1:0;i<town.actors.length;i++){
+    const a=i<0?extra:town.actors[i];
     if (a.night && night < 0.48 || a.dayOnly && night>.31) continue;
     // The same scroll can be approached from all sides of the ring.
     // Allow for the swept area of the mask as the figure turns.
@@ -63,7 +66,7 @@ export function pick(town, player, night, width, height, tap = null) {
     const dx = point.x - x,
       dz = point.z - z;
     const distance = Math.hypot(dx, dz);
-    const range = lion?7.37:a.kind==='launch'?8.3:a.art != null ? 5.54 : a.kind === 'guardian' ? 4.48 : 3.91;
+    const range = a.kind==='exchange'?5.39:lion?7.37:a.kind==='launch'?8.3:a.art != null ? 5.54 : a.kind === 'guardian' ? 4.48 : 3.91;
     if (distance > range + (tap ? 3.5 : 0)) continue;
     const ahead = dx * sy - dz * cy;
     if (ahead < 0.05) continue;
@@ -87,7 +90,7 @@ export function pick(town, player, night, width, height, tap = null) {
     if (tap && aim > 1.16) continue;
     const cost = tap
       ? aim + 0.049 * distance
-      : aim * 3.9 + distance * 0.32 + (a.kind === 'guide' || a.night ? -0.21 : 0);
+      : aim * 3.9 + distance * 0.32 + (a.kind==='exchange'?-1.46:0) + (a.kind === 'guide' || a.night ? -0.21 : 0);
     if (cost >= score) continue;
     // Ignore the actor's feet and low furniture. Don't talk through houses.
     let obstructed = false;
@@ -435,6 +438,15 @@ export function encounters({ enterHouse, town, player, record, state, audio, sto
       if(figure&&range>.39&&range<7.7)meeting={figure,dialog,turn:0};
     }
     actor = target;
+    if(target.kind==='exchange'){
+      if(target!==town.exchange)return;
+      const [name,hour,speaker,listener,first,reply]=target.words;
+      draw(town.stop.name+' · 골목의 이웃',name,
+        quotation(speaker+'　'+first)+quotation(listener+'　'+reply)+
+        paragraph(hour,target.detail)+meta('생활 모습을 상상해 그린 창작 장면입니다.')+
+        group(action('helpYard',target.action,'vermilion'),action('leave','잠시 지켜보기')));
+      return;
+    }
     if(town.history)return periodScroll('talk',target);
     const { art, name, kind, code } = actor;
     const s = town.stop;
@@ -640,6 +652,12 @@ export function encounters({ enterHouse, town, player, record, state, audio, sto
     if(town.history)return periodScroll(button.dataset.do);
     const [choice, id] = button.dataset.do.split('.');
     const s = town.stop;
+    if(choice==='helpYard'&&actor&&actor===town.exchange){
+      actor.helped=state.peopleTime;
+      if(actor.key==='porters')audio.effect('mallet',.35);
+      if(actor.key==='lesson')audio.effect('paper',.5);
+      close();refresh();return;
+    }
     if (choice === 'leave') close();
     if (choice==='escort') {
       close();

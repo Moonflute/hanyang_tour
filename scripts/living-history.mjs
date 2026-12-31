@@ -212,3 +212,95 @@ test('the upper paths rise, turn and rejoin on both sides of every pass', () => 
   assert.equal(count, 46);
   assert.deepEqual(errors, []);
 });
+
+import { everyday } from '../src/life/neighbours.js';
+import { scenery } from '../src/life/washes.js';
+test('five shared tasks in the forty towns are reachable, take turns and leave no stale partner', () => {
+  let visits = 0;
+  const failures = [];
+  for (const stop of stops) {
+    const w = studio(),
+      town = createStop(w, stop);
+    arrange(town);
+    streetLife(town);
+    assert.equal(town.streetScenes.length, 9, stop.id);
+    const n = w.scene.children.length;
+    for (const site of town.streetScenes.filter((s) => s.action)) {
+      const name = stop.id + '/' + site.key;
+      assert.ok(clearAt(town, site.point.x, site.point.z, 0.317), name);
+      const state = {
+        living: true,
+        peopleTime: 0,
+        time: 0,
+        night: site.hour === 'night' ? 1 : 0,
+        rain: 0,
+        hour: site.hour
+      };
+      site.selected = 29;
+      const line = everyday(w, town, site.point, state);
+      assert.equal(line[0], site.words[2], name);
+      assert.equal(town.exchange, site);
+      for (const width of [320, 980])
+        if (pick(town, site.point, state.night, width, 720) !== site)
+          failures.push(name + ' button ' + width);
+      state.peopleTime = 5;
+      const reply = everyday(w, town, site.point, state);
+      assert.notEqual(reply[0], line[0]);
+      site.helped = 5.4;
+      state.peopleTime = 6;
+      const thanks = everyday(w, town, site.point, state);
+      assert.equal(thanks[1], site.answer);
+      for (const dt of [6.42, 7.28, 11.33, 13.65, 23.6]) {
+        state.peopleTime = dt;
+        everyday(w, town, site.point, state);
+        assert.ok(w.scene.children.length <= n + 7, name);
+        for (const f of site.cast.stage.figures) {
+          assert.ok(
+            f.bones.every((m) => m.elements.every(Number.isFinite)),
+            name
+          );
+          if (!clearAt(town, f.actor.x, f.actor.z, 0.265)) failures.push(name + ' wall');
+        }
+        for (const m of site.cast.pieces) {
+          assert.ok(Number.isFinite(m.rotation.y + m.position.y), name);
+          if (stop.number < 2) assert.ok(m.geometry.attributes.position.array.every(Number.isFinite), name);
+        }
+      }
+      state.rain = 1;
+      everyday(w, town, site.point, state);
+      assert.equal(w.scene.children.length, n);
+      assert.ok(!town.exchange && !town.tableLamp);
+      site.selected = 0;
+      visits++;
+    }
+    w.clear();
+  }
+  assert.equal(visits, 200);
+  assert.deepEqual(failures, []);
+});
+test('smoke, streamers, birds and spray use two bounded streams through the crossing', () => {
+  for (const stop of stops.filter((s) =>
+    ['geumgang', 'samcheok', 'hapcheon', 'gapsan', 'hanyang', 'pyeongchang'].includes(s.id)
+  )) {
+    const w = studio(),
+      town = createStop(w, stop);
+    const n = w.scene.children.length;
+    const state = { time: 14, night: 0, rain: 0 };
+    scenery(w, town, town.start, state);
+    assert.equal(w.scene.children.length, n);
+    for (const edge of town.exits.filter((e) => !e.water)) {
+      for (const d of [11, 24, 35, 40, 61, 71.99, 72.02, 38]) {
+        const point = { ...onPath(edge, d, true), yaw: 0.7 };
+        const [pen, wash] = scenery(w, town, point, state);
+        assert.ok(pen < 160 && wash < 74);
+        if (d === 61) assert.ok(pen >= 16);
+        assert.equal(w.scene.children.length, n + 2);
+        for (const m of w.scene.children.slice(n))
+          assert.ok(m.geometry.attributes.position.array.every(Number.isFinite));
+      }
+    }
+    scenery(w, town, town.start, state);
+    assert.ok(w.scene.children.slice(n).every((m) => !m.visible));
+    w.clear();
+  }
+});

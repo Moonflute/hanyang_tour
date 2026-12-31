@@ -60,6 +60,7 @@ export function weather(state, refresh, reduce) {
     control.querySelector('use').setAttribute('href', '#' + icons[sky === 'clear' ? hour : sky]);
     control.title = labels[hour] + ' \xB7 ' + labels[sky] + ' (T)';
     control.setAttribute('aria-label', '시간과 날씨, ' + labels[hour] + ', ' + labels[sky]);
+    state.hour=hour;
     document.body.dataset.hour = hour;
     document.body.dataset.sky = sky;
     document.body.dataset.season=state.season;

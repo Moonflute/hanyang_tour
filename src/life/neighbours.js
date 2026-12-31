@@ -2,6 +2,9 @@ import { InkBatch, cos, sin, PI } from '../geometry.js';
 import { oval } from '../leisure/living.js';
 import { clearAt, lookout } from '../world/workshop.js';
 import { clearSegment } from '../routes.js';
+import { courtyards, exchange } from './courtyard.js';
+import { directionAt } from '../audio.js';
+import { wayStory } from '../world/waysides.js';
 import { ensemble } from './ensemble.js';
 
 const daily = {
@@ -52,7 +55,16 @@ export function streetLife(town) {
   if (town.yards !== undefined) return;
   town.yards = [];
   const stop = town.stop;
-  if (stop.epoch && (stop.year < 1392 || stop.year >= 1910 || (stop.year >= 1592 && stop.year < 1610) || (stop.key==="busan"&&stop.year===1591) || [1627,1636,1637].includes(stop.year) || (stop.year===1795 && stop.key==="seoul"))) return;
+  if (
+    stop.epoch &&
+    (stop.year < 1392 ||
+      stop.year >= 1910 ||
+      (stop.year >= 1592 && stop.year < 1610) ||
+      (stop.key === 'busan' && stop.year === 1591) ||
+      [1627, 1636, 1637].includes(stop.year) ||
+      (stop.year === 1795 && stop.key === 'seoul'))
+  )
+    return;
   const home = stop.id === 'hanyang';
   // Prefer a threshold or water's edge. Never put a washboard on a bridge.
   const N = home
@@ -87,6 +99,13 @@ export function streetLife(town) {
       }
     }
   });
+  town.streetScenes = [...town.yards, ...courtyards(town)];
+  for (const site of town.streetScenes) {
+    if (site.action) {
+      site.kind = 'exchange';
+      site.name = site.words[0];
+    }
+  }
 }
 
 function play(scene, town, site) {
@@ -297,31 +316,92 @@ export function visitLife(yard, state) {
   const h = state.night > 0.56 ? 3 : state.dusk > 0.65 ? 2 : state.dawn > 0.4 ? 0 : 1;
   return yard.hour === villageHours[h];
 }
-export function everyday(scene, town, player, state) {
-  const yards = town.yards;
-  if (!yards?.length) return null;
-  const now = state.peopleTime;
-  const site = yards.find((s) => s.selected > now) || yards.find((s) => visitLife(s, state));
+function streetWords(town, p, state) {
+  const t = state.peopleTime ?? 0;
+  if (town.inn?.guests) {
+    const i = Math.floor(t / 4) % 6;
+    if (i > 1) return null;
+    const a = town.inn.guests[i];
+    if (a && (p.x - a.x) ** 2 + (p.z - a.z) ** 2 < 20) return [a.name, a.line];
+  }
+  if (town.history || !state.living || t % 17 > 4.1) return null;
+  const near = (a) => a && (a.x - p.x) ** 2 + (a.z - p.z) ** 2 < 14.44;
+  const vendor = town.stall;
+  if (state.rain > 0.52 || state.night > 0.55) {
+    for (const f of town.figures) {
+      if (f.detour && !f.detour.returning && near(f.actor)) {
+        return [
+          f.actor.name,
+          state.rain > 0.52 ? '처마 안쪽으로 조금 더 들어오세요.' : '달이 떴네요. 대문에 등을 걸어야겠어요.'
+        ];
+      }
+    }
+  } else if (near(vendor) && town.stop.item) {
+    return [vendor.name, '오늘은 ' + town.stop.item + ' 구경하고 가세요.'];
+  }
+  const walker = town.wayfarers?.find(near);
+  if (walker) return [walker.name, wayStory(walker)[1]];
+  for (const f of town.figures) {
+    if (f.nod > 0.27 && near(f.actor)) return [f.actor.name, '어디 다녀오시는 길이세요?'];
+  }
+  return null;
+}
+export function everyday(scene, town, player, state, audio) {
+  const list = town.streetScenes;
+  if (!list?.length) return streetWords(town, player, state);
+  const now = state.peopleTime ?? 0;
+  const requested = list.find(
+    (s) =>
+      s.selected > now &&
+      Math.hypot(player.x - s.x, player.z - s.z) < 11 &&
+      (!state.hour || state.hour === s.hour)
+  );
+  if (!requested) for (const s of list) if (s.selected > now) s.selected = 0;
+  let site = requested,
+    distance = Infinity;
+  if (!site) {
+    for (const s of list) {
+      if (!visitLife(s, state)) continue;
+      const d = Math.hypot(player.x - s.x, player.z - s.z) - (s.cast ? 1.2 : 0);
+      if (d < distance) {
+        site = s;
+        distance = d;
+      }
+    }
+  }
   const dist = site ? Math.hypot(player.x - site.x, player.z - site.z) : 100;
   const active = site && dist < (site.cast ? 16 : 13) && state.rain < 0.62;
-  for (const s of yards)
+  for (const s of list) {
     if (s.cast && (!active || s !== site)) {
       s.cast.dispose();
       s.cast = null;
+      s.lastHit = null;
     }
+  }
   town.tableLamp =
     active && site.key === 'lamp' && dist < 8
       ? (site.light ??= [site.x, 1.066, site.z + site.d * 0.39, 0.239])
       : null;
-  if (!active) return null;
-  const t = now - (site.start ?? 0);
-  site.cast ??= play(scene, town, site);
+  town.exchange = active && site.action ? site : null;
+  if (!active) return streetWords(town, player, state);
+  if (!site.cast) site.start = now;
+  const t = now - site.start;
+  site.cast ??= site.action ? exchange(scene, town, site) : play(scene, town, site);
   site.cast.animate(player, state, t);
+  if (site.key === 'smith' && dist < 10 && audio) {
+    const hit = Math.floor(t * 0.72);
+    if (hit > 0 && site.lastHit != null && hit !== site.lastHit && state.living)
+      audio.effect('mallet', 0.54 * (1 - dist / 11), directionAt(player, site.x, site.z));
+    site.lastHit = hit;
+  }
   const looking = (site.x - player.x) * sin(player.yaw) - (site.z - player.z) * cos(player.yaw) > dist * 0.54;
-  if (dist > 5.68 || !looking || Math.floor((t % 28) / 4) > 3) return null;
+  if (dist > 5.68 || !looking) return streetWords(town, player, state);
+  if (site.answer && site.helped != null && now - site.helped < 4.3)
+    return [site.words[site.key === 'lesson' ? 3 : 2], site.answer];
   const k = Math.floor((t % 28) / 4);
-  return [site.words[2 + (k % 2)], site.words[4 + k]];
+  return k > 3 ? null : [site.words[2 + (k % 2)], site.words[4 + k]];
 }
+
 export function calls(node) {
   let last = '';
   return (words) => {

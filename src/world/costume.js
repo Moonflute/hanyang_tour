@@ -1467,6 +1467,9 @@ const flowing = [
   [0.399, 1.207, 0.226]
 ];
 function reach(job, i) {
+  if(job==='carry')return [[-.212,1.368,.157],[.263,1.01,.152]];
+  if(job==='give')return [[-.14,1.278,.422],[.149,1.25,.414]];
+  if(job==='forge')return [[-.166,1.14,.44],[.176,1.064,.423]];
   if(job==='circle')return [[-.488,1.017,.041],[.488,1.017,.041]];
   if(job==='horn')return [[-.038,1.409,.274],[.018,1.436,.402]];
   if(job==='ensign')return [[-.246,1.132,.174],[.23,1.01,.142]];
@@ -1674,7 +1677,21 @@ function carriedLamp(b, l, far) {
   }
 }
 function tools(b, job, l, r, variant, far = false) {
-  if(['circle','equestrian','horn','ensign','child','parent','sort'].includes(job))return;
+  if(job==='forge'){
+    b.joint=2;
+    b.stick([l[0],l[1],l[2]-.13],[l[0],l[1],l[2]+.32],.027,log,.021,6);
+    b.box(l[0],l[1],l[2]+.248,.147,.172,.167,'404544','stone');
+    b.joint=3;
+    for(const d of [-1,1])b.stick(r,[.063+.067*d,.953,.645],.016,'444340',.012,4);
+    return;
+  }
+  if(job==='student'){
+    b.joint=2;
+    b.stick([l[0],l[1]+.23,l[2]],[l[0],l[1]-.128,l[2]],.017,log,.014,5);
+    b.stick([l[0],l[1]-.128,l[2]],[l[0],l[1]-.181,l[2]],.02,ink,.002,5);
+    return;
+  }
+  if(['carry','give','circle','equestrian','horn','ensign','child','parent','sort'].includes(job))return;
   if(job==='whip'||job==='rinse'){
     b.joint=2;
     const end=[l[0]+.13,l[1]-.161,l[2]+.39];

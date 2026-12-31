@@ -326,7 +326,9 @@ async function init() {
       present(scene, town, player, state);
       scenery(scene,town,player,state);
     }
-    const line=state.indoor?null:everyday(scene,town,player,state);
+    const before=town.exchange;
+    const line=state.indoor?null:everyday(scene,town,player,state,ambience);
+    if(town.exchange!==before)ui.checkNearby();
     overhear(line);
     scene.render(state);
     wind(performance.now(), true);

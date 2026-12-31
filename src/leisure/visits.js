@@ -268,10 +268,12 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
     if (town.yards?.length)
       group(
         '이웃의 하루',
-        town.yards.map((s) => [s.key, ...s.words.slice(0, 2)]),
+        town.streetScenes.map((s) => [s.key, ...s.words.slice(0, 2)]),
         (key) => {
-          const yard = town.yards.find((s) => s.key === key);
-          for (const s of town.yards) s.selected = 0;
+          const yard = town.streetScenes.find((s) => s.key === key);
+          for (const s of town.streetScenes) s.selected = 0;
+          yard.helped=null;
+          if(town.fair)town.fair.until=0;
           yard.start = state.peopleTime;
           yard.selected = state.peopleTime + 29;
           $('button[data-hour="' + yard.hour + '"]').click();

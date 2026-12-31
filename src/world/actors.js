@@ -193,7 +193,30 @@ function pose(f, gait, time, speed, look, pitch, near, conversation = false) {
   const walk = cos(gait) * speed;
   if (dancing) return dance(turn, time, actor.job, actor.variant, look, pitch, conversation);
   const lift = sin(time * 1.12);
-  if(actor.job==='circle'){
+  if(actor.job==='forge'){
+    const strike=f.effort??0;
+    turn(0,.217-.21*strike,-.058);
+    turn(1,.217+.067*strike,look*.33);
+    turn(2,.38-1.31*strike,.2,-.09*strike);
+    turn(3,.139,-.227);
+  }else if(actor.job==='student'){
+    const dip=f.effort??0;
+    turn(0,.172+.095*dip);
+    turn(1,.153+.056*dip,look*.34);
+    turn(2,.16*dip,.1+.24*dip);
+    turn(3,.07,-.15);
+  }else if(actor.job==='give'){
+    const stretch=f.effort??0;
+    turn(0,.167*stretch);
+    turn(1,.169-.121*stretch,look*.25);
+    turn(2,-.051-.314*stretch,.162);
+    turn(3,-.016-.264*stretch,-.162);
+  }else if(actor.job==='carry'){
+    turn(0,.016+.022*walk);
+    turn(1,.064,look*.45);
+    turn(2,.037*walk);
+    turn(3,.21*walk-.24*(f.effort??0),0,-.104);
+  }else if(actor.job==='circle'){
     turn(0,.019*sin(time*1.9));
     turn(1,.041,-.381+.073*gesture);
     turn(2,.013);turn(3,.013);
@@ -208,7 +231,7 @@ function pose(f, gait, time, speed, look, pitch, near, conversation = false) {
     const chat=f.voice?sin(time*6):0;
     turn(0,fold?.133+.064*gesture:.025+.035*chat,gesture*.094);
     turn(1,fold?.213+.04*chat:actor.job==='parent'?.28:-.145+chat*.058,look*.32+lift*.19);
-    turn(2,fold?-.18+.216*sin(time*3.397):-.03-.32*Math.max(0,chat),fold?.25:.1);
+    turn(2,fold?-.18+.216*sin(time*3.397):-.03-.32*Math.max(0,chat)-.61*(f.effort??0),fold?.25:.1);
     turn(3,fold?-.05+.118*lift:-.11+.118*lift,fold?-.17:-.06);
   }else if(actor.job==='ssireum'){
     turn(0,.083+.037*sin(time*2.3),0,.044*cos(time*2.3));
