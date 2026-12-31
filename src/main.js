@@ -7,6 +7,7 @@ import { hasTrail, hammerFalls } from './world/trails.js';
 import { greet } from './encounters.js';
 import { conversations } from './conversation.js';
 import { stepMarks, crossMarks } from './life/weather-ink.js';
+import { nightLocation, taleByKey } from './life/tales.js';
 import { scenery } from './life/washes.js';
 import { countryside } from './life/country.js';
 import { everyday,streetLife,calls } from './life/neighbours.js';
@@ -58,6 +59,7 @@ async function init() {
       : null;
   const districtLink = () => {
     const [id, here, to] = location.hash.slice(1).split('/');
+    if(id==='night'&&taleByKey.has(here))return {stop:byId.get(taleByKey.get(here).id),place:'night-'+here};
     if((id==='ridge'||id==='climb')&&byTown.get(here)?.some(e=>e.to===to&&forked(e)))return {stop:byId.get(here),place:id+'-'+to};
     if(id==='way'&&byTown.get(here)?.some(e=>e.to===to&&!e.water))return {stop:byId.get(here),place:'way-'+to};
     if(here==='host'&&byId.has(id))return {stop:byId.get(id),place:'host'};
@@ -125,6 +127,7 @@ async function init() {
     arrange(town);
     streetLife(town);
     countryside(scene,town);
+    nightLocation(town);
   }
   scene.prepare(town);
   dress();
@@ -646,6 +649,7 @@ async function init() {
   if (soft) {
     state.intro = 0;
   }
+  if(destination?.startsWith('night-'))leisure.night();
   if(destination==='goods')greet(town,town.runner,player,6.42);
   if(destination?.startsWith('climb-'))ui.walkRidge(destination.slice(6));
   residents(scene.town, player, state, 0, true);
@@ -671,7 +675,10 @@ async function init() {
     }
     if (districtLink() && !document.querySelector('dialog[open]') && !crossing) {
       const {stop,place}=districtLink();
-      travel(stop,place,()=>{if(place.startsWith('climb-'))ui.walkRidge(place.slice(6));});
+      travel(stop,place,()=>{
+        if(place.startsWith('climb-'))ui.walkRidge(place.slice(6));
+        if(place.startsWith('night-'))leisure.night();
+      });
       return;
     }
     if (palaceLink() && !document.querySelector('dialog[open]') && !crossing) {

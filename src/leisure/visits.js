@@ -1,3 +1,4 @@
+import { tales, taleByKey } from '../life/tales.js';
 import { festival, holidays } from '../life/holidays.js';
 import { fieldByKey, fields, fieldLink } from '../history/catalog.js';
 import { clock, recordPage } from '../history/clock.js';
@@ -207,6 +208,16 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
     }
     shelf.append(box);
   }
+  function night(){
+    for(const s of town.streetScenes??[])s.selected=0;
+    if(town.nightWalk){
+      town.nightWalk.start=state.peopleTime;
+      town.nightWalk.helped=null;
+      town.nightWalk.lastSound=null;
+    }
+    if(state.hour!=='night')$('button[data-hour="night"]').click();
+    refresh();
+  }
   function trails(){
     const near=(town.exits??[]).filter(forked);
     const starts=[
@@ -248,6 +259,9 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
     });
     moment('이 해의 현장', (e) => e.year === current);
     trails();
+    group('밤마실 · 여섯 편의 창작 설화',
+      tales.map(s=>['night-'+s.key,s.title,byId.get(s.id).name+' · '+s.where]),
+      key=>travel(taleByKey.get(key.slice(6)).id,key,night));
     moment('임진왜란', (e) => e.year !== current && e.year >= 1592 && e.year <= 1598);
     moment('삼국과 고려', (e) => e.year !== current && e.year < 1392);
     moment('조선과 근대', (e) => e.year !== current && e.year >= 1392 && (e.year < 1592 || e.year > 1598));
@@ -356,5 +370,5 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
     book.scrollTop = quick.scrollLeft = 0;
   };
   ui.enterHouse = enter;
-  return { leave, stand, labels, excursion };
+  return { leave, stand, labels, excursion, night };
 }

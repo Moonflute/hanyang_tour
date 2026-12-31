@@ -221,6 +221,15 @@ dialog.outing-page {
   color: #706049;
   font-size: 13px;
 }
+@media (max-width: 500px) {
+  .where {max-width:calc(100vw - 162px - 2 * var(--gutter));letter-spacing:0}
+  .where svg{flex:none}
+  .where #location{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+}
+@media (max-width: 360px) {
+  #leisure #album span, #skyButton span{display:none}
+  .where{max-width:calc(100vw - 128px - 2 * var(--gutter))}
+}
 @media (max-width: 630px), (max-height: 470px) {
   #leisure {
     top: calc(var(--top) + 48px);

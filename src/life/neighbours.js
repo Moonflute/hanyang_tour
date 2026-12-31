@@ -2,6 +2,7 @@ import { InkBatch, cos, sin, PI } from '../geometry.js';
 import { oval } from '../leisure/living.js';
 import { clearAt, lookout } from '../world/workshop.js';
 import { clearSegment } from '../routes.js';
+import { moonwalk } from './tales.js';
 import { courtyards, exchange } from './courtyard.js';
 import { directionAt } from '../audio.js';
 import { wayStory } from '../world/waysides.js';
@@ -370,11 +371,15 @@ export function everyday(scene, town, player, state, audio) {
     }
   }
   const dist = site ? Math.hypot(player.x - site.x, player.z - site.z) : 100;
-  const active = site && dist < (site.cast ? 16 : 13) && state.rain < 0.62;
+  const fable = town.nightWalk;
+  const byStory =
+    fable && state.night >= 0.54 && !requested && Math.hypot(player.x - fable.x, player.z - fable.z) < 7;
+  const active = !byStory && site && dist < (site.cast ? 16 : 13) && state.rain < 0.62;
   for (const s of list) {
     if (s.cast && (!active || s !== site)) {
       s.cast.dispose();
       s.cast = null;
+      s.helped = null;
       s.lastHit = null;
     }
   }
@@ -383,6 +388,10 @@ export function everyday(scene, town, player, state, audio) {
       ? (site.light ??= [site.x, 1.066, site.z + site.d * 0.39, 0.239])
       : null;
   town.exchange = active && site.action ? site : null;
+  if (town.nightWalk) {
+    const words = moonwalk(scene, town, player, state, audio, !!requested);
+    if (town.nightWalk.cast && town.exchange === town.nightWalk) return words;
+  }
   if (!active) return streetWords(town, player, state);
   if (!site.cast) site.start = now;
   const t = now - site.start;

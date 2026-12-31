@@ -407,3 +407,117 @@ test('dry streets stay idle, nearby weather strokes switch off and reuse both sm
   );
   w.clear();
 });
+
+import { nightLocation, tales } from '../src/life/tales.js';
+import { exchange } from '../src/life/courtyard.js';
+test('six moonlit encounters can be visited on foot, answered, paused and put away', () => {
+  const distinct = new Set();
+  for (const { key, id } of tales) {
+    const w = studio(),
+      town = createStop(
+        w,
+        stops.find((s) => s.id === id)
+      );
+    w.prepare(town);
+    arrange(town);
+    streetLife(town);
+    nightLocation(town);
+    const site = town.nightWalk;
+    const p = site.point;
+    assert.equal(site, town['night-' + key]);
+    assert.ok(clearAt(town, p.x, p.z, 0.32));
+    if (site.to) {
+      const edge = branch(town, p);
+      assert.equal(site.to, edge.to);
+      assert.ok(forked(edge));
+    } else assert.ok(routeFinder(town, town.start)(p));
+    const state = {
+      living: true,
+      hour: 'night',
+      time: 0,
+      peopleTime: 0,
+      night: 1,
+      rain: 0,
+      dusk: 0,
+      dawn: 0
+    };
+    const n = w.scene.children.length;
+    const audio = {
+      effect(name, level, pan) {
+        assert.ok(level > 0 && level <= 1 && Math.abs(pan) < 1);
+      }
+    };
+    for (let cycle = 0; cycle < 4; cycle++) {
+      state.living = cycle % 2 === 0;
+      state.night = 1;
+      const start = state.peopleTime;
+      for (let i = 0; i < 4; i++) {
+        state.peopleTime = start + i * 4.2;
+        const line = everyday(w, town, p, state, audio);
+        assert.deepEqual(line, [site.voices[i % 2], site.verse[i]]);
+        assert.equal(town.exchange, site);
+        assert.ok(site.cast.pieces.length < 12);
+        assert.equal(w.scene.children.length, n + site.cast.pieces.length);
+        assert.equal(town.tableLamp, site.light);
+        for (const [a, b] of [
+          [360, 760],
+          [1024, 768],
+          [1600, 900]
+        ]) {
+          assert.equal(pick(town, p, 1, a, b)?.title, site.title, key);
+          assert.equal(pick(town, p, 1, a, b, { x: a / 2, y: b / 2 })?.title, site.title, key);
+        }
+      }
+      site.helped = state.peopleTime;
+      for (const dt of [0.2, 1.55, 3.1, 4.2, 5.4]) {
+        state.peopleTime = site.helped + dt;
+        assert.equal(everyday(w, town, p, state, audio)[1], site.answer);
+        for (const m of site.cast.pieces) {
+          assert.ok(Number.isFinite(m.position.lengthSq() + m.rotation.y + m.rotation.z + m.scale.y));
+          if (!cycle) assert.ok(m.geometry.attributes.position.array.every(Number.isFinite));
+        }
+        for (const f of site.cast.stage.figures)
+          assert.ok(f.bones.every((m) => m.elements.every(Number.isFinite)));
+      }
+      state.peopleTime += 1;
+      assert.equal(everyday(w, town, p, state, audio), null);
+      const old = [...site.cast.pieces];
+      const far = { ...p, x: p.x + 53, z: p.z + 53 };
+      if (cycle < 2) state.night = 0;
+      everyday(w, town, cycle < 2 ? p : far, state, audio);
+      assert.ok(!site.cast && town.exchange !== site);
+      assert.ok(old.every((m) => !m.parent));
+      assert.notEqual(town.tableLamp, site.light);
+      everyday(w, town, far, state, audio);
+      assert.equal(w.scene.children.length, n, key);
+    }
+    distinct.add(site.answer);
+    w.clear();
+  }
+  assert.equal(distinct.size, 6);
+});
+
+test('the straw ball, moving dog and paws stay continuous through the handover in both directions', () => {
+  const w = studio(),
+    town = createStop(w, stops[0]);
+  arrange(town);
+  streetLife(town);
+  const site = town.streetScenes.find((s) => s.key === 'puppy');
+  const cast = exchange(w, town, site);
+  const [pet, ball] = cast.pieces.slice(-2);
+  const state = { living: true, night: 0, rain: 0, dusk: 1, dawn: 0 };
+  let previous;
+  for (let i = 0; i <= 600; i++) {
+    const t = i / 60;
+    state.peopleTime = t;
+    cast.animate(site.point, state, t);
+    if (previous) {
+      assert.ok(previous.ball.distanceTo(ball.position) < 0.083);
+      assert.ok(previous.pet.distanceTo(pet.position) < 0.071);
+    }
+    assert.ok(ball.position.y > 0.11);
+    previous = { ball: ball.position.clone(), pet: pet.position.clone() };
+  }
+  cast.dispose();
+  w.clear();
+});

@@ -63,7 +63,7 @@ export const exchanges = {
     '아까는 네 짚신을 물고 왔단다.',
     '그래서 내 발이 이렇게 시렸구나!',
     '짚공 한 번 던지기',
-    '벌써 물고 왔네. 이번엔 제대로 짚공이야!',
+    '누렁아, 이번엔 짚공을 물고 와야 해!',
     '볏짚은 지붕이나 신발을 만드는 재료였어요. 남은 짚을 돌돌 말아 공으로 만든 남매를 상상했어요.'
   ],
   lanterns: [
@@ -301,23 +301,35 @@ export function exchange(scene, town, site) {
         back = s >= 1,
         r = s % 1,
         side = back ? -1 : 1;
-      const a = limit(r / 0.23),
-        j = smooth((r - 0.056) / 0.38),
-        k = smooth((r - 0.45) / 0.39);
-      const dogX = side * (-0.51 + 1.02 * j - 0.051 * k);
-      const dogZ = 0.034 + 0.488 * sin(j * PI) + 0.087 * k;
-      const yaw = side * (1.36 + 1.77 * smooth((j - 0.35) * 2.4) + 1.37 * k);
+      // The dog races across, picks up the ball at ground level and
+      // hands it up to the next child. The loop changes sides at rest.
+      const a = limit(r / 0.29),
+        j = smooth((r - 0.033) / 0.353);
+      const backstep = smooth((r - 0.59) / 0.33);
+      const dogX = side * (-0.541 + 1.082 * j);
+      const dogZ = 0.318 + 0.408 * sin(PI * j) + 0.252 * (smooth((r - 0.27) / 0.17) - backstep);
+      const yaw =
+        side *
+        (1.531 + (PI - 1.531) * smooth((j - 0.314) / 0.686) + (PI - 1.531) * smooth((r - 0.669) / 0.319));
+      const lower = smooth((r - 0.286) / 0.122) - smooth((r - 0.446) / 0.154);
+      const head = 0.026 + 0.86 * lower - 0.39 * backstep * (1 - smooth((r - 0.861) / 0.139));
+      const carry = smooth((r - 0.33) / 0.076) - smooth((r - 0.605) / 0.112);
+      const reach = 0.563 - 0.101 * lower;
+      const receive = smooth((r - 0.59) / 0.144);
       move(pet, dogX, 0.008, dogZ);
       pet.rotation.y = base + yaw;
-      animateAnimal(dog.parts, points, rest, t, Math.abs(sin(j * PI)) * sin(j * 11) * 0.46, -0.24 + 0.51 * k);
+      animateAnimal(dog.parts, points, rest, t, Math.abs(sin(j * PI)) * sin(j * 11) * 0.46, head);
+      const inHand = 0.739 - 0.097 * side * (a - 0.5);
+      const ground =
+        0.125 + (0.739 + 0.047 * side - 0.125) * (1 - a) + 0.59 * sin(PI * a) + receive * (inHand - 0.125);
       move(
         toy,
-        side * (-0.689 + 1.309 * a + 0.14 * k),
-        0.117 + 0.64 * (1 - a) + 0.47 * sin(a * PI) + 0.45 * k,
-        0.104 + 0.12 * a - 0.338 * k
+        side * (-0.689 + 1.23 * a + 0.148 * receive) * (1 - carry) + (dogX + sin(yaw) * reach) * carry,
+        ground * (1 - carry) + (0.443 - 0.313 * lower + 0.11 * backstep) * carry,
+        (-0.137 + 0.244 * a - 0.244 * receive) * (1 - carry) + (dogZ + cos(yaw) * reach) * carry
       );
-      toy.rotation.x = t * 2.04;
-      one.effort = two.effort = sin(PI * a);
+      toy.rotation.x = TAU * a;
+      one.effort = two.effort = sin(PI * a) + 0.6 * sin(PI * receive);
     };
   } else {
     one = person(6, -0.69, -0.181, 0.914, 'give');
@@ -359,7 +371,7 @@ export function exchange(scene, town, site) {
       one.voice = key === 'lesson' ? 0 : helped;
       two.voice = key === 'lesson' ? helped : 0;
     }
-    tick(key === 'puppy' && helped < 5 ? (stateMotion ? helped : 0.9) : t, act);
+    tick(key === 'puppy' && site.helped != null ? (stateMotion ? helped : 0.9) : t, act);
     shadow.visible = true;
     team.update(player, state);
   };

@@ -441,9 +441,9 @@ export function encounters({ enterHouse, town, player, record, state, audio, sto
     if(target.kind==='exchange'){
       if(target!==town.exchange)return;
       const [name,hour,speaker,listener,first,reply]=target.words;
-      draw(town.stop.name+' · 골목의 이웃',name,
+      draw(town.stop.name+(target.night?' · 밤마실':' · 골목의 이웃'),name,
         quotation(speaker+'　'+first)+quotation(listener+'　'+reply)+
-        paragraph(hour,target.detail)+meta('생활 모습을 상상해 그린 창작 장면입니다.')+
+        paragraph(hour,target.detail)+meta(target.night?'옛이야기와 민속에서 착안한 창작 설화입니다.':'생활 모습을 상상해 그린 창작 장면입니다.')+
         group(action('helpYard',target.action,'vermilion'),action('leave','잠시 지켜보기')));
       return;
     }
@@ -654,6 +654,8 @@ export function encounters({ enterHouse, town, player, record, state, audio, sto
     const s = town.stop;
     if(choice==='helpYard'&&actor&&actor===town.exchange){
       actor.helped=state.peopleTime;
+      if(actor.sound==='chime')audio.chime(.53);
+      else if(actor.sound)audio.effect(actor.sound,.64);
       if(actor.key==='porters')audio.effect('mallet',.35);
       if(actor.key==='lesson')audio.effect('paper',.5);
       close();refresh();return;
