@@ -236,7 +236,14 @@ function noiseSheet() {
       h = fibres(y),
       j = streaks(y);
     for (let i = 0; i < 1024; i++) {
-      pixels[g++] = 255 * (a[i] * 0.33 + b[i] * 0.26 + c[i] * 0.18 + d[i] * 0.12 + e[i] * 0.07 + f[i] * 0.04);
+      // Ragged bristles break up broad strokes where the brush lifts.
+      // Store these marks once in the shared world-space wash. All three
+      // rendering paths can use them without another texture or lookup.
+      const bristle = h[i] * .55 + j[i] * .45;
+      const dry = Math.max(0,bristle + b[i] * .29 - .89);
+      const wet = Math.max(0,1 - bristle + c[i] * .28 - .88);
+      const pool = a[i] * .30 + b[i] * .25 + c[i] * .17 + d[i] * .12 + e[i] * .07 + f[i] * .04;
+      pixels[g++] = Math.min(255, Math.max(0,255 * (pool + .025 + .61 * dry - .65 * wet)));
       pixels[g++] = 255 * (d[i] * 0.28 + e[i] * 0.28 + f[i] * 0.26 + rng() * 0.18);
       pixels[g++] = 255 * rng();
       pixels[g++] = 255 * (h[i] * 0.48 + j[i] * 0.32 + f[i] * 0.14 + rng() * 0.06);

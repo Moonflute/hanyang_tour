@@ -6,6 +6,7 @@ import { saluteDuration } from './world/lion.js';
 import { hasTrail, hammerFalls } from './world/trails.js';
 import { greet } from './encounters.js';
 import { conversations } from './conversation.js';
+import { stepMarks, crossMarks } from './life/weather-ink.js';
 import { scenery } from './life/washes.js';
 import { countryside } from './life/country.js';
 import { everyday,streetLife,calls } from './life/neighbours.js';
@@ -238,6 +239,7 @@ async function init() {
     wind=breeze(scene.camera,scene.town,reduce,state,scene.lamps);
   }});
   const border = stream(scene, town, player, (edge, opposite) => {
+    crossMarks(state,edge,opposite,town);
     state.magic = null;
     if (location.hash) clearAnchor();
     record.visit(town.stop);
@@ -545,9 +547,12 @@ async function init() {
       }
     }
     const walking = distance > 0.0003;
+    if(walking&&!sailing&&!state.aloft&&!state.indoor)
+      stepMarks(town,player,state);
     const looking = !!scene.paper && Math.abs(player.pitch - scene.camera.rotation.x) > 0.00001;
     const acting = walking || Math.abs(turn) > 0.000001 || looking;
     if (restart) {
+      state.tracks=null;
       scene.paper?.fast?.queue?.cancel();
       state.intro = reduce ? 0 : 0.93;
       move = spin = stride = 0;

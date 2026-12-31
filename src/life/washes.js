@@ -5,6 +5,7 @@ import { ink, frac } from '../history/ink.js';
 import { sin, cos, TAU } from '../geometry.js';
 import { world, branch, local, level, bend, middle, length } from '../world/connections.js';
 import { forked, bankSide, forkWidth, extraHeight } from '../world/slopes.js';
+import { weatherInk } from './weather-ink.js';
 import { river } from '../places.js';
 
 function hills(fx, e, u, t, state) {
@@ -110,9 +111,18 @@ function hills(fx, e, u, t, state) {
 export function scenery(scene, town, player, state) {
   const road = player.z > 25 && branch(town, player);
   const active = road && !road.water;
-  if (!active && !town.wash) return;
-  const fx = (town.wash ??= ink(scene, 160, 'landscape'));
+  const effects =
+    active ||
+    state.tracks ||
+    state.dawn > 0.04 ||
+    state.rain > 0.14 ||
+    state.fog > 0.041 ||
+    state.dusk > 0.48;
+  if (!effects && !town.washActive) return;
+  const fx = (town.wash ??= ink(scene, 284, 'landscape'));
   fx.begin(player);
   if (active) hills(fx, road, local(road, player)[0], state.time ?? 0, state);
-  return fx.end();
+  const moving = weatherInk(fx, town, player, state, road);
+  town.washActive = !!effects;
+  return fx.end(moving || active);
 }

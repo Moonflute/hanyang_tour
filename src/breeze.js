@@ -1,4 +1,5 @@
 // Overlay projected brush marks without repainting the whole town every frame.
+import {branch} from './world/connections.js';
 import {inkWeather} from './leisure/almanac.js';
 import * as THREE from 'three';
 import { random } from './art.js';
@@ -307,7 +308,8 @@ export function breeze(camera, town, reduce, state, lamps) {
         }
       ctx.globalCompositeOperation = 'source-over';
     }
-    if(!town.indoor&&(state.season==='winter'||(town.snow&&state.season==='local'))&&state.rain<.33) {
+    const alpine = eye.z>25 && branch(town,eye);
+    if(!town.indoor&&(state.season==='winter'||((alpine?alpine.kind==='snow':town.snow)&&state.season==='local'))&&state.rain<.33) {
       ctx.setTransform(1,0,0,1,0,0);
       ctx.fillStyle='#fffcf1';
       for(const [a,b,c,d] of motes){

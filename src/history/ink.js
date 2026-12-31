@@ -20,7 +20,7 @@ function sheet(painting, n, soft, flora) {
   const b = new InkBatch();
   for (let i = 0; i < n; i++) b.flat(0, 0, 0, 0, 0, 'ffffff', soft ? 'shade' : 'white');
   const mesh = prop(painting, b, () => {}, soft);
-  if(flora)mesh.userData.flora=flora;
+  if (flora) mesh.userData.flora = flora;
   mesh.frustumCulled = false;
   mesh.geometry.userData.quadStream = true;
   const { position, tint } = mesh.geometry.attributes;
@@ -55,7 +55,11 @@ function sheet(painting, n, soft, flora) {
       }
       count++;
     },
-    end() {
+    end(animation = true) {
+      if (flora) {
+        mesh.userData.flora = animation ? flora : null;
+        mesh.userData.still = !animation;
+      }
       if (count) {
         // Empty space reserved for the largest volley never travels to
         // the GPU. Clear pending ranges too if a frame was not presented.
@@ -88,8 +92,31 @@ export function ink(painting, capacity = 620, flora) {
       eyeX = player.x;
       eyeZ = player.z;
     },
-    end() {
-      return [pen.end(), wash.end()];
+    end(animation = true) {
+      return [pen.end(animation), wash.end(animation)];
+    },
+    // Depth-tested tapered strokes on an inclined plane. The soft brush
+    // feathers the edges of a shadow, footprint or drop on wet stone.
+    ground(x, y, z, X, Y, Z, r, tip, col, alpha) {
+      const dx = Z - z,
+        dz = x - X,
+        scale = 1 / (Math.hypot(dx, dz) || 1);
+      wash.quad(
+        x,
+        y,
+        z,
+        dx * r * scale,
+        0,
+        dz * r * scale,
+        X,
+        Y,
+        Z,
+        dx * tip * scale,
+        0,
+        dz * tip * scale,
+        col,
+        alpha
+      );
     },
     stroke(x, y, z, X, Y, Z, r, col, tip = 0.003) {
       const vertical = Math.abs(Y - y) > 0.55 * Math.hypot(x - X, z - Z);

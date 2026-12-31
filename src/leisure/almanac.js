@@ -26,7 +26,7 @@ const inside = (r, u, v) =>
 const memories = new WeakMap();
 // Cache only the affected original colours, once per geometry. Atlas UV ranges
 // are identical after transferring a village from the scenery worker.
-function patches(g) {
+function patches(g,road) {
   let info = memories.get(g);
   if (info) return info;
   const { uv, tint, position } = g.attributes;
@@ -46,7 +46,7 @@ function patches(g) {
         ? 2
         : h > 1.9 && inside(rects.roof, u, v)
           ? 3
-          : h < 0.26 && inside(rects.earth, u, v)
+          : (h < 0.26||road) && inside(rects.earth, u, v)
             ? 4
             : 0;
     if (!tag) continue;
@@ -68,7 +68,7 @@ export function seasonInk(scene, season) {
     if (m.material !== scene.ink || m.userData.living || m.userData.actor != null) continue;
     const g = m.geometry,
       attr = g.attributes.tint;
-    const { packed, indices } = patches(g);
+    const { packed, indices } = patches(g,m.userData.road!=null);
     if (!indices.length) continue;
     const dest = attr.array;
     for (let i = 0; i < indices.length; i++) {
@@ -238,7 +238,7 @@ export function inkWeather(ctx, town, eye, project, state, t, scale) {
       g.addColorStop(0, '#eae7dc');
       g.addColorStop(1, '#eae7dc00');
       ctx.fillStyle = g;
-      ctx.globalAlpha = fog * 0.56;
+      ctx.globalAlpha = fog * (town.water?.19:.36);
       ctx.fillRect(-w, -w, w * 2, w * 2);
       ctx.restore();
     }
@@ -256,16 +256,6 @@ export function inkWeather(ctx, town, eye, project, state, t, scale) {
         ctx.beginPath();
         ctx.ellipse(p * (0.69 * v + 0.23 * sin(v * 8 + t)), p * (-v * 2.79), r, r * 0.81, 0, 0, 6.29);
         ctx.fill();
-      }
-    }
-    if (state.rain > 0.1) {
-      for (let j = 0; j < 4; j++) {
-        const v = (t * 1.64 + i * 0.14 + j * 0.31) % 1;
-        const p = project(x + 0.04 * j, y - 0.17 - v * v * y, z);
-        if (!p) continue;
-        ctx.globalAlpha = 0.5 * state.rain;
-        ctx.fillStyle = '#e3e4dd';
-        ctx.fillRect(0, 0, scale, Math.max(2, p * v * 0.17));
       }
     }
   }

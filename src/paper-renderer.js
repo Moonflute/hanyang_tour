@@ -3,6 +3,7 @@
 // The depth buffer stores 1 / eye distance. Every visible surface, including
 // the distant roof tiles, is sampled with perspective-correct coordinates.
 import * as THREE from 'three';
+import { glint } from './life/glints.js';
 import { paperKernel } from './paper-kernel.js';
 import { PaperQuality } from './paper-quality.js';
 
@@ -559,6 +560,10 @@ export class PaperRenderer {
             r *= 1 - 0.63 * night;
             g *= 1 - 0.54 * night - 0.22 * dusk;
             b *= 1 - 0.42 * night - 0.3 * dusk;
+            if(night+.5*dusk>.03){
+              const shine=glint(settings.glints.value,X,Z,wave)*(night+.5*dusk);
+              r+=shine*255;g+=shine*135;b+=shine*34;
+            }
           } else {
             r = (ink >> 16) & 255;
             g = (ink >> 8) & 255;

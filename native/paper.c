@@ -401,6 +401,20 @@ void applyWash(const u8 *grain, const float *sky, int sw, int sh, const u8 *fiel
               (1 - .54 * night - .22 * dusk);
           b = (mix(129, reflection ? data[other * 4 + 2] : hazeB, amt) + wave * .43) *
               (1 - .42 * night - .3 * dusk);
+          if (!clear && night + .5 * dusk > .03) {
+            double gloss = 0;
+            for (int j = 52; j < 64; j += 4) {
+              double u = m[j+2], v = m[j+3];
+              if (u == 0 && v == 0) break;
+              double dx = X - m[j], dz = Z - m[j+1];
+              double shine = 1 - square(dx*v - dz*u + wave*.0032)*6.3 - square(dx*u + dz*v)*.188;
+              if (shine > 0) gloss += shine*shine;
+            }
+            double spark = gloss * max(.06, min(1.26,.57+wave*.017)) * (night+.5*dusk);
+            r += spark * 255;
+            g += spark * 135;
+            b += spark * 34;
+          }
         } else {
           r = (ink >> 16) & 255;
           g = (ink >> 8) & 255;

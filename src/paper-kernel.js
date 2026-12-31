@@ -294,6 +294,8 @@ class Kernel {
       ],
       16
     );
+    // Three water highlights, each containing a point and a direction.
+    u.set(settings.glints.value,52);
     this.inkTime.set(inkTime.data);
     if (paper.pipeline && this.queue?.submit(paper, this)) {
       this.valid = false;

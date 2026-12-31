@@ -304,3 +304,106 @@ test('smoke, streamers, birds and spray use two bounded streams through the cros
     w.clear();
   }
 });
+
+import { stepMarks, crossMarks } from '../src/life/weather-ink.js';
+import { reflections, glint } from '../src/life/glints.js';
+import { river } from '../src/places.js';
+import { homesteads } from '../src/leisure/almanac.js';
+import { roads, handoff } from '../src/world/connections.js';
+
+test('the three brightest lanterns follow a moving eye and are clipped by the shore', () => {
+  const plane = river.level;
+  const lamps = [1, 2, 3, 4, 5].map((x) => [2 * x, plane + 2, -8, x * 3]);
+  const eye = { x: 0, y: plane + 2, z: 0 };
+  const town = { water: [-5, -3], shoreX: 4.5 },
+    night = { night: 1, dusk: 0 };
+  const out = new Float32Array(12);
+  reflections(out, lamps, town, eye, night);
+  assert.deepEqual([out[0], out[4], out[8]], [4, 3, 2]);
+  assert.ok(glint(out, 4, -4, 0) > 0.56);
+  assert.equal(glint(out, 22, 9, 4), 0);
+  reflections(out, lamps, town, eye, { night: 0, dusk: 0 });
+  assert.ok(out.every((n) => n === 0));
+  reflections(out, lamps, town, { ...eye, z: 7 }, night);
+  assert.ok(out.every((n) => n === 0));
+  reflections(out, lamps, { pools: [[3.8, -4.3, 4.2, -3.8]] }, eye, night);
+  assert.deepEqual([out[0], out[1], out[4]], [4, -4, 0]);
+  for (let j = 0; j < 16; j++) {
+    const order = [...lamps].sort((a, b) => Math.sin(j + a[0]) - Math.sin(j + b[0]));
+    reflections(out, order, town, eye, night);
+    assert.deepEqual([out[0], out[4], out[8]], [4, 3, 2]);
+  }
+});
+test('the last fourteen alternating prints cross a snowy pass in physical coordinates', () => {
+  const {
+    ends: [edge, back],
+    a,
+    b
+  } = roads.find((r) => r.kind === 'snow');
+  const w = studio(),
+    town = createStop(
+      w,
+      stops.find((s) => s.id === a)
+    );
+  const state = { time: 2, season: 'local', rain: 0, night: 0 };
+  for (let i = 0; i <= 55; i++) stepMarks(town, onPath(edge, 38.9 + i * 0.6, true), state);
+  const marks = state.tracks.points;
+  assert.equal(marks.length, 14);
+  const p = { ...onPath(edge, 71.9), yaw: 1.4 };
+  const [, wash] = scenery(w, town, p, state);
+  assert.ok(wash >= 56 && wash < 131);
+  const next = { stop: { id: b }, exits: [back] };
+  crossMarks(state, edge, back, next);
+  assert.equal(state.tracks.id, b);
+  for (const [i, foot] of marks.entries()) {
+    assert.deepEqual(handoff(edge, foot).p, state.tracks.points[i]);
+  }
+  state.season = 'winter';
+  const z = 6;
+  for (const [x, dx] of [
+    [0, 0],
+    [0.6, 1],
+    [1.2, 2],
+    [1.8, 3]
+  ]) {
+    stepMarks(town, { x, z }, state);
+    assert.equal(state.tracks.points.length, dx);
+  }
+  assert.ok(state.tracks.points[0].z > z && state.tracks.points[1].z < z);
+  state.season = 'summer';
+  stepMarks(town, { x: 2.2, z }, state);
+  assert.equal(state.tracks, null);
+  w.clear();
+});
+test('dry streets stay idle, nearby weather strokes switch off and reuse both small buffers', () => {
+  const w = studio(),
+    town = createStop(
+      w,
+      stops.find((s) => s.id === 'hanyang')
+    );
+  w.prepare(town);
+  homesteads(town, w);
+  const state = { time: 4, season: 'summer', night: 0, rain: 0 };
+  const bank = { x: 4.2, z: -29, yaw: -0.22 },
+    market = { x: 2.2, z: 8.2, yaw: 0.55 };
+  const n = w.scene.children.length;
+  assert.equal(scenery(w, town, market, state), undefined);
+  assert.equal(w.scene.children.length, n);
+  assert.ok(scenery(w, town, bank, { ...state, dawn: 0.9 })[1] > 9);
+  assert.equal(w.scene.children.length, n + 2);
+  assert.equal(scenery(w, town, market, { ...state, dawn: 0.9 })[1], 0);
+  assert.ok(scenery(w, town, market, { ...state, dusk: 0.8 })[1] >= 4);
+  for (let j = 0; j < 90; j++) {
+    const [drops] = scenery(w, town, market, { ...state, time: j * 0.14, rain: 0.95 });
+    assert.ok(drops >= 5 && drops <= 135);
+  }
+  assert.deepEqual(scenery(w, town, market, state), [0, 0]);
+  assert.equal(scenery(w, town, market, state), undefined);
+  assert.equal(w.scene.children.length, n + 2);
+  assert.ok(
+    w.scene.children
+      .slice(n)
+      .every((m) => !m.visible && m.geometry.attributes.position.array.every(Number.isFinite))
+  );
+  w.clear();
+});

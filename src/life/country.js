@@ -256,6 +256,12 @@ export function countryside(scene, town) {
   const places = (town.scenic = []);
   const id = town.stop.id;
   twigs(scene, town, rng);
+  if(id==='hanyang'){
+    places.push(
+      ['물 위에 피는 등불', '달밤 · 다리 아래 일렁이는 불빛', lookout(4.2,-29,2,-39,-.303),'night'],
+      ['물안개 속의 다리', '새벽 · 갈대밭에서 보는 개천', lookout(4.2,-29,-.48,-39,-.216),'dawn']
+    );
+  }
   if (id === 'damyang') {
     for (const d of [-1, 1])
       for (let i = 0; i < 6; i++)

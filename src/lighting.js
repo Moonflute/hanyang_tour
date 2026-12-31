@@ -80,6 +80,7 @@ export const atmosphere = `
   uniform vec4 climate;
   uniform vec3 eye;
   uniform sampler2D reflection;
+  uniform vec4 glints[3];
   vec3 mistColor(){
     vec3 col=mix(sheet,vec3(.759,.802,.794),mood.z*.87+mood.w*.52);
     col=mix(col,vec3(.974,.721,.545),mood.x*.91);
@@ -147,6 +148,7 @@ export const atmosphere = `
   vec3 water(vec3 ray,vec2 uv,vec4 noise,float depth){
     float range=(eye.y+1.08)/max(.00001,-ray.y);
     vec2 world=eye.xz+ray.xz*min(110.,range);
+    vec2 flatPos=world;
     float shoreZ=world.y;
     world=mix(world,alongRoad(world),pass.x);
     vec4 swell=texture2D(paper,world*vec2(.052,.101)-vec2(clockTime*.018,.002*clockTime));
@@ -172,6 +174,20 @@ export const atmosphere = `
     float foam=(shoreZ<-82.||shoreZ>25.)?1.:smoothstep(0.,.19,edge);
     color+=climate.y*vec3(.25,.21,.16)*(1.-mood.y*.75)*(1.-smoothstep(.1,.25,abs(edge+.4*wave-(1.+sin(clockTime*1.5))*.49)));
     color*=.78+.22*foam;
+    float energy=.5*mood.x+mood.y;
+    if(energy>.03){
+      float shine=0.;
+      for(int i=0;i<3;i++){
+        vec4 lamp=glints[i];
+        if(dot(lamp.zw,lamp.zw)<.5)break;
+        vec2 delta=flatPos-lamp.xy;
+        float len=dot(delta,lamp.zw);
+        float width=dot(delta,vec2(lamp.w,-lamp.z))+.88*wave;
+        float f=max(0.,1.-6.3*width*width-.188*len*len);
+        shine+=f*f;
+      }
+      color+=vec3(1.,.53,.134)*energy*shine*clamp(.57+wave*4.1,.06,1.26);
+    }
     return mix(color,mistColor(),fogFactor(depth,.5-noise.r)*.73);
   }
 `;

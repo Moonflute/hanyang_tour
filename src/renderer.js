@@ -2,6 +2,7 @@
 import {seasonInk} from './leisure/almanac.js';
 import * as THREE from 'three';
 import { surfaceLighting, atmosphere, lightField } from './lighting.js';
+import { reflections } from './life/glints.js';
 import { river } from './places.js';
 import {branch,advance,frameFor,ease} from './world/connections.js';
 import { animateTrail } from './world/trails.js';
@@ -277,6 +278,7 @@ export class Painting {
       },
       mood, waterBand, climate,track,pass,
       reflectedWater:{value:0},
+      glints:{value:new Float32Array(12)},
       alpine:{value:0},
       clockTime: {
         value: 0
@@ -477,7 +479,7 @@ export class Painting {
         if(o.userData.living){
           o.userData.living(o,s,state);
           if(o.visible && o.userData.flora)this.machineVisible=true;
-          else if(o.visible && state.living) this.performing=true;
+          else if(o.visible && state.living&&!o.userData.still) this.performing=true;
           continue;
         }
         if(o.userData.machine){
@@ -513,6 +515,8 @@ export class Painting {
         this.frustum.intersectsBox(this.waterBounds);
       if(!this.showRiver)this.showRiver=this.extraWater?.some(b=>b.distanceToPoint(s)<22&&this.frustum.intersectsBox(b))??false;
       uniforms.reflectedWater.value=Number(this.showRiver);
+      if(this.showRiver)reflections(uniforms.glints.value,this.lamps,town,s,state);
+      else uniforms.glints.value.fill(0);
       if (this.paper) {
         this.paper.render(this, state);
         return;

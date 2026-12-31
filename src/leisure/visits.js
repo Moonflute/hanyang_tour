@@ -263,7 +263,11 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
       group(
         '바람 따라 걷기',
         town.scenic.map(([name, detail], i) => ['field-' + i, name, detail]),
-        (key) => ui.teleport(town.scenic[Number(key.slice(6))][2])
+        (key) => {
+          const [, , point, hour] = town.scenic[Number(key.slice(6))];
+          if (hour) $('button[data-hour="' + hour + '"]').click();
+          ui.teleport(point);
+        }
       );
     if (town.yards?.length)
       group(
