@@ -16,10 +16,11 @@ export const gold = 0xf6c65b,
   ivory = 0xffefc4,
   black = 0x392f2b;
 
-function sheet(painting, n, soft) {
+function sheet(painting, n, soft, flora) {
   const b = new InkBatch();
   for (let i = 0; i < n; i++) b.flat(0, 0, 0, 0, 0, 'ffffff', soft ? 'shade' : 'white');
   const mesh = prop(painting, b, () => {}, soft);
+  if(flora)mesh.userData.flora=flora;
   mesh.frustumCulled = false;
   mesh.geometry.userData.quadStream = true;
   const { position, tint } = mesh.geometry.attributes;
@@ -73,9 +74,9 @@ function sheet(painting, n, soft) {
     }
   };
 }
-export function ink(painting, capacity = 620) {
-  const pen = sheet(painting, capacity, false),
-    wash = sheet(painting, Math.ceil(capacity * 0.46), true);
+export function ink(painting, capacity = 620, flora) {
+  const pen = sheet(painting, capacity, false, flora),
+    wash = sheet(painting, Math.ceil(capacity * 0.46), true, flora);
   let cx = 1,
     cz = 0,
     eyeX,

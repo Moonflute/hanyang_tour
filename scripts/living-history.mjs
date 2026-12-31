@@ -13,100 +13,202 @@ import { arrange } from '../src/leisure/fair.js';
 import { streetLife } from '../src/life/neighbours.js';
 import { pick } from '../src/encounters.js';
 
-function studio(){
-  return Object.assign(Object.create(Painting.prototype),{
-    scene:new THREE.Scene(),ink:new THREE.ShaderMaterial({uniforms:{lights:{value:null}}}),
-    shade:new THREE.MeshBasicMaterial(),lamps:[]
+function studio() {
+  return Object.assign(Object.create(Painting.prototype), {
+    scene: new THREE.Scene(),
+    ink: new THREE.ShaderMaterial({ uniforms: { lights: { value: null } } }),
+    shade: new THREE.MeshBasicMaterial(),
+    lamps: []
   });
 }
-const pose={x:.68,z:16,yaw:-.023,pitch:.131};
-const visit=stop=>{
-  const w=studio(),town=buildTime(w,stop);
+const pose = { x: 0.68, z: 16, yaw: -0.023, pitch: 0.131 };
+const visit = (stop) => {
+  const w = studio(),
+    town = buildTime(w, stop);
   w.prepare(town);
-  arrange(town);streetLife(town);
-  const path=routeFinder(town,town.start);
-  for(const {arrival:p,name} of town.places) {
-    assert.ok(clearAt(town,p.x,p.z)&&path(p),stop.id+' '+name);
+  arrange(town);
+  streetLife(town);
+  const path = routeFinder(town, town.start);
+  for (const { arrival: p, name } of town.places) {
+    assert.ok(clearAt(town, p.x, p.z) && path(p), stop.id + ' ' + name);
   }
-  assert.ok(w.scene.children.every(e=>e.geometry.attributes.position.array.every(Number.isFinite)));
-  return {w,town};
+  assert.ok(w.scene.children.every((e) => e.geometry.attributes.position.array.every(Number.isFinite)));
+  return { w, town };
 };
-test('the street dial always offers a valid location and year, without a year zero',()=>{
-  for(const home of [...stops,...chapters]) {
-    const selected=dialStart(home);
-    assert.ok(selected.epoch&&dialStops(home).length,home.id);
-    for(const {stop} of dialStops(home))assert.equal(fromAnchor('#'+stop.id)?.id,stop.id);
-    for(const y of [-300,-1,1,553,1395,1592,1795,1919,1944]){
-      const p=choice(home,y);
-      assert.equal(p.year,y);
-      if(home.key&&at(y,home.key))assert.equal(home.key,p.key);
+test('the street dial always offers a valid location and year, without a year zero', () => {
+  for (const home of [...stops, ...chapters]) {
+    const selected = dialStart(home);
+    assert.ok(selected.epoch && dialStops(home).length, home.id);
+    for (const { stop } of dialStops(home)) assert.equal(fromAnchor('#' + stop.id)?.id, stop.id);
+    for (const y of [-300, -1, 1, 553, 1395, 1592, 1795, 1919, 1944]) {
+      const p = choice(home, y);
+      assert.equal(p.year, y);
+      if (home.key && at(y, home.key)) assert.equal(home.key, p.key);
     }
   }
-  for(const hash of ['#time/1592/seoul/ash','#time/1593/busan/warning','#time/1592/busan/no','#time/0/busan/ash'])assert.equal(fromAnchor(hash),undefined);
+  for (const hash of [
+    '#time/1592/seoul/ash',
+    '#time/1593/busan/warning',
+    '#time/1592/busan/no',
+    '#time/0/busan/ash'
+  ])
+    assert.equal(fromAnchor(hash), undefined);
 });
-test('fixed viewpoint, moving procession, wheels and residents at the turning points in Seoul',()=>{
-  const base=at(1500,'seoul');
-  for(const {stop} of dialStops(base)){
-    const {w,town}=visit(stop);
-    const {point}=viewpoint(base,pose,town);
-    assert.deepEqual(point,pose);
-    const inside=town.blocks.find(([x,z,u,v])=>x>-12 && u<12 && z>0 && v<17);
-    if(inside){
-      const [x,z,u,v]=inside;
-      const other=viewpoint(base,{...pose,x:(x+u)/2,z:(z+v)/2},town).point;
-      assert.ok(clearAt(town,other.x,other.z,.36));
-      assert.equal(other.yaw,pose.yaw);
+test('fixed viewpoint, moving procession, wheels and residents at the turning points in Seoul', () => {
+  const base = at(1500, 'seoul');
+  for (const { stop } of dialStops(base)) {
+    const { w, town } = visit(stop);
+    const { point } = viewpoint(base, pose, town);
+    assert.deepEqual(point, pose);
+    const inside = town.blocks.find(([x, z, u, v]) => x > -12 && u < 12 && z > 0 && v < 17);
+    if (inside) {
+      const [x, z, u, v] = inside;
+      const other = viewpoint(base, { ...pose, x: (x + u) / 2, z: (z + v) / 2 }, town).point;
+      assert.ok(clearAt(town, other.x, other.z, 0.36));
+      assert.equal(other.yaw, pose.yaw);
     }
-    if(stop.year===1795){
-      assert.ok(town.procession.figures.length>=12);
+    if (stop.year === 1795) {
+      assert.ok(town.procession.figures.length >= 12);
       assert.ok(!town.fair);
     }
-    if(stop.year===1899)assert.equal(town.transport.tram,true);
-    if(stop.year===1935)assert.equal(town.motor.wheels.length,2);
-    const n=w.scene.children.length;
-    for(let i=0;i<40;i++){
-      const state={time:i*.37,peopleTime:i*.37,living:true,night:0,dusk:0,rain:0};
-      town.chronicle?.(point,state);
-      residents(town,point,state,.13);
-      for(const m of w.scene.children) {
-        m.userData.living?.(m,point,state);
-        assert.ok(Number.isFinite(m.position.x+m.position.y+m.position.z));
+    if (stop.year === 1899) assert.equal(town.transport.tram, true);
+    if (stop.year === 1935) assert.equal(town.motor.wheels.length, 2);
+    const n = w.scene.children.length;
+    for (let i = 0; i < 40; i++) {
+      const state = { time: i * 0.37, peopleTime: i * 0.37, living: true, night: 0, dusk: 0, rain: 0 };
+      town.chronicle?.(point, state);
+      residents(town, point, state, 0.13);
+      for (const m of w.scene.children) {
+        m.userData.living?.(m, point, state);
+        assert.ok(Number.isFinite(m.position.x + m.position.y + m.position.z));
       }
-      assert.equal(w.scene.children.length,n);
+      assert.equal(w.scene.children.length, n);
     }
-    if(town.motor){
-      const {vehicle,lane}=town.motor;
-      const x=vehicle.position.x;
-      vehicle.userData.living(vehicle,{x:x+3,z:lane},{peopleTime:17});
-      assert.equal(x,vehicle.position.x);
+    if (town.motor) {
+      const { vehicle, lane } = town.motor;
+      const x = vehicle.position.x;
+      vehicle.userData.living(vehicle, { x: x + 3, z: lane }, { peopleTime: 17 });
+      assert.equal(x, vehicle.position.x);
     }
     w.clear();
   }
 });
-test('the five moments of one family keep their faces and the street, but change their actions',()=>{
+test('the five moments of one family keep their faces and the street, but change their actions', () => {
   let first;
-  const stories=new Set();
-  for(const {stop} of dialStops(at(1591,'busan')).slice(0,5)){
-    const {town,w}=visit(stop),{inn}=town;
-    assert.equal(!!town.atWar,inn.step==='battle');
-    assert.ok(!town.fair&&!town.yards.length);
-    const faces=inn.guests.map(a=>[a.name,a.art,a.features,a.variant]);
-    first??=faces;
-    assert.deepEqual(faces,first);
+  const stories = new Set();
+  for (const { stop } of dialStops(at(1591, 'busan')).slice(0, 5)) {
+    const { town, w } = visit(stop),
+      { inn } = town;
+    assert.equal(!!town.atWar, inn.step === 'battle');
+    assert.ok(!town.fair && !town.yards.length);
+    const faces = inn.guests.map((a) => [a.name, a.art, a.features, a.variant]);
+    first ??= faces;
+    assert.deepEqual(faces, first);
     stories.add(inn.keeper);
-    assert.equal(pick(town,inn.arrival,0,390,840),inn.guests[0]);
-    const n=w.scene.children.length;
-    const f=town.figures.find(f=>f.actor===inn.guests[0]);
-    assert.ok(f.end,inn.step);
-    for(let i=0;i<88;i++){
-      const state={time:i*.14,peopleTime:i*.14,rain:0,dusk:0,night:0};
-      town.chronicle?.(town.start,state);
-      residents(town,town.start,state,.14);
+    assert.equal(pick(town, inn.arrival, 0, 390, 840), inn.guests[0]);
+    const n = w.scene.children.length;
+    const f = town.figures.find((f) => f.actor === inn.guests[0]);
+    assert.ok(f.end, inn.step);
+    for (let i = 0; i < 88; i++) {
+      const state = { time: i * 0.14, peopleTime: i * 0.14, rain: 0, dusk: 0, night: 0 };
+      town.chronicle?.(town.start, state);
+      residents(town, town.start, state, 0.14);
       assert.ok(Number.isFinite(f.mesh.position.y));
     }
-    assert.equal(n,w.scene.children.length);
-    if(inn.step==='battle')assert.ok(f.actor.z>6);
+    assert.equal(n, w.scene.children.length);
+    if (inn.step === 'battle') assert.ok(f.actor.z > 6);
     w.clear();
   }
-  assert.equal(stories.size,5);
+  assert.equal(stories.size, 5);
+});
+import { forked, extraHeight, forkWidth } from '../src/world/slopes.js';
+import { byTown, branch, advance } from '../src/world/connections.js';
+import { onPath, itinerary, scenicRoute } from '../src/world/traveller.js';
+import { createStop } from '../src/world/visits.js';
+import { stroll } from '../src/routes.js';
+import { walk } from '../src/town.js';
+test('the upper paths rise, turn and rejoin on both sides of every pass', () => {
+  const errors = [];
+  let count = 0;
+  for (const stop of stops) {
+    const list = byTown.get(stop.id);
+    if (!list.some(forked)) continue;
+    const w = studio(),
+      town = createStop(w, stop);
+    for (const edge of town.exits.filter(forked)) {
+      const to = edge.to,
+        pass = stop.id + '/' + to;
+      const ridge = town['ridge-' + to],
+        view = town['way-' + to],
+        start = town['climb-' + to].arrival;
+      assert.ok(ridge.spur && view.arrival && clearAt(town, start.x, start.z), pass);
+      assert.ok(town.area(ridge.arrival).includes(ridge.name), pass);
+      let peak = 0;
+      for (const upper of [true, false]) {
+        let prev;
+        for (let d = 10; d < 72; d += 0.158) {
+          const p = onPath(edge, d, upper);
+          if (!clearAt(town, p.x, p.z, 0.305)) {
+            errors.push([pass, 'obstacle', upper, d]);
+            break;
+          }
+          assert.equal(branch(town, p), edge);
+          const h = town.elevation(p);
+          if (prev !== undefined && Math.abs(h - prev) > 0.162) {
+            errors.push([pass, 'jump', d, h, prev]);
+            break;
+          }
+          assert.ok(Number.isFinite(p.pitch));
+          if (upper) peak = Math.max(peak, h - town.elevation(onPath(edge, d)));
+          prev = h;
+        }
+      }
+      assert.ok(peak > 2.28, pass);
+      assert.equal(extraHeight(edge, 55) + forkWidth(edge, 55), 0);
+      for (const [from, end, upper] of [
+        [start, view, true],
+        [town.road.arrival, ridge, true],
+        [onPath(edge, 33), ridge, true],
+        [ridge.arrival, view, true],
+        [onPath(edge, 24, true), view, true],
+        [ridge.arrival, town.road, false],
+        [onPath(edge, 65), ridge, true]
+      ]) {
+        const p = { ...from, yaw: 1, pitch: 0 };
+        const plan =
+          end === town.road
+            ? itinerary(town, p, stop.id, end)?.route
+            : scenicRoute(town, p, { ...end, spur: upper });
+        if (!plan) {
+          errors.push([pass, 'no path', advance(edge, p), end.name]);
+          continue;
+        }
+        let height = 0,
+          hi = 0;
+        const auto = stroll(
+          p,
+          () => {},
+          () => {},
+          { querySelector: () => ({}) }
+        );
+        auto.go(end, plan);
+        for (let i = 0; auto.active && i < 1050; i++) {
+          const s = auto.read(i % 3 ? 0.119 : 0.224, { dx: 0, dz: 0, turn: 0 });
+          walk(p, s.dx, s.dz, town.blocks);
+          if (!Number.isFinite(p.pitch + p.yaw)) throw Error(pass);
+          const d = advance(edge, p);
+          if (d >= 27 && d < 44) hi = Math.max(hi, town.elevation(p) - town.elevation(onPath(edge, d)));
+          height = Math.max(height, town.elevation(p));
+        }
+        const gap = Math.hypot(p.x - end.arrival.x, p.z - end.arrival.z);
+        if (gap > 0.05 || (upper && hi < 2.21))
+          errors.push([pass, 'route', advance(edge, from), end.name, gap, hi, height]);
+      }
+      count++;
+    }
+    w.clear();
+  }
+  console.log(count + ' high paths, including incoming, going down, rejoining and turning back');
+  assert.equal(count, 46);
+  assert.deepEqual(errors, []);
 });

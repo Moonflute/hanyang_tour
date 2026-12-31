@@ -518,7 +518,8 @@ export function encounters({ enterHouse, town, player, record, state, audio, sto
             action('tea.night', '달 구경'),
             action('tea', '차 한 모금', 'vermilion')
           ) +
-          group(action('house.porch','누마루로 들어가기'),action('note.oil', '호롱과 등잔'))
+          (target.ridge?group(action('leave','다시 길 떠나기')):
+            group(action('house.porch','누마루로 들어가기'),action('note.oil', '호롱과 등잔')))
       );
     else if(kind==='launch'){
       const to=byId.get(target.edge.to);
@@ -541,6 +542,9 @@ export function encounters({ enterHouse, town, player, record, state, audio, sto
     draw(road,name,quotation(text)+paragraph(...roadsideNotes[kind])+
       meta('고을 사이에 상상으로 그린 길입니다.')+
       group(
+        ...(edge && town['ridge-'+edge.to] ? [
+          action('toRidge.'+edge.to,icon('walk')+town['ridge-'+edge.to].name+' 걷기','vermilion')
+        ]:[]),
         ...(edge&&!water?[
           action('toWay.'+edge.to,icon('walk')+'경치 좋은 곳까지 걷기','vermilion')
         ]:[]),
@@ -741,6 +745,13 @@ export function encounters({ enterHouse, town, player, record, state, audio, sto
       const edge=roads[Number(id)];
       close();
       travel(edge.a,edge.water?'road':'way-'+edge.b);
+    }
+    if(choice==='toRidge'){
+      const place=town['ridge-'+id];
+      if(place){
+        close();
+        walkThere({place,name:place.name,parting:'고개 너머로 길이 다시 만납니다. 발아래 풍경도 보세요.'});
+      }
     }
     if(choice==='toWay'){
       const place=town['way-'+id],to=byId.get(id);

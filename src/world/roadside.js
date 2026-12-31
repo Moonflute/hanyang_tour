@@ -3,6 +3,8 @@ import { random } from '../art.js';
 import { lantern } from '../architecture.js';
 import { inscription } from './lettering.js';
 import { rock } from './terrain.js';
+import { mountainLane, distantRoofs } from './highlands.js';
+import { forked, bankSide, alongSlope, forkWidth, ridgeName, onSpur } from './slopes.js';
 import { vignette } from './passages.js';
 import { isSpan } from './waybook.js';
 import { landscape, paperLight, passers } from './waysides.js';
@@ -135,6 +137,8 @@ function roadsideTree(b, x, y, z, h, species, rng, deciduous = false) {
 }
 // Street lamps are built in the edge's frame. Their absolute coordinates
 // are transformed once per approach, like the vertices and the road signs.
+const lampSide=(e,k)=>forked(e)&&(k===0||k===3)?-bankSide(e):k%2?1:-1;
+
 function trail(s, edge) {
   const link = roads[edge.index];
   const crossing = isSpan(edge.kind);
@@ -167,7 +171,8 @@ function trail(s, edge) {
       const y = Math.abs(v) > 28 ? -1.202 : level(edge, u) + dy;
       return [u, y, z];
     };
-    for (let k = 0; k < 16; k++) {
+    if(forked(edge))mountainLane(s,edge,sector,country[region]);
+    else for (let k = 0; k < 16; k++) {
       const u = start + (31 * k) / 16,
         t = start + (31 * (k + 1)) / 16;
       const style = rng() < ease((u - 45) / 54) ? pb : pa;
@@ -326,10 +331,17 @@ function trail(s, edge) {
         }
       }
     }
-    landscape(s, edge, sector, region, roadsideTree);
+    if(!forked(edge)){
+      landscape(s, edge, sector, region, roadsideTree);
+      if(sector===1||sector===2){
+        const u=sector===1?49:95;
+        const side=(edge.index%2===0?1:-1)*(sector===1?1:-1);
+        distantRoofs(s.frame(...f),u,level(edge,u)+2.1,bend(edge,u)+side*10.49,1.42,region);
+      }
+    }
     const a = start + 15,
       v = bend(edge, a);
-    const side = sector % 2 ? 1 : -1;
+    const side=lampSide(edge,sector);
     const q = world(edge, a, v + side * 3.342);
     const h = level(edge, a);
     const g = s.frame(q.x, q.z, f[2] + PI, h);
@@ -354,12 +366,22 @@ function trail(s, edge) {
         townMarker(s.town, edge, entry);
       }
     }
-    if (sector === 1) vignette(s, edge);
+    if (sector === 1 && !forked(edge)) vignette(s, edge);
     s.flush();
   }
 }
 function townMarker(town, edge, entry) {
   const d = edge.reverse ? -1 : 1;
+  if(forked(edge)){
+    const side=bankSide(edge);
+    const point=a=>world(edge,d>0?a:length-a,bend(edge,d>0?a:length-a)+side*forkWidth(edge,a));
+    const spot=point(31.72),target=point(38.41);
+    const view=lookout(spot.x,spot.z,target.x,target.z,-.073);
+    const peak={...spot,arrival:view,wayside:true,spur:true,to:edge.to,name:ridgeName(edge)};
+    town['ridge-'+edge.to]=peak;
+    const from=point(19.38),toward=point(25.5);
+    town['climb-'+edge.to]={name:peak.name,arrival:lookout(from.x,from.z,toward.x,toward.z,.274)};
+  }
   const span = isSpan(edge.kind),
     open = edge.kind === 'coast' || edge.kind === 'falls';
   const x = middle - d * (span || open ? 8.34 : edge.kind === 'gate' ? 12.772 : 6.62);
@@ -402,8 +424,11 @@ function townMarker(town, edge, entry) {
     arrival: lookout(view.x, view.z, target.x, target.z, pitch)
   };
   const u = edge.reverse ? 89 : 58;
-  const start = world(edge, u - d * 2.1, bend(edge, u - d * 2.1) - d * 0.922);
-  entry.face = lookout(start.x, start.z, entry.x, entry.z, 0.061);
+  // Look diagonally from the road even where the bend turns away from the board.
+  const v = bend(edge, u) - d * 3.346;
+  const start = world(edge, u - d * 1.65, v + d * 2.3);
+  const dy = level(edge,u) - level(edge,u - d * 1.65);
+  entry.face = lookout(start.x, start.z, entry.x, entry.z, Math.atan2(dy + .32, 2.83));
   town.actors.push(entry);
 }
 
@@ -498,6 +523,23 @@ function lanes(s, e) {
     for (let k = 0; k < 18; k++) {
       const u = 6 + k * 4;
       const v = bend(e, at(u + 2)) * (e.reverse ? -1 : 1);
+      if(forked(e)&&u>=10 && u<=54){
+        // Support both paths and keep feet away from sheer rock. Short
+        // intersecting sections leave enough room for hand steering.
+        for(let n=0;n<4;n++){
+          const x=at(u+n+.5),split=forkWidth(e,x),d=bankSide(e),centre=bend(e,x);
+          const block=(a,b)=>{
+            if(b<=a+.08)return;
+            const p=world(e,x,centre+d*(a+b)*.5);
+            s.frame();
+            s.block(p.x,p.z,e.dir?1.04:b-a,e.dir?b-a:1.04);
+          };
+          block(Math.max(-11,-12.72-centre*d),-3.03);
+          block(Math.max(3.27,split+1.91),Math.min(12,12.72-centre*d));
+          if(split>4.49)block(2.42,split-1.65);
+        }
+        continue;
+      }
       for (const side of both) {
         const a = e.dir ? e.dir * (u + 2) : -v - side * 10.332;
         const c = e.dir ? junction + e.dir * (v + side * 10.332) : junction + u + 2;
@@ -530,12 +572,12 @@ function lanes(s, e) {
   for (let k = 0; k < 4; k++) {
     const u = 25 + k * 31;
     if (at(u) > middle) continue;
-    const v = bend(e, u) + (k % 2 ? 1 : -1) * 3.342;
+    const v = bend(e, u) + lampSide(e,k) * 3.342;
     const p = world(e, u, v);
     s.frame();
     s.block(p.x, p.z, 0.18, 0.19);
     if (k === 1 || k === 2) {
-      const q = world(e, u + 2, bend(e, u) - (k % 2 ? 1 : -1) * 3.346);
+      const q = world(e, u + 2, bend(e, u + 2) - lampSide(e,k) * 3.346);
       s.block(q.x, q.z, 0.261, 0.26);
     }
   }
@@ -549,6 +591,10 @@ export function roadSurface(town) {
     if (p.z < 24.8) return oldArea(p);
     const e = branch(localTown, p);
     if (!e) return p.z < 30 ? '팔도길' : '팔도 갈림길';
+    if(forked(e)){
+      const [u,v]=local(e,p);
+      if(onSpur(e,u,v-bend(e,u)))return ridgeName(e)+' · '+byId.get(e.to).name+' 길';
+    }
     const outward = e.dir ? sin(p.yaw) * e.dir : -cos(p.yaw);
     if (Math.abs(outward)<.18) return roadTitle(e);
     return roadTitle(e) + ' · ' + (outward < 0 ? here : byId.get(e.to).name) + ' 쪽';
@@ -557,8 +603,8 @@ export function roadSurface(town) {
     if (p.z < 25) return oldLevel(p);
     const e = branch(localTown, p);
     if (!e) return 0;
-    const [u] = local(e, p);
-    return e.water ? 0.018 : level(e, u) + 0.039;
+    const [u,v] = local(e, p);
+    return e.water ? 0.018 : level(e, u) + 0.039 + (forked(e)?alongSlope(e,u,v-bend(e,u)):0);
   };
 }
 

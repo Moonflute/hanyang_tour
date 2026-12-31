@@ -193,7 +193,7 @@ export function atlas(dialog, town, player, audio, record, travel, jump, walkTo,
     const here=branch(town,player);
     const out=here&&advance(here,player)>17&&!state.sailing;
     if(out){
-      const list=town.exits.map(e=>town['way-'+e.to]).filter(Boolean);
+      const list=town.exits.flatMap(e=>[town['way-'+e.to],town['ridge-'+e.to]]).filter(Boolean);
       list.sort((a,b)=>Number(b.to===here.to)-Number(a.to===here.to));
       locations.unshift(...list);
     }

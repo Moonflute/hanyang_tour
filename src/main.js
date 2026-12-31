@@ -6,6 +6,7 @@ import { saluteDuration } from './world/lion.js';
 import { hasTrail, hammerFalls } from './world/trails.js';
 import { greet } from './encounters.js';
 import { conversations } from './conversation.js';
+import { scenery } from './life/washes.js';
 import { countryside } from './life/country.js';
 import { everyday,streetLife,calls } from './life/neighbours.js';
 import { arrange,present } from './leisure/fair.js';
@@ -20,6 +21,7 @@ import { byId, provinces } from './world/gazetteer.js';
 import { hasBay } from './world/coast.js';
 import { hasGallery } from './world/galleries.js';
 import { hasDistrict } from './world/district.js';
+import { forked } from './world/slopes.js';
 import { byTown } from './world/connections.js';
 import { stream, capitalDraft, firstVillage } from './world/stream.js';
 import { walk } from './town.js';
@@ -55,6 +57,7 @@ async function init() {
       : null;
   const districtLink = () => {
     const [id, here, to] = location.hash.slice(1).split('/');
+    if((id==='ridge'||id==='climb')&&byTown.get(here)?.some(e=>e.to===to&&forked(e)))return {stop:byId.get(here),place:id+'-'+to};
     if(id==='way'&&byTown.get(here)?.some(e=>e.to===to&&!e.water))return {stop:byId.get(here),place:'way-'+to};
     if(here==='host'&&byId.has(id))return {stop:byId.get(id),place:'host'};
     if(here==='market'&&byId.has(id))return {stop:byId.get(id),place:'market'};
@@ -231,7 +234,7 @@ async function init() {
   const sky = weather(state, refresh, reduce);
   const poems = poetry(town, player, state, record, storage);
   let wind = breeze(scene.camera, town, reduce, state, scene.lamps);
-  const leisure=visits({scene,town,ui,player,state,ambience,refresh,reduce,sky,wind:()=>{
+  const leisure=visits({scene,town,ui,player,state,ambience,refresh,reduce,sky,travel,wind:()=>{
     wind=breeze(scene.camera,scene.town,reduce,state,scene.lamps);
   }});
   const border = stream(scene, town, player, (edge, opposite) => {
@@ -318,7 +321,11 @@ async function init() {
     scene.camera.position.set(player.x, 1.605 + (state.tour?.lift||0) + bob + state.altitude + scene.town.elevation(player) - (state.sitHeight||0), player.z);
     scene.camera.rotation.set(player.pitch, -player.yaw, 0);
     if (scene.paper) scene.paper.pipeline = quality < 1;
-    if (!state.indoor) {town.chronicle?.(player,state);present(scene, town, player, state);}
+    if (!state.indoor) {
+      town.chronicle?.(player,state);
+      present(scene, town, player, state);
+      scenery(scene,town,player,state);
+    }
     const line=state.indoor?null:everyday(scene,town,player,state);
     overhear(line);
     scene.render(state);
@@ -633,6 +640,7 @@ async function init() {
     state.intro = 0;
   }
   if(destination==='goods')greet(town,town.runner,player,6.42);
+  if(destination?.startsWith('climb-'))ui.walkRidge(destination.slice(6));
   residents(scene.town, player, state, 0, true);
   scene.inkTime.update(scene.camera, player, 0);
   ui.update(false);
@@ -655,7 +663,8 @@ async function init() {
       clearAnchor();return;
     }
     if (districtLink() && !document.querySelector('dialog[open]') && !crossing) {
-      travel(districtLink().stop, districtLink().place);
+      const {stop,place}=districtLink();
+      travel(stop,place,()=>{if(place.startsWith('climb-'))ui.walkRidge(place.slice(6));});
       return;
     }
     if (palaceLink() && !document.querySelector('dialog[open]') && !crossing) {

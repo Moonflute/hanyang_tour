@@ -1,5 +1,6 @@
 // Local ink maps use the same trees, doorways, river banks, walls and
 // crossings as the simulation. Historical sheets are handled by plates.js.
+import { forkWidth, bankSide, forked } from './world/slopes.js';
 import { isSpan } from './world/waybook.js';
 import { byId } from './world/gazetteer.js';
 import { branch,advance,world,bend,junction,length } from './world/connections.js';
@@ -950,6 +951,16 @@ function paintVillage(town, size, night,far) {
           else pine(x,y,range(1.42,2.78),rand()<.25?'maple':'pine');
         }
         road(trace,far?.71:.88);
+        if(forked(e)&&view>=22){
+          const ridge=[];
+          for(let d=15;d<=Math.min(view,54);d+=1.5)ridge.push(at(d,bankSide(e)*forkWidth(e,d)));
+          road(ridge,.43);
+          if(far){
+            const [x,y]=coord(...at(34,bankSide(e)*forkWidth(e,34)));
+            peak(x+1.11,y-1.04,1.77,2.97);
+            ellipse(x,y,.49,.49,red);
+          }
+        }
         if(far){
           if(isBridge){
             const col=e.kind==='stone'?ink:fold;

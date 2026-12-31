@@ -493,6 +493,13 @@ export function controls(town, player, audio, refresh, record, travel, state) {
   const location = $('#location');
   const ui = {
     settings, open, farewell,
+    walkRidge(to){
+      const ridge=town['ridge-'+to], vista=town['way-'+to];
+      if(!ridge||!vista)return;
+      const place={...vista,spur:true};
+      const route=scenicRoute(town,player,place);
+      if(route)path.go(place,route,()=>farewell('여기에서 '+byId.get(to).name+' 쪽으로 길이 이어집니다.',place.name));
+    },
     lead(trip,guide){
       const {place,route}=trip;
       const point=place.arrival;

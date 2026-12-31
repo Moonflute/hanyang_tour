@@ -1,5 +1,6 @@
 // Procedural wind, water, rainfall, birds and footfalls.
-import { branch, local, middle, halfSpan } from './world/connections.js';
+import { forked, onSpur, bankSide, forkWidth } from './world/slopes.js';
+import { branch, local, world, bend, middle, halfSpan } from './world/connections.js';
 import { isSpan } from './world/waybook.js';
 import { river, shelter, bridges } from './places.js';
 
@@ -358,7 +359,29 @@ export class Ambience {
     }
     const crowd=!quiet&&stall?Math.max(0,1-Math.hypot(x-stall.x,z-stall.z)/13):0;
     const bank=water?(water[0]+water[1])*.5:0;
-    const channel=room?0:pan(x,bank);
+    let channel=room?0:pan(x,bank), surf=0;
+    const edge=!room&&!excursion&&branch(this.town,this.player);
+    if(edge&&!edge.water){
+      const [u]=local(edge,this.player);
+      const gap=Math.abs(u-middle);
+      if((isSpan(edge.kind)||edge.kind==='coast')&&gap<42){
+        const side=edge.kind==='falls'?(edge.index%2?-1:1):bankSide(edge);
+        const source=world(edge,middle,side*(edge.kind==='coast'?13:edge.kind==='falls'?10:2));
+        const strength=1-Math.max(0,gap-halfSpan*.64)/36;
+        channel=pan(source.x,source.z);
+        if(edge.kind==='coast')surf=.85*strength;
+        else near=Math.max(near,strength*(edge.kind==='falls'?1.23:.82));
+      }
+      if(this.nature>0&&['pine','blossom','bamboo'].includes(edge.kind)&&time>=(this.nextChime??0)){
+        const v=edge.reverse?109.7:34.3;
+        const bell=world(edge,v,bend(edge,v)+bankSide(edge)*(forkWidth(edge,v)+.97));
+        const d=Math.hypot(x-bell.x,z-bell.z,this.state.altitude||0);
+        if(d<11){
+          this.chime(.24+.44*(1-d/11),pan(bell.x,bell.z));
+          this.nextChime=time+7.6+Math.random()*5;
+        }
+      }
+    }
     if(this.brook.pan && this.channel!==channel) {
       this.channel=channel;
       this.brook.pan.setTargetAtTime(channel,time,.18);
@@ -375,7 +398,7 @@ export class Ambience {
     this.layer('reed',music?.56*reed:0,true,room?pan(-2,-5):perch?pan(perch.x,perch.z):0);
     this.layer('inn',room==='inn'&&this.nature>0?.85:0,false,pan(-2.8,-1.8));
     this.layer('crickets',this.nature>0?(night+.31*dusk)*(1-rain*.78)*(room?.38:1.45):0);
-    this.layer('sea',!room&&this.nature>0?Math.max(coast?arrive*.84:0,this.state.sailing?.81:0):0,false,channel);
+    this.layer('sea',!room&&this.nature>0?Math.max(surf,coast?arrive*.84:0,this.state.sailing?.81:0):0,false,channel);
     this.layer('market',!room&&this.nature>0?crowd*(1-night*.88)*(1-.44*rain)*.63:0,false,stall?pan(stall.x,stall.z):0);
     const fair=!excursion&&this.town.fair;
     if(!room&&this.nature>0&&fair?.play&&time>(this.nextRound??0)){
@@ -510,16 +533,21 @@ export class Ambience {
     ):this.town.crossings.some(([l,a,r,b])=>this.player.x>l&&this.player.x<r&&this.player.z>a&&this.player.z<b)?{kind:this.town.bridgeKind}:null;
     const hall=this.state.room?[0,0,5,4,'timber']:this.town.roofShade?.find(([x,z,w,h])=>Math.abs(this.player.x-x)<w&&Math.abs(this.player.z-z)<h);
     const wood=hall?hall[4]==='timber':span?.kind==='timber';
-    const snow=(this.state.season==='winter'||!!this.town.snow&&this.state.season==='local') && !wood && !hall && !span;
+    let stony=false;
+    if(way&&forked(way)){
+      const [u,v]=local(way,this.player);
+      stony=(way.kind==='crag'||way.kind==='falls')&&onSpur(way,u,v-bend(way,u));
+    }
+    const snow=(way?.kind==='snow'||this.state.season==='winter'||!!this.town.snow&&this.state.season==='local') && !wood && !hall && !span;
     const noise = ctx.createBufferSource();
     noise.buffer = this.noise;
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime((span || hall ? (wood ? 650 : 2120) : snow ? 710 : 1170) + Math.random() * 520, time);
-    filter.frequency.exponentialRampToValueAtTime(150, time + (span || hall ? 0.066 : 0.115));
+    filter.frequency.setValueAtTime((span || hall ? (wood ? 650 : 2120) : snow ? 710 : stony ? 2360 : 1170) + Math.random() * 520, time);
+    filter.frequency.exponentialRampToValueAtTime(150, time + (span || hall || stony ? 0.066 : 0.115));
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0, time);
-    gain.gain.linearRampToValueAtTime(snow?.186:.28, time + (snow?.038:.018));
+    gain.gain.linearRampToValueAtTime(snow?.186:stony?.21:.28, time + (snow?.038:stony?.009:.018));
     gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.192);
     noise.connect(filter).connect(gain).connect(this.surroundings);
     noise.start(time, Math.random());

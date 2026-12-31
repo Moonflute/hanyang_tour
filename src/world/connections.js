@@ -1,3 +1,4 @@
+import { upland, crest as summit, meander } from './slopes.js';
 import { passage, isSpan } from './waybook.js';
 import { byId } from './gazetteer.js';
 import { PI, sin, cos } from '../geometry.js';
@@ -131,6 +132,7 @@ export function centreWeight(edge, x) {
   );
 }
 export function bend(edge, x) {
+  if (upland(edge)) return meander(edge,x);
   if (edge.water) return 0;
   const n = edge.seed % 5;
   const a = sin(x * 0.0734 + n * 2.6) * 3.38 + sin(x * 0.127 + n) * 1.18;
@@ -143,6 +145,7 @@ export function bend(edge, x) {
   return ease((Math.min(x, length - x) - 12) / 22) * a * (straight ? 1 - centreWeight(edge, x) : 1);
 }
 export function level(edge, x) {
+  if (upland(edge)) return summit(edge,x);
   if (edge.water) return 0;
   const n = edge.seed % 7;
   const t = ease((Math.min(x, length - x) - 16) / 29);
@@ -158,8 +161,7 @@ export function level(edge, x) {
         ? 0.395
         : null;
   if (flat !== null) return hill + (flat - hill) * crest;
-  const crag = edge.kind === 'crag' || edge.kind === 'snow';
-  return hill + ease((Math.min(x, length - x) - 28) / 43) * (crag ? 3.51 : edge.kind === 'tea' ? 1.69 : 0);
+  return hill;
 }
 export function handoff(edge, player) {
   const [u, v] = local(edge, player);

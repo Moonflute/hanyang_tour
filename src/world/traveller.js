@@ -1,16 +1,43 @@
 import { byId } from './gazetteer.js';
-import { connections, branch, advance, world, direction, bend, length, middle, ease } from './connections.js';
+import {
+  connections,
+  branch,
+  advance,
+  local,
+  world,
+  direction,
+  bend,
+  length,
+  middle,
+  ease,
+  level
+} from './connections.js';
+import { forked, bankSide, onSpur, forkWidth, extraHeight, upland } from './slopes.js';
 import { ferryPosition } from './roadside.js';
 import { routeFinder } from '../routes.js';
 
 // Keep waypoints in the dirt strip rather than letting a long diagonal
 // shorten a mountain bend through the grass. Use the town's own pedestrian
 // network for the part that can have buildings and people in the way.
-export function onPath(edge, d) {
+export function onPath(edge, d, spur = false, heading = 1) {
   const u = edge.reverse ? length - d : d;
-  return world(edge, u, bend(edge, u));
+  const v = (x) => bend(edge, x) + (spur ? bankSide(edge) * forkWidth(edge, x) : 0);
+  const p = world(edge, u, v(u));
+  if (upland(edge)) {
+    // Sample on either side of the waypoint. The head follows the grade
+    // over a few paces, independent of the tread marks on the road.
+    const h = (x) => level(edge, x) + (spur ? extraHeight(edge, x) : 0);
+    const k = heading * (edge.reverse ? -1 : 1) * 1.7;
+    p.pitch = Math.atan2(h(u + k) - h(u - k), Math.hypot(3.4, v(u + k) - v(u - k))) * 0.76 - 0.07;
+  }
+  return p;
 }
-export function itinerary(town, player, goal, target = null) {
+function onFootpath(edge, player) {
+  if (!edge || !forked(edge)) return false;
+  const [u, v] = local(edge, player);
+  return onSpur(edge, u, v - bend(edge, u));
+}
+export function itinerary(town, player, goal, target = null, ridge = false) {
   const list = connections(town.stop.id, goal);
   if (!list) return;
   const leg = list[0];
@@ -18,23 +45,30 @@ export function itinerary(town, player, goal, target = null) {
   const place = { goal, name: target?.label ?? destination.name, leg, remaining: list.length };
   const here = branch(town, player);
   const active = here?.index === leg?.index && leg;
-  const outgoing = leg ? Math.min(leg.water ? 11.85 : middle, active ? advance(leg, player) + 3 : 10.61) : 0;
+  const sidePath = onFootpath(here, player);
+  const spur = leg && forked(leg) && (ridge || (active && sidePath));
+  const outgoing = leg
+    ? Math.min(leg.water ? 11.85 : middle, active ? advance(leg, player) + (forked(leg) ? 1.48 : 3) : 10.61)
+    : 0;
   place.arrival = leg
     ? { ...onPath(leg, leg.water ? 11.85 : middle + 1.6), yaw: Math.PI * 0.5 - direction(leg.dir), pitch: 0 }
     : (target?.arrival ?? town.start);
   let route;
   if (here && !active && !here.water && advance(here, player) > 17) {
     const first = { waypoints: [{ x: player.x, z: player.z }], length: 0 };
-    for (let d = advance(here, player) - 3; d > 9; d -= 4.5) append(first, onPath(here, d));
+    const step = upland(here) ? 1.64 : 4.5;
+    for (let d = advance(here, player) - Math.min(3, step); d > 9; d -= step)
+      append(first, onPath(here, d, sidePath, -1));
     const start = first.waypoints.at(-1);
-    route = routeFinder(town, start)(leg ? onPath(leg, outgoing) : place.arrival);
+    route = routeFinder(town, start)(leg ? onPath(leg, outgoing, spur) : place.arrival);
     if (!route) return;
     route.waypoints.unshift(...first.waypoints.slice(0, -1));
     route.length += first.length;
-  } else route = routeFinder(town, player)(leg ? onPath(leg, outgoing) : place.arrival);
+  } else route = routeFinder(town, player)(leg ? onPath(leg, outgoing, spur) : place.arrival);
   if (!route) return;
   if (leg) {
-    if (!leg.water) for (let d = outgoing + 4; d < middle; d += 4.4) append(route, onPath(leg, d));
+    const step = upland(leg) ? 1.64 : 4.4;
+    if (!leg.water) for (let d = outgoing + step; d < middle; d += step) append(route, onPath(leg, d, spur));
     append(route, place.arrival);
   }
   return { place, route };
@@ -45,9 +79,13 @@ export function scenicRoute(town, player, stop) {
   const edge = town.exits.find((e) => e.to === stop.to);
   if (!edge || edge.water) return;
   const last = advance(edge, stop.arrival);
-  if (branch(town, player) === edge && advance(edge, player) > last - 7)
+  if (
+    branch(town, player) === edge &&
+    (advance(edge, player) > last - 7 ||
+      (stop.spur && advance(edge, player) > 21 && !onFootpath(edge, player)))
+  )
     return routeFinder(town, player)(stop.arrival);
-  const trip = itinerary(town, player, stop.to);
+  const trip = itinerary(town, player, stop.to, null, stop.spur);
   if (!trip) return;
   const route = { waypoints: [{ x: player.x, z: player.z }], length: 0 };
   for (const p of trip.route.waypoints.slice(1)) {

@@ -1,9 +1,10 @@
+import {forked, ridgeName} from './slopes.js';
 import { cos, sin, tint } from '../geometry.js';
 import { random } from '../art.js';
 import { byId } from './gazetteer.js';
 import { leaves } from './lettering.js';
 import { rock } from './terrain.js';
-import { length, frameFor, world, level, bend } from './connections.js';
+import { length, frameFor, world, level, bend, roads } from './connections.js';
 import { lookout } from './workshop.js';
 import { drawActor } from './actors.js';
 
@@ -554,8 +555,8 @@ export function passers(s) {
     };
     const rank = byRoad.length;
     const side = sign * (e.index % 2 ? 1 : -1);
-    const home = spot(29.14, 1.25 * side),
-      end = spot(37.171, 1.213 * side);
+    const home = spot(29.14, (forked(e)?.84:1.25) * side),
+      end = spot(37.171, (forked(e)?.91:1.213) * side);
     const look = (p, q) => Math.atan2(q.x - p.x, q.z - p.z);
     const here = spot(29.43),
       there = spot(36.35);
@@ -598,5 +599,18 @@ export function wayStory(actor) {
       to.item +
       ' 값을 물어보려 합니다.'
   ][now];
+  const edge=roads[actor.road];
+  if(edge&&forked(edge)) {
+    const line={
+      falls:'건너편에서 우레 같은 소리가 들려도 놀라지 마세요. 저 폭포가 아주 장사랍니다.',
+      pine:'솔잎 냄새가 짙어지거든 정자에서 차 한 잔 하며 바람 소리도 듣고 가시지요.',
+      snow:'눈길은 발소리가 퍽 고소하지요. 한 걸음씩 쌀 튀밥을 밟는 것 같소.',
+      coast:'올라서면 돛단배가 손톱만 해져요. 나도 저만큼 작게 보일까요?',
+      bamboo:'비가 오려나 했더니 대숲을 지나는 바람이었어요.',
+      crag:'저도 저 돌탑에 납작한 돌 하나를 더했지요. 오늘 길도 평안하시길.',
+      blossom:'길 가다 꽃잎이 하도 내려서 갓 위에 한 됫박은 담아 가요.'
+    }[edge.kind];
+    return [ridgeName(edge),line,detail,reply];
+  }
   return [title, greeting, detail, reply];
 }

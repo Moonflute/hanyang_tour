@@ -3,11 +3,14 @@ import { fieldByKey, fields, fieldLink } from '../history/catalog.js';
 import { clock, recordPage } from '../history/clock.js';
 import { outing, rides } from '../life/rides.js';
 import { itinerary } from '../world/traveller.js';
+import { byId } from '../world/gazetteer.js';
+import { byTown } from '../world/connections.js';
+import { forked, ridgeName } from '../world/slopes.js';
 import { sights, moon } from './fair.js';
 import { houses, roomsFor, interior } from './houses.js';
 import { boughs } from './almanac.js';
 const $ = (q) => document.querySelector(q);
-export function visits({ scene, town, ui, player, state, ambience, refresh, wind, reduce, sky }) {
+export function visits({ scene, town, ui, player, state, ambience, refresh, wind, reduce, sky, travel }) {
   const book = $('#visitsDialog'),
     shelf = book.querySelector('.listings'),
     actions = $('#indoors');
@@ -204,6 +207,24 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
     }
     shelf.append(box);
   }
+  function trails(){
+    const near=(town.exits??[]).filter(forked);
+    const starts=[
+      ['pyeongchang','gangneung'],['geumgang','wonsan'],['samcheok','gangneung'],
+      ['hoeryeong','gapsan'],['jeonju','damyang'],['hapcheon','tongyeong'],['yangju','hanyang']
+    ];
+    const list=near.map(e=>[town.stop.id,e]);
+    for(const [id,to] of starts){
+      const edge=byTown.get(id).find(e=>e.to===to);
+      if(!near.some(e=>e.kind===edge.kind))list.push([id,edge]);
+    }
+    group('산길과 고갯길',list.map(([id,e],i)=>[
+      'hills-'+i, ridgeName(e), (id===town.stop.id?'이곳에서 ':'')+byId.get(id).name+' → '+byId.get(e.to).name+' · '+e.title
+    ]),key=>{
+      const [id,e]=list[Number(key.slice(6))];
+      travel(id,'climb-'+e.to,()=>ui.walkRidge(e.to));
+    });
+  }
   $('#visits').onclick = () => {
     if (state.indoor || state.aloft || state.sailing) return;
     const rooms = roomsFor(town.stop);
@@ -226,6 +247,7 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
       else ui.teleport(town.inn.arrival);
     });
     moment('이 해의 현장', (e) => e.year === current);
+    trails();
     moment('임진왜란', (e) => e.year !== current && e.year >= 1592 && e.year <= 1598);
     moment('삼국과 고려', (e) => e.year !== current && e.year < 1392);
     moment('조선과 근대', (e) => e.year !== current && e.year >= 1392 && (e.year < 1592 || e.year > 1598));
@@ -311,6 +333,7 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
       const link = document.createElement('button');
       link.textContent =
         {
+          '산길과 고갯길': '산길',
           '이웃의 하루': '이웃',
           '길 위에서': '탈것',
           '바람 따라 걷기': '풍경',
