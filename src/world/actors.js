@@ -458,6 +458,10 @@ export function beginDay(town, painting, eye = town.start) {
       }
     }
     quicken(f);
+    if(f.actor.urgent || (f.actor.thread==='inn'&&town.inn?.step==='battle')) {
+      f.wait=f.phase*.19;
+      f.pace=f.actor.urgent?2.1:1.61;
+    }
     if (f.actor.night||f.actor.dayOnly) continue;
     f.shadowStart = b.count * 3;
     b.flat(0, 0, 0, 1.47, 0.87, '3f3329', 'shade', 0.46);

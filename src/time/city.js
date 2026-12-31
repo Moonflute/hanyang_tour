@@ -2,6 +2,7 @@ import { PI, TAU, cos, sin, tint } from '../geometry.js';
 import { house, roof, lantern } from '../architecture.js';
 import { inkGate, paintedHall, passageGate, rankStones } from '../world/palace.js';
 import { plaque } from '../world/lettering.js';
+import { buildingYear, framing } from './avenue.js';
 import { plant, field } from '../world/terrain.js';
 import { sides, wood, jade, red, soot, pale, hall, platform, crates, timber } from './craft.js';
 
@@ -212,6 +213,10 @@ export function railway(s, z, tram = false) {
   car.position.set(-7, 0, z);
   car.userData.boat = true;
   s.town.transport = { car, z, tram };
+  if (tram && (s.town.stop.year===1899 || s.town.stop.year>=1926)) {
+    // The first car enters the view from the west. Leave the near lane open.
+    s.town.transport.phase=s.town.stop.year===1899?-.119:.46;
+  }
   if (!tram) {
     s.frame(-7, z);
     s.block(0, 0, 7.1, 2.35);
@@ -250,7 +255,8 @@ export function capital(s) {
   const ruined = y === 1600 || y === 1796,
     blocked = y >= 1935;
   const rich = y >= 1867;
-  if (blocked) governor(s);
+  if (buildingYear(town.stop.year)) framing(s,town.stop.year);
+  else if (blocked) governor(s);
   else if (ruined) {
     for (const z of [-10, -31]) {
       platform(s, 0, z, 17, 4, 0.28, 2);

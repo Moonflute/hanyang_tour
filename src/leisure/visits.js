@@ -218,6 +218,13 @@ export function visits({ scene, town, ui, player, state, ambience, refresh, wind
         excursion
       );
     const current = town.history && fields.some((e) => e.year === town.stop.year) ? town.stop.year : 0;
+    if(town.inn)group('붉은 천 주막',[
+      ['inn-story','연이와 덕배 만나기',town.inn.title+' · '+town.inn.label],
+      ['inn-days','다섯 시점 비교하기','장날부터 전투와 재건까지']
+    ],key=>{
+      if(key==='inn-days')$('#turnYear').click();
+      else ui.teleport(town.inn.arrival);
+    });
     moment('이 해의 현장', (e) => e.year === current);
     moment('임진왜란', (e) => e.year !== current && e.year >= 1592 && e.year <= 1598);
     moment('삼국과 고려', (e) => e.year !== current && e.year < 1392);

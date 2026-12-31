@@ -82,6 +82,16 @@ export function scrolls({
       close();
       return document.querySelector('#atlas').click();
     }
+    if (what === 'inn' && town.inn) {
+      const next=at(+id,'busan',cmd.split('.')[2]||undefined);
+      if(next){close();if(next.id!==stop.id)travel(next);else teleport(town.inn.arrival);}
+      return;
+    }
+    if (what === 'witness' && town.inn) {
+      close();
+      document.querySelector('#currentField').click();
+      return;
+    }
     if (what === 'road') {
       close();
       return teleport(person.route.gate.arrival);
@@ -97,7 +107,7 @@ export function scrolls({
     const s = yearText(year) + ' · ' + stop.name;
     const { goods, job } = local;
     const workshop = person?.kind === 'shop';
-    const quiet = year >= 1910;
+    const quiet = year >= 1910 || (!!town.inn&&year===1592);
     const [task, done] = crafts[['goryeong', 'gangjin', 'gyeongju'].includes(key) ? 'pot' : job] ?? [];
     const end = group(action('map', '시대 지도'), action('leave', '두루마리 접기'));
     const change = related(key).filter((c) => c.year !== year);
@@ -120,7 +130,14 @@ export function scrolls({
       );
     } else {
       if (person?.line) content += quotation(person.line);
-      content += paragraph(person?.body ? person.name : local.title, person?.body ?? local.body);
+      content += paragraph(person?.thread ? town.inn.title : person?.body ? person.name : local.title, person?.body ?? local.body);
+      if(town.inn && (!person || person.thread || person.kind==='guide')) {
+        content+=meta('연이와 덕배는 창작 인물입니다. 같은 주막에서 두 사람을 다시 만나 보세요.');
+        content+='<h3>붉은 천 주막의 다섯 때</h3>'+group(...town.inn.timeline.map(([when,phase,label])=>
+          action('inn.'+when+'.'+phase,when+'년 '+label,when===year && (stop.phase??'')===phase?'vermilion':'')
+        ));
+        if(year===1592)content+=group(action('witness','동래성 전투 현장에 서기'));
+      }
       if (!person || person.kind === 'guide' || person.kind === 'note') {
         if (stop.modelYear) content += meta(stop.landmark + '입니다.');
         content += paragraph(epoch.title, epoch.history);

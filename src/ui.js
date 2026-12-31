@@ -17,6 +17,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
   const joystick = $('#joystick');
   const map = $('#mapDialog');
   const pages = [...document.querySelectorAll('dialog.outing-page')];
+  const dial = $('#streetTime');
   const menu = $('#menuDialog');
   const sky = $('#skyDialog');
   const keys = new Set();
@@ -424,7 +425,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     'ArrowDown'
   ];
   window.addEventListener('keydown', (C) => {
-    if (pages.some(p=>p.open)||reach.open || C.isComposing || C.target.matches?.('input[type="search"],#progressTime,select')) return;
+    if (dial.open || pages.some(p=>p.open)||reach.open || C.isComposing || C.target.matches?.('input[type="search"],#progressTime,select')) return;
     if (!(C.altKey || C.ctrlKey || C.metaKey)) {
       if ($('#crossing').classList.contains('open')) return;
       if (story.open) {
@@ -448,6 +449,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
         }
         return;
       }
+      if(!C.repeat&&C.code==='KeyR'&&!state.indoor)$('#turnYear').click();
       if(!C.repeat&&C.code==='KeyP')$('#album').click();
       if(!C.repeat&&C.code==='KeyV')$('#visits').click();
       if (C.code === 'Space' && C.target.tagName !== 'BUTTON') {
@@ -530,7 +532,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
     stop,
     get speaker(){return !paused&&story.speaker;},
     get paused() {
-      return paused || pages.some(p=>p.open) || reach.open || menu.open || map.open || story.open;
+      return paused || dial.open || pages.some(p=>p.open) || reach.open || menu.open || map.open || story.open;
     },
     get showWriting() {
       return words.hidden && !hud.classList.contains('hidden');
@@ -571,6 +573,7 @@ export function controls(town, player, audio, refresh, record, travel, state) {
         lastTurn = player.yaw;
       }
       passage.hidden = !state.sailing || state.sailing.fast;
+      $('#turnYear').hidden=!!(state.aloft||state.sailing||state.seated);
       const name = state.sailing
         ? byId.get(state.sailing.to).name + '행 나룻배'
         : state.tour?.label || town.stop.name + ' · ' + (state.indoor||town.area(player));

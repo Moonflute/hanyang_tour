@@ -52,7 +52,11 @@
     <header>
       <h1>시공유람<span class="seal" aria-hidden="true">時空</span></h1>
       <div class="where"><svg><use href="#pin"/></svg><span id="location">버들냇가</span></div>
-      <button id="eras" aria-haspopup="dialog" title="시대 선택 (Y)"><span>시대 선택</span><i>⌄</i></button>
+      <div class="year-tools"><button id="eras" aria-haspopup="dialog" title="시대 선택 (Y)"><span>시대 선택</span><i>⌄</i></button>
+        <button id="turnYear" aria-haspopup="dialog" title="거리에서 태엽 돌리기 (R)" aria-label="거리에서 태엽 돌리기">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="10.2" stroke-dasharray="2 2" stroke-width="2.3"/><path d="M12 12c0-3 4-2 4 1 0 5-9 5-9-1 0-7 10-8 12-1M12 3v3"/></svg>태엽
+        </button>
+      </div>
       <button id="currentField" hidden></button>
     </header>
     <nav aria-label="화면 설정">
@@ -185,6 +189,7 @@
   <button class="close" aria-label="접기"><svg><use href="#close"/></svg></button>
   <h2 id="tripTitle"></h2><article></article><div class="listings"></div>
 </dialog>
+<dialog id="streetTime" aria-label="거리에서 태엽 돌리기"></dialog>
 <dialog id="skyDialog" aria-labelledby="skyTitle">
   <button class="close" aria-label="풍경 설정 닫기"><svg><use href="#close"/></svg></button>
   <h2 id="skyTitle">시간과 날씨</h2>
@@ -293,11 +298,12 @@
     <p><b>걷기</b><span>W A S D · 방향키</span></p>
     <p><b>둘러보기</b><span>마우스 드래그 · Q E</span></p>
     <p><b>마우스 고정 / 해제</b><span>더블 클릭 / Esc</span></p>
-    <p><b>시대 · 지도 · 풍경 · 화면</b><span>Y · M · T · H</span></p>
+    <p><b>태엽 · 시대 지도 · 지도</b><span>R · Y · M</span></p>
+    <p><b>풍경 · 화면</b><span>T · H</span></p>
     <p><b>말 걸기 · 살펴보기</b><span>클릭 · Space</span></p>
     <p><b>봇짐 · 등불 · 달리기</b><span>B · L · Shift</span></p>
   </div>
-  <div class="touchHelp">이동 원을 살짝 밀면 걷고 멀리 밀면 달립니다. 다른 손으로 화면을 끌어 둘러보세요. 사람이나 팻말 가까이에서 이름을 누르세요. 왼쪽 위 시대 선택에서 태엽을 돌리고 지도 위 고을 이름을 누르세요.</div>
+  <div class="touchHelp">이동 원을 살짝 밀면 걷고 멀리 밀면 달립니다. 다른 손으로 화면을 끌어 둘러보세요. 사람이나 팻말 가까이에서 이름을 누르세요. 왼쪽 위 태엽을 누르면 눈앞의 풍경이 바뀝니다. 가운데 숫자를 눌러 연도를 쓰거나 아래 띠를 밀어 주요 시점을 골라 보세요. 시대 지도에서 다른 고을도 찾아갈 수 있어요.</div>
   <button class="restart" id="reset"><svg><use href="#home"/></svg>출발점으로 돌아가기</button>
 </dialog>
 <script type="module" src="./src/main.js"></script>

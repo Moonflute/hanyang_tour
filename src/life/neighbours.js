@@ -52,7 +52,7 @@ export function streetLife(town) {
   if (town.yards !== undefined) return;
   town.yards = [];
   const stop = town.stop;
-  if (stop.epoch && (stop.year < 1392 || stop.year >= 1910 || stop.year === 1600)) return;
+  if (stop.epoch && (stop.year < 1392 || stop.year >= 1910 || (stop.year >= 1592 && stop.year < 1610) || (stop.key==="busan"&&stop.year===1591) || [1627,1636,1637].includes(stop.year) || (stop.year===1795 && stop.key==="seoul"))) return;
   const home = stop.id === 'hanyang';
   // Prefer a threshold or water's edge. Never put a washboard on a bridge.
   const N = home

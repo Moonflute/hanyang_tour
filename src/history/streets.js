@@ -9,7 +9,8 @@ import { ink, frac, navy, red } from './ink.js';
 export function wartime(s) {
   const { town, painting } = s,
     { year: y, key } = town.stop;
-  const hot = y === 1592 || ((y === 1597 || y === 1598) && ['busan', 'namwon'].includes(key));
+  if (town.stop.phase==='warning') return;
+  const hot = (y === 1592 && town.stop.phase!=='ash') || ((y === 1597 || y === 1598) && ['busan', 'namwon'].includes(key));
   const rebuilding = y >= 1599 && y < 1610;
   const cold = y === 1627 || y === 1636 || y === 1637;
   if (!cold && (y < 1592 || y >= 1610)) return;
@@ -60,6 +61,10 @@ export function wartime(s) {
       paint.flag(-4.2, 0, -2.1, 3.84, t + 0.7, cold ? navy : red, 1.07, -1);
     }
     if (hot) {
+      if(town.inn) {
+        paint.fire(-1.9,4.65,-7.16,t,.81);
+        paint.fire(2.62,2.41,-7.6,t+1.2,.92);
+      }
       paint.fire(-7.41, 2.52, 1.97, t, 0.92);
       paint.fire(2.75, 0.06, -4.4, t, 0.92);
       paint.fire(6.55, 1.8, -4.09, t + 0.38, 1.37);

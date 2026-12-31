@@ -1,3 +1,5 @@
+import { inn, family } from './dongnae.js';
+import { avenue, buildingYear } from './avenue.js';
 import {wartime} from '../history/streets.js';
 import { sights } from './sights.js';
 import { sluice } from '../world/district.js';
@@ -384,6 +386,7 @@ export function buildTime(painting, stop) {
   if (city) capital(s);
   else if (wet) quay(s);
   else inland(s);
+  inn(s);
   street(s);
   const before = painting.scene.children.length;
   roads(s);
@@ -394,6 +397,7 @@ export function buildTime(painting, stop) {
   town.blocks.push([-42, min - 5, 42, min], [-34, min, -(city ? 29 : 18), 24], [city ? 22 : 18, min, 34, 24]);
   if (wet) town.blocks.splice(-3, 1);
   if (city && y >= 1935) town.blocks.push([-40, -23, 40, -14]);
+  if(town.inn)town.start=lookout(-.51,9.26,1.25,-2.7,.074);
   if (k === 'seoul' && y >= 1900) town.start = lookout(1.45, 16, y === 1919 ? -0.8 : -2.3, 3.6, 0.065);
   if (k === 'seoul' && y === 1887) town.start = lookout(10, -25, 15, -37, 0.087);
   if (k === 'suwon' && y >= 1796) town.start = lookout(-1, 11.5, 0, -14, 0.081);
@@ -401,6 +405,7 @@ export function buildTime(painting, stop) {
   town.places.unshift({ name: stop.name + ' 첫길', ...town.start, arrival: town.start });
   life(s);
   wartime(s);
+  if(city)avenue(s);
   town.places.push(...(town.passes ?? []));
   s.flush();
   beginDay(town, painting, town.start);
@@ -616,6 +621,7 @@ function inland(s) {
   }
   s.flush();
 }
+function ceremonyRoute(stop){return stop.key==='seoul'&&stop.year===1795;}
 function street(s) {
   const { town } = s,
     { key: k, year: actual, modelYear: y = actual } = town.stop;
@@ -630,7 +636,7 @@ function street(s) {
         if (y < 372 || (y <= 554 && j === 1)) hut(s, x, z, a, y < 0);
         else if (y >= 1900 && j === 1) warehouse(s, x, z, a);
         else if (y < 1000 || j === 2)
-          shed(s, x, z, a, y === 1944 || (y === 1600 && j === 0), y >= 554 && j !== 1);
+          shed(s, x, z, a, y === 1944 || (y === 1600 && j === 0 && town.stop.phase!=="warning"), y >= 554 && j !== 1);
         else if (j === 1 && d < 0) thatch(s, x, z, a);
         else {
           s.frame(x, z, a);
@@ -645,7 +651,7 @@ function street(s) {
   const z = bridge ? 7.84 : 3.06;
   station(s, -4, z, town.site.job, y);
   town.stall = { x: -4, z };
-  if (y >= 372 && y < 1910 && y !== 1600) {
+  if (y >= 372 && y < 1910 && y !== 1600 && !ceremonyRoute(town.stop) && !town.inn) {
     const b = s.frame(5, z - 0.8);
     for (const d of sides) b.stick([d * 1.3, 0, 0], [d * 1.3, 2.7, 0], 0.057, wood);
     b.quad(
@@ -684,11 +690,14 @@ function life(s) {
     if (body) town.actors.push({ kind: 'note', name, x, z, body });
   }
   const modern = k === 'seoul' && y >= 1900;
-  const gx = modern ? 2.55 : 0.184,
+  const ceremony=ceremonyRoute(stop);
+  const works=k==='seoul'&&buildingYear(actual);
+  const gx = modern ? 2.55 : ceremony?-2.49:0.184,
     gz = modern ? 12.35 : z + 0.35;
   person(
     'guide',
     site.role,
+    town.inn && !['market','return'].includes(town.inn.step)?11:
     site.job === 'stone' ? 7 : site.job === 'raft' ? 4 : site.job === 'silk' ? 6 : y >= 1900 ? 12 : 2,
     gx,
     gz,
@@ -703,7 +712,7 @@ function life(s) {
     { heading: 0, job: site.job }
   );
   point('이웃의 일터', -2.29, z + 1.55, -4, z - 0.3, -0.116);
-  sights(stop, point);
+  if(!works)sights(stop, point);
   point(site.title, 0.27, bridge ? 4.66 : -4.24, 0, bridge ? -6 : -13, town.water ? -0.06 : 0.177, site.body);
   if (town.water)
     point(
@@ -716,7 +725,7 @@ function life(s) {
       '바람과 물때에 맞춰 배가 드나든다. 물길은 고개 너머의 먼 고을을 잇는 또 하나의 길이었다.'
     );
   if (k === 'seoul') {
-    if(y===1446||y===1590||y>=1867&&y<=1900)
+    if(!buildingYear(actual)&&(y===1446||y===1590||y>=1867&&y<=1900))
       point('조정과 어도',.58,-25.11,0,-41,.19,
       y<1600?'조선 전기 경복궁의 중심이다. 어도 양옆에 신하들이 관직에 따라 줄을 섰다. 바닥과 전각은 후대 모습을 참고해 그렸다.':'조정에 선 품계석은 문무백관이 설 자리를 알려 주었다. 한가운데의 길을 어도라 한다.');
     if (y >= 1867 && y <= 1900) {
@@ -770,9 +779,13 @@ function life(s) {
         '1919년 3월 1일 오후 공원에 모인 학생과 시민들이 독립선언서를 읽고 거리로 나섰다. 공원과 궁궐 사이의 거리를 줄여 표현했다.'
       );
   }
+  if(town.inn) {
+    family(s,person,point);
+    return;
+  }
   const north = bridge ? 6.34 : -2.54;
   person('neighbour', y === 1944 ? '배급을 기다리는 이' : '짐을 나르는 사람', 2, 2.69, north, {
-    beat: { x: 2.69, z: 7.74 },
+    beat: { x: 2.69, z: k==='seoul'&&actual>=1926?4.52:7.74 },
     line:
       y === 1944
         ? '아침부터 차례를 기다렸는데 돌아갈 때가 걱정입니다.'
@@ -791,6 +804,24 @@ function life(s) {
         platform: 0.002,
         line: '엇박에 한 발, 웃음에 한 발. 장 구경 오셨으면 어깨 한번 들썩여 보시지요.'
       });
+  if(works){
+    for(const d of sides){
+      person('neighbour','주춧돌을 다듬는 석수',7,d*3.17,-5.66,{
+        job:'stone',heading:Math.PI,platform:.001,line:'돌과 나무가 꼭 맞닿아야 기둥이 기울지 않아요. 여기 먹줄 자국을 보시오.'
+      });
+      const b=s.frame(d*3.17,-6.24);
+      b.turn(0,0,0,[[.46,0],[.44,.53],[.32,.66]],'938878','stone',9);
+      s.block(0,0,.81,.77);
+      person('neighbour','목재를 나르는 일꾼',2,d*1.78,-5.16,{
+        beat:{x:d*1.78,z:4.01},parcel:true,line:'여럿이 줄을 맞춰 당겨야 저 위까지 들보가 올라갑니다.'
+      });
+    }
+    point(actual<1400?'공사 중인 궁문':'다시 올리는 궁문',.12,-2.42,0,-11,.36,site.body);
+  } else if(ceremony){
+    point('가마가 지나는 길',-2.28,12.36,0,4,.05,site.body);
+  } else if(k==='seoul'&&actual>=1926&&actual<1942){
+    point('전차와 자동차',1.02,14.48,-.64,6.36,.03,site.body);
+  }
   const displaced = (actual >= 475 && actual <= 477) || (y === 1600 && actual <= 1637)
     || y === 1251 || (actual === 554 && k === 'sabi');
   if (actual === 1919 || y === 1944 || displaced) {
@@ -843,7 +874,7 @@ function life(s) {
           heading: PI,
           line: '을묘년 원행을 떠올리는 장면입니다. 물을 건너고 언덕을 오를 때 함께 걸음을 맞추었지요.'
         });
-  } else if ([372, 552, 554, 676, 915, 930, 1446, 1590, 1867].includes(y) && k !== 'goryeong') {
+  } else if (!works && [372, 552, 554, 676, 915, 930, 1446, 1590, 1867].includes(y) && k !== 'goryeong') {
     for (let i = 0; i < 2; i++)
       person('neighbour', '길목을 지키는 군사', 8, -1.83 + i * 3.8, -2.61, {
         beat: { x: -1.83 + i * 3.8, z: -7.82 },

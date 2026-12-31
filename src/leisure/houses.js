@@ -31,7 +31,7 @@ export function roomsFor(s) {
   const keys = ['inn', 'porch', 'clay', 'forge'];
   if (!s.epoch || s.year >= 1590) keys.push('class', 'herbs');
   if (!s.epoch || s.year < 1910) keys.push('shrine');
-  if (s.id === 'hanyang' || (s.key === 'seoul' && (s.year <= 1590 || (s.year >= 1867 && s.year < 1910))))
+  if (s.id === 'hanyang' || (s.key === 'seoul' && ((s.year>1395 && s.year <= 1590) || (s.year >= 1867 && s.year < 1910))))
     keys.push('royal');
   return keys;
 }

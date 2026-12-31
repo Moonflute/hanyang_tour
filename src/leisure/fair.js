@@ -28,6 +28,8 @@ export const moon = {
 };
 const day = ['bridal', 'books', 'rope', 'masks', 'drums', 'fair'];
 export function programmes(stop) {
+  if ((stop.key==='busan'&&stop.year===1591) || (stop.year>=1592 && stop.year<=1609) || [1627,1636,1637].includes(stop.year) ||
+      (stop.key==='seoul' && (stop.year<=1395 || stop.year===1795 || stop.year===1865 || stop.year===1866))) return [];
   if (stop.year === 1900 && stop.key === 'seoul') return ['tram', 'fair'];
   if (stop.epoch)
     return stop.year >= 1392 && stop.year < 1894 && stop.year !== 1600
@@ -43,7 +45,7 @@ export function programmes(stop) {
 function plaza(town) {
   const { stop } = town;
   const capital = stop.id === 'hanyang';
-  const seeds = capital ? [-61, -10, 3] : [8, 14, 17, 2, -5, 22];
+  const seeds = stop.key==='seoul'?[19,21,-4,14]:capital ? [-61, -10, 3] : [8, 14, 17, 2, -5, 22];
   const wide = stop.key === 'seoul' && stop.year === 1900;
   if (wide && town.transport?.tram) {
     const z = town.transport.z;

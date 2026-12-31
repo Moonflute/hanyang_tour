@@ -250,13 +250,14 @@ export function battle(trip, info) {
   if (!field)
     for (let j = 0; j < 11; j++) {
       const f = cast.person(
-        [1, 2, 3, 6, 5, 7][j % 6],
+        info.key==='dongnae'&&j===0?6:[1, 2, 3, 6, 5, 7][j % 6],
         0,
         0,
         0,
-        j % 3 === 1 ? 'parent' : undefined,
-        j,
-        j === 4 ? 0.71 : 0.97
+        j % 3 === 1 || (j===0&&info.key==='dongnae') ? 'parent' : undefined,
+        info.key==='dongnae'&&j<2?2+j:j,
+        j === 4 ? 0.71 : 0.97,
+        info.key==='dongnae' && j<2 ? (j===0?5:10):undefined
       );
       f.actor.platform = 0;
       families.push(f);

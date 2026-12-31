@@ -1088,3 +1088,93 @@ body:has(#mapDialog.time-sheet[open]) #hud {
 .field-list button[aria-current]{background:#92361819;color:#8b2b18;border-left:3px solid}
 .times .field-list button {display:grid;text-align:left;justify-content:start;gap:2px;line-height:1.32}
 .times .field-list small{font-size:.89em}
+
+/* A second use of the brass mechanism, at the edge of the street view. */
+.year-tools{display:flex;align-items:stretch;gap:5px;margin-top:9px}
+.year-tools #eras{margin-top:0}
+#turnYear{
+  gap:.4em;padding:4px 11px;font:15px Batang,serif;color:#49290f;
+  background:linear-gradient(125deg,#f8e6b8,#fff9e6 48%,#d7b375);
+  box-shadow:inset 0 0 0 1px #8e6038,inset 0 0 0 3px #f8e6bd,0 2px 8px #35190830;
+  border-radius:5px 3px 5px 4px;
+}
+#turnYear svg{width:1.16em;height:1.16em;transition:rotate .4s}
+#turnYear:hover svg{rotate:90deg}
+.indoors #turnYear,.placing #turnYear,body:has(#streetTime[open]) #hud{display:none}
+#inkLift{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#streetTime{
+  margin:0;inset:0;border:0;box-shadow:none;background:none;
+  width:100%;max-width:none;height:100dvh;max-height:none;
+  padding:0;overflow:hidden;color:#392512;
+}
+#streetTime::backdrop{
+  background:linear-gradient(transparent 55%,#3621152b 85%,#21160e82);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+.dial-caption,.dial-controls,.dial-date{
+  background:radial-gradient(ellipse at 48% 30%,#fff9e8,#f6e6c9 68%,#dab985);
+  box-shadow:inset 0 0 0 1px #84603a,inset 0 0 0 4px #ffeccccc,inset 0 0 0 5px #a1714266,0 4px 15px #3519083d;
+  border-radius:3px;
+}
+.dial-caption{
+  position:absolute;top:max(16px,env(safe-area-inset-top));left:50%;translate:-50% 0;
+  display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center;
+  min-width:min(264px,92vw);max-width:95vw;white-space:nowrap;
+  padding:10px 8px 10px 20px;
+}
+.dial-caption strong{font:19px/1.4 Batang,serif;overflow:hidden;text-overflow:ellipsis}
+.dial-caption small{color:#823321;font:bold 13px/1.5 Batang,serif}
+.dial-caption .cancel-time{grid-row:1/3;grid-column:2;width:46px;height:46px;font-size:32px;color:#7d341f}
+.dial-bottom{
+  position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:50%;translate:-50% 0;
+  display:flex;align-items:center;justify-content:center;gap:14px;width:min(780px,96vw);
+}
+.dial-case{width:min(290px,38%);filter:drop-shadow(1px 5px 5px #21150aa6)}
+.dial-controls{min-width:0;flex:1;padding:12px}
+.turn-stops{
+  position:relative;display:flex;overflow-x:auto;touch-action:pan-x;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:#ab8150 transparent;scroll-snap-type:x proximity;padding-bottom:6px;
+}
+.turn-stops button{
+  padding:4px 9px;min-height:48px;min-width:62px;flex-shrink:0;scroll-snap-align:center;gap:3px;flex-direction:column;
+  border-right:1px solid #a781534d;line-height:1;font-family:Batang,serif;
+}
+.turn-stops b{font-size:17px;font-variant-numeric:tabular-nums}
+.turn-stops span{font-size:13px;white-space:nowrap}
+.turn-stops [aria-pressed=true],.dial-action .confirm-time,.dial-date button:last-child{
+  background:linear-gradient(120deg,#9a3723,#7b2e18);color:#fffae6;border-radius:3px;
+  box-shadow:inset 0 0 0 1px #772314,inset 0 0 0 3px #d08c6266;
+}
+.dial-action{display:flex;gap:8px;margin-top:4px}
+.dial-action button,.dial-date button{flex:1;border-radius:3px;font:16px Batang,serif;min-height:44px;border:1px solid #94693d85}
+.dial-action .confirm-time{flex:1.51;gap:.6em}
+.dial-action .confirm-time span{width:.5em}
+.dial-date{
+  padding:18px 24px;position:absolute;inset:38% auto auto 50%;translate:-50% -50%;text-align:center;
+  width:min(320px,96%);box-shadow:0 0 0 100vmax #190e064f,0 5px 23px #35190852,inset 0 0 0 4px #efdcb2;
+}
+.dial-date div{display:flex;margin-top:12px;align-items:center;gap:8px;justify-content:center}
+.dial-date input,.dial-date select{font-size:20px;width:43%;height:45px;text-align:center;background:#fffaed;border:1px solid #a98552;color:#402513}
+.dial-date small{font-size:13px;color:#783326}
+@media(max-width:570px),(max-height:530px){
+  .year-tools{margin-top:6px}
+  #turnYear{font-size:13px;padding:3px 8px}
+}
+@media(max-width:700px) and (orientation:portrait){
+  .dial-bottom{flex-direction:column;gap:4px;bottom:max(9px,env(safe-area-inset-bottom))}
+  .dial-case{width:min(69vw,34dvh)}
+  .dial-controls{width:min(93vw,438px)}
+  .dial-caption strong{font-size:17px}
+}
+@media(orientation:landscape) and (max-height:530px){
+  .dial-bottom{bottom:max(5px,env(safe-area-inset-bottom));width:min(92vw,615px);gap:6px}
+  .dial-case{width:min(34vw,54dvh)}
+  .dial-controls{padding:8px 10px}
+  .turn-stops{padding-bottom:1px}
+  .turn-stops button{min-height:41px}
+  .dial-action button{min-height:39px;font-size:14px}
+  .dial-caption{left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));translate:0;padding:7px 5px 7px 14px;min-width:0}
+  .dial-caption strong{font-size:15px}
+  .dial-date{top:50%}
+}
+@media(prefers-reduced-motion:reduce){#turnYear svg{transition:none}}

@@ -233,6 +233,18 @@ export const yearText = (y) => dateLabel(y) + (y <= 250 ? '경' : '');
 // Cache only the recently used folios. Dial motion never loads a 3D scene.
 // The chosen civil year travels with the visitor. modelYear indexes props,
 // architecture and walking routes shared with one of the researched scenes.
+function streetStory(key,y) {
+  if(key==='busan'&&y===1591)return '장날, 붉은 천을 내건 주막에서 연이와 덕배를 만난다.';
+  if(key==='busan'&&y===1592)return '동래성에서 피란 골목으로 이어지는 주막 앞길을 걷는다.';
+  if(key==='seoul')return ({
+    1395:'경복궁을 짓는 장인들이 기둥 사이로 들보를 올린다.',
+    1592:'궁터와 장터 사이, 피란길에 오른 사람들과 마주친다.',
+    1795:'을묘년 행차의 가마와 기수들이 한양을 나선다.',
+    1865:'목수와 석수가 경복궁을 다시 짓는다.',
+    1866:'무너진 궁터 위에 새 들보를 올린다.',
+    1899:'종로에 처음 전차가 다니던 풍경을 본다.'
+  })[y];
+}
 const recent = new Map();
 function available(y, key) {
   switch (key) {
@@ -302,7 +314,7 @@ export function stopsIn(y) {
         modelYear,
         epoch,
         first: !i,
-        scene: p.path,
+        scene: streetStory(key,y)??p.path,
         id: 'time/' + y + '/' + key,
         landmark: yearText(modelYear) + ' 풍경을 바탕으로 그린 거리'
       };
@@ -312,13 +324,17 @@ export function stopsIn(y) {
   recent.set(y, list);
   return list;
 }
-export function at(y, k) {
+export function at(y, k, phase) {
   const list = stopsIn(Number(y));
-  return k == null ? list[0] : list.find((p) => p.key === k);
+  const stop = k == null ? list[0] : list.find((p) => p.key === k);
+  if (!phase) return stop;
+  if (stop?.key !== 'busan' || stop.year !== 1592 || !['warning','ash'].includes(phase)) return;
+  const scene=phase==='warning'?'동래성 전투 전, 붉은 천 주막에서 급보를 듣는다.':'함락 뒤 주막에 남은 사발 조각을 본다.';
+  return {...stop, phase, scene, id:stop.id+'/'+phase, landmark:'1592년 음력 4월 동래성 '+(phase==='warning'?'전투 전':'함락 뒤')};
 }
 export function fromAnchor(hash) {
-  const [, year, key] = /^#time\/(-?\d{1,4})(?:\/([a-z]+))?$/.exec(hash) ?? [];
-  return at(year, key);
+  const [, year, key, phase] = /^#time\/(-?\d{1,4})(?:\/([a-z]+)(?:\/(warning|ash))?)?$/.exec(hash) ?? [];
+  return at(year, key, phase);
 }
 // Only neighbours with a plausible shared overland route have a walkable pass.
 const links = [

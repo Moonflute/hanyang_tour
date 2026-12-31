@@ -35,7 +35,7 @@ function age(y) {
 }
 
 export function timeBook({ town, map, register, title, record, fold, travel, audio, display, initialYear }) {
-  let selected = validYear(+initialYear) ? at(+initialYear) : town.history ? town.stop : at(552, 'han');
+  let selected = validYear(+initialYear) ? (at(+initialYear,town.stop.key) ?? at(+initialYear)) : town.history ? town.stop : at(552, 'han');
   let year = selected.year,
     list = stopsIn(year),
     overlay = null,
@@ -230,6 +230,7 @@ export function timeBook({ town, map, register, title, record, fold, travel, aud
       header = name;
       body = `<small>${dateLabel(year)} · ${age(year)}</small>
         <p class="scene">${selected.scene}</p>${reference}
+        ${selected.key==='busan'&&year===1592?'<div class="compare"><button data-inn="warning">전운</button><button data-inn="battle">전투와 피란</button><button data-inn="ash">함락 뒤</button></div>':''}
         <div class="set-out"><button class="begin">${icon('walk')}${town.stop.id === selected.id ? '계속 걷기' : name + ' 걷기'}</button><button data-page="records">기록</button></div>
         ${see}${compare}`;
     } else if (page === 'event') {
@@ -328,6 +329,10 @@ export function timeBook({ town, map, register, title, record, fold, travel, aud
     if (!b) return;
     const d = b.dataset;
     if (b.matches('.roll-up')) back();
+    else if(d.inn) {
+      const target=at(1592,'busan',d.inn==='battle'?undefined:d.inn);
+      fold(()=>{if(town.stop.id!==target.id)travel(target);});
+    }
     else if (b.matches('.begin')) {
       const target = selected;
       fold(() => {

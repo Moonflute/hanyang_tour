@@ -108,7 +108,7 @@ async function init() {
     const time=stop.epoch;
     if(!time)record.visit(stop);
     document.body.classList.toggle('history',!!time);
-    document.querySelector('#eras span').textContent=time?yearText(stop.year):'시대 선택';
+    document.querySelector('#eras span').textContent=time?yearText(stop.year)+(stop.phase?' · '+town.inn.label:''):'시대 선택';
     document.querySelector('#atlas span').textContent=time?'시대 지도':'팔도 지도';
     document.querySelector('#atlas').setAttribute('aria-label',time?'시대 지도 열기':'팔도 지도 열기');
     if(time)try{history.replaceState(null,'','#'+stop.id);}catch{}
@@ -324,7 +324,7 @@ async function init() {
     scene.render(state);
     wind(performance.now(), true);
   }
-  sketchbook({ui,town,player,state,traces,travel,ambience,expose(){
+  function expose() {
     // WebGL may discard the composited surface before the next task.
     // Draw synchronously at rest quality and copy it in the same task.
     scene.paper?.fast?.queue?.cancel();
@@ -338,7 +338,74 @@ async function init() {
       Object.assign(state,{intro,motion,turn});
       refresh();
     }
-  }});
+  }
+  sketchbook({ui,town,player,state,traces,travel,ambience,expose});
+  const yearButton=document.querySelector('#turnYear');
+  const streetPanel=document.querySelector('#streetTime');
+  yearButton.onclick=async()=>{
+    if(crossing||state.indoor||ui.paused||state.sailing||state.aloft||state.seated||yearButton.disabled)return;
+    ui.stop();
+    if(document.pointerLockElement)document.exitPointerLock();
+    yearButton.disabled=true;
+    try {
+      const [{streetDial}]=await Promise.all([import('./time/street-dial.js'),loadEra()]);
+      if(crossing||state.indoor||ui.paused||state.sailing||state.aloft||state.seated)return;
+      ui.stop();
+      border.abandon();
+      const first=scene.scene;
+      streetDial({root:streetPanel,scene,town,player,ambience,ui,reduce,expose,fail:showTravelError,
+        prepare(stop) {
+          const draft=Object.assign(Object.create(scene),{scene:new scene.scene.constructor(),lamps:[]});
+          try {
+            return {town:periodScene.buildTime(draft,stop),scene:draft.scene,lamps:draft.lamps};
+          } catch(error) {
+            scene.release(draft.scene);
+            throw error;
+          }
+        },
+        reframe() {
+          if(quality!==1)resolution(1);
+          const panel=streetPanel.querySelector('.dial-bottom');
+          if(!panel)return;
+          const lift=Math.min(innerHeight*.146,(innerHeight-panel.getBoundingClientRect().top)*.42);
+          scene.lensAt(.93,0,lift);
+          expose();
+        },
+        display(draft,point) {
+          scene.paper?.fast?.queue?.cancel();
+          scene.scene=draft.scene;
+          scene.lamps=draft.lamps;
+          for(const k of Object.keys(town))delete town[k];
+          Object.assign(town,draft.town);
+          Object.assign(player,point);
+          scene.prepare(town);
+          if(draft.scene!==first)dress();
+          wind=breeze(scene.camera,town,reduce,state,scene.lamps);
+          scene.inkTime.initial=true;
+          scene.inkTime.update(scene.camera,player,0);
+          stride=0;
+          residents(town,player,state,0,true);
+          expose();
+        },
+        finish(changed,anchor,home) {
+          scene.lensAt(1,0,0);
+          if(changed){
+            if(!home.epoch)savedPoint=anchor;
+            arrived(town.stop);
+            ui.teleport({...player});
+            state.intro=0;
+            restart=false;
+            spin=move=stride=0;
+            ambience.update(true);
+          }
+          lastCompany=previous=performance.now();
+          refresh();
+        }
+      });
+    } catch(error){
+      console.error(error);showTravelError();
+    } finally{yearButton.disabled=false;}
+  };
   function frame(now) {
     requestAnimationFrame(frame);
     if (document.hidden) return;
@@ -365,6 +432,10 @@ async function init() {
     if(conversation.release())dirty=true;
     const held=!!state.tour?.info&&(ui.paused||ui.skyOpen);
     if(held!==state.holdScene){state.holdScene=held;ambience.update(true);}
+    if (streetPanel.open && dirty) {
+      expose();
+      dirty=false;
+    }
     if (ui.paused || crossing) {
       poems.hide();
       return;
